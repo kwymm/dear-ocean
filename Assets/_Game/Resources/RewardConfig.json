@@ -1,0 +1,82 @@
+{
+ "configVersion": 1,
+ "quantityTiers": [
+  {
+   "id": "WHITE",
+   "weight": 35,
+   "min": 2,
+   "max": 3,
+   "effectId": "burst_white"
+  },
+  {
+   "id": "BLUE",
+   "weight": 45,
+   "min": 4,
+   "max": 6,
+   "effectId": "burst_pastel_blue"
+  },
+  {
+   "id": "GOLD",
+   "weight": 15,
+   "min": 7,
+   "max": 9,
+   "effectId": "burst_pastel_gold"
+  },
+  {
+   "id": "RAINBOW",
+   "weight": 5,
+   "min": 10,
+   "max": 12,
+   "effectId": "burst_pastel_rainbow"
+  }
+ ],
+ "categoryWeights": [
+  {
+   "id": "FISH",
+   "weight": 28
+  },
+  {
+   "id": "DEEP_FISH",
+   "weight": 7
+  },
+  {
+   "id": "CRUSTACEAN",
+   "weight": 6
+  },
+  {
+   "id": "OTHER_CREATURE",
+   "weight": 9
+  },
+  {
+   "id": "CORAL",
+   "weight": 15
+  },
+  {
+   "id": "SEAWEED",
+   "weight": 7
+  },
+  {
+   "id": "PLANT_MOSS",
+   "weight": 8
+  },
+  {
+   "id": "STONE_MINERAL",
+   "weight": 8
+  },
+  {
+   "id": "WOOD",
+   "weight": 7
+  },
+  {
+   "id": "DECOR",
+   "weight": 5
+  }
+ ],
+ "reveal": {
+  "gather": 0.5,
+  "ripple": 0.6,
+  "burst": 0.5,
+  "perItem": 0.35,
+  "badge": 0.3
+ }
+}

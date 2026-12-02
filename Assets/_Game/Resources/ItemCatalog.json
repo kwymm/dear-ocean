@@ -1,0 +1,1938 @@
+{
+ "catalogVersion": 1,
+ "templates": [
+  {
+   "id": "fish_goldfish",
+   "category": "FISH",
+   "baseName": "금붕어",
+   "description": "둥근 몸과 하늘하늘한 꼬리를 가진 관상용 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F6A04D",
+    "#F7C873",
+    "#F4E6D4",
+    "#E8644A"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_guppy",
+   "category": "FISH",
+   "baseName": "구피",
+   "description": "꼬리지느러미 색이 화려한 작은 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#9EDBFF",
+    "#F7A8C4",
+    "#FFD36E",
+    "#B9A7F2"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.06,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_betta",
+   "category": "FISH",
+   "baseName": "베타",
+   "description": "길고 풍성한 지느러미를 가진 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#5B7BE0",
+    "#D9506A",
+    "#9B6ED8",
+    "#F2F2F2"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_neon",
+   "category": "FISH",
+   "baseName": "네온테트라",
+   "description": "몸 옆으로 푸른 줄이 빛나는 작은 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#3FA7E8",
+    "#E8484F",
+    "#BDEBFF"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_discus",
+   "category": "FISH",
+   "baseName": "디스커스",
+   "description": "원반처럼 납작하고 둥근 몸을 가진 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#E87E5A",
+    "#5BB8C9",
+    "#F2C46B"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_corydoras",
+   "category": "FISH",
+   "baseName": "코리도라스",
+   "description": "바닥 가까이에서 지내는 작은 메기류.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#C9B79C",
+    "#8E9AA3",
+    "#F0E2C8"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.06,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_medaka",
+   "category": "FISH",
+   "baseName": "송사리",
+   "description": "논이나 개울에 사는 작은 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F3E3B5",
+    "#F2B35E",
+    "#D8E6EE"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_koi",
+   "category": "FISH",
+   "baseName": "비단잉어",
+   "description": "붉은색·흰색·검은색 무늬가 아름다운 잉어.",
+   "habitat": "민물",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F2F2F2",
+    "#E8584A",
+    "#2D2D2D",
+    "#F2B33D"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.16,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_arowana",
+   "category": "FISH",
+   "baseName": "아로와나",
+   "description": "길고 납작한 몸에 큰 비늘을 가진 민물고기.",
+   "habitat": "민물",
+   "prefabKey": "longfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#C8D2D8",
+    "#E0B44C",
+    "#D9604A"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.2,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_clownfish",
+   "category": "FISH",
+   "baseName": "흰동가리",
+   "description": "말미잘 사이에서 사는 주황색 해수어.",
+   "habitat": "해수",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F58A3C",
+    "#FFFFFF"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_bluetang",
+   "category": "FISH",
+   "baseName": "블루탱",
+   "description": "선명한 파란 몸에 노란 꼬리를 가진 해수어.",
+   "habitat": "해수",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#2F6FD8",
+    "#F7D24A",
+    "#1B3D7A"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_butterfly",
+   "category": "FISH",
+   "baseName": "나비고기",
+   "description": "산호초 주변을 우아하게 헤엄치는 해수어.",
+   "habitat": "해수",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F7D24A",
+    "#FFFFFF",
+    "#2D2D2D"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_angelfish",
+   "category": "FISH",
+   "baseName": "엔젤피시",
+   "description": "길게 뻗은 지느러미가 특징인 물고기.",
+   "habitat": "민물·해수",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#E9E4D4",
+    "#F2C94C",
+    "#5C6BC0"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_puffer",
+   "category": "FISH",
+   "baseName": "복어",
+   "description": "위협을 느끼면 몸을 둥글게 부풀리는 물고기.",
+   "habitat": "해수",
+   "prefabKey": "puffer",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#E8D9A0",
+    "#B8C4A8",
+    "#F2F2F2"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_mandarin",
+   "category": "FISH",
+   "baseName": "만다린피시",
+   "description": "화려한 물결무늬를 가진 작은 해수어.",
+   "habitat": "해수",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#3A7BD5",
+    "#F28C38",
+    "#4CC9A6"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.06,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_lionfish",
+   "category": "FISH",
+   "baseName": "라이언피시",
+   "description": "부채처럼 펼친 지느러미가 화려한 해수어.",
+   "habitat": "해수",
+   "prefabKey": "tallfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#E8B4A0",
+    "#B8452F",
+    "#FFFFFF"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_whaleshark",
+   "category": "FISH",
+   "baseName": "고래상어",
+   "description": "몸에 하얀 점무늬가 있는, 세계에서 가장 큰 물고기.",
+   "habitat": "해수",
+   "prefabKey": "shark",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#5C7FA3",
+    "#D9E6F2"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.36,
+   "minTank": 2,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_manta",
+   "category": "FISH",
+   "baseName": "만타가오리",
+   "description": "넓은 지느러미로 날 듯이 헤엄치는 대형 가오리.",
+   "habitat": "해수",
+   "prefabKey": "ray",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#3E4A5C",
+    "#F2F2F2"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.32,
+   "minTank": 2,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "fish_hammerhead",
+   "category": "FISH",
+   "baseName": "귀상어",
+   "description": "망치처럼 양옆으로 넓은 머리를 가진 상어.",
+   "habitat": "해수",
+   "prefabKey": "hammer",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#8A9BA8",
+    "#E6ECEF"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.3,
+   "minTank": 2,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_angler",
+   "category": "DEEP_FISH",
+   "baseName": "초롱아귀",
+   "description": "머리의 발광 미끼로 먹이를 유인하는 심해어.",
+   "habitat": "심해",
+   "prefabKey": "angler",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#4A3F5C",
+    "#6B5B7A",
+    "#5A4E6E"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_blobfish",
+   "category": "DEEP_FISH",
+   "baseName": "블롭피시",
+   "description": "높은 수압의 깊은 바다에서 사는 물고기.",
+   "habitat": "심해",
+   "prefabKey": "puffer",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#E8B4B8",
+    "#D99AA0"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_barreleye",
+   "category": "DEEP_FISH",
+   "baseName": "통안어",
+   "description": "투명한 머리 속에 위를 바라보는 눈을 가진 심해어.",
+   "habitat": "심해",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#3D4F5C",
+    "#9EE6D0"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_viperfish",
+   "category": "DEEP_FISH",
+   "baseName": "바이퍼피시",
+   "description": "길고 날카로운 이빨을 가진 심해어.",
+   "habitat": "심해",
+   "prefabKey": "longfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#2E3A4F",
+    "#7FD8E8"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_lanternfish",
+   "category": "DEEP_FISH",
+   "baseName": "샛비늘치",
+   "description": "몸에 작은 발광기가 줄지어 있는 심해어.",
+   "habitat": "심해",
+   "prefabKey": "fish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#3F5468",
+    "#A9E3FF"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "deep_lizardfish",
+   "category": "DEEP_FISH",
+   "baseName": "심해도마뱀고기",
+   "description": "커다란 입을 가진 심해 바닥의 물고기.",
+   "habitat": "심해",
+   "prefabKey": "longfish",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#5A4E44",
+    "#C9B79C"
+   ],
+   "patterns": [
+    "plain",
+    "spots",
+    "stripes",
+    "gradient"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crab_bluecrab",
+   "category": "CRUSTACEAN",
+   "baseName": "꽃게",
+   "description": "넓적한 등딱지와 헤엄다리를 가진 게.",
+   "habitat": "해수",
+   "prefabKey": "crab",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#6C8FB3",
+    "#D9B26A",
+    "#8A6E9E"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crab_hermit",
+   "category": "CRUSTACEAN",
+   "baseName": "소라게",
+   "description": "빈 소라 껍데기를 집으로 삼는 게.",
+   "habitat": "해수",
+   "prefabKey": "hermit",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#E89A6A",
+    "#F2D4A8"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crab_spider",
+   "category": "CRUSTACEAN",
+   "baseName": "거미게",
+   "description": "가늘고 긴 다리를 가진 게.",
+   "habitat": "해수",
+   "prefabKey": "crab",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#E07A5A",
+    "#F2C1A0"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.11,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crust_shrimp",
+   "category": "CRUSTACEAN",
+   "baseName": "새우",
+   "description": "가느다란 더듬이를 가진 작은 새우.",
+   "habitat": "민물·해수",
+   "prefabKey": "shrimp",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F2A28C",
+    "#F7D7CC",
+    "#E85D4A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crust_lobster",
+   "category": "CRUSTACEAN",
+   "baseName": "랍스터",
+   "description": "크고 단단한 집게발을 가진 갑각류.",
+   "habitat": "해수",
+   "prefabKey": "lobster",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#C0392B",
+    "#2C3E70",
+    "#E67E22"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crust_crayfish",
+   "category": "CRUSTACEAN",
+   "baseName": "가재",
+   "description": "민물에 사는 집게발이 큰 갑각류.",
+   "habitat": "민물",
+   "prefabKey": "lobster",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#B5553C",
+    "#6D8B74"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "crust_krill",
+   "category": "CRUSTACEAN",
+   "baseName": "크릴",
+   "description": "바다에서 무리를 지어 사는 아주 작은 갑각류.",
+   "habitat": "해수",
+   "prefabKey": "shrimp",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#F7B7A3",
+    "#FFE3DA"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.035,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_moonjelly",
+   "category": "OTHER_CREATURE",
+   "baseName": "보름달물해파리",
+   "description": "둥근 우산 속에 네 개의 고리 무늬가 비치는 해파리.",
+   "habitat": "해수",
+   "prefabKey": "jelly",
+   "animationProfile": "float",
+   "placementType": "SWIM",
+   "palette": [
+    "#DDE8F7",
+    "#F7DDF0",
+    "#CDEFF7"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none",
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_octopus",
+   "category": "OTHER_CREATURE",
+   "baseName": "문어",
+   "description": "여덟 개의 다리를 가진 영리한 연체동물.",
+   "habitat": "해수",
+   "prefabKey": "octopus",
+   "animationProfile": "float",
+   "placementType": "SWIM",
+   "palette": [
+    "#D9705A",
+    "#F2A58E",
+    "#9E6BB0"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_seahorse",
+   "category": "OTHER_CREATURE",
+   "baseName": "해마",
+   "description": "꼬리로 수초를 붙잡고 꼿꼿이 서서 헤엄치는 물고기.",
+   "habitat": "해수",
+   "prefabKey": "seahorse",
+   "animationProfile": "float",
+   "placementType": "SWIM",
+   "palette": [
+    "#F2C14E",
+    "#E88A5A",
+    "#9ED9C6"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_turtle",
+   "category": "OTHER_CREATURE",
+   "baseName": "바다거북",
+   "description": "넓적한 앞다리로 바다를 천천히 헤엄치는 거북.",
+   "habitat": "해수",
+   "prefabKey": "turtle",
+   "animationProfile": "swim",
+   "placementType": "SWIM",
+   "palette": [
+    "#7FA37A",
+    "#C9B079"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.22,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_starfish",
+   "category": "OTHER_CREATURE",
+   "baseName": "불가사리",
+   "description": "다섯 개의 팔을 가진 극피동물.",
+   "habitat": "해수",
+   "prefabKey": "star",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#F28C5A",
+    "#F2C14E",
+    "#B57FD9"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_urchin",
+   "category": "OTHER_CREATURE",
+   "baseName": "성게",
+   "description": "몸 전체가 가시로 덮인 극피동물.",
+   "habitat": "해수",
+   "prefabKey": "urchin",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#5B3F78",
+    "#2E2E44",
+    "#C04F6A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_clam",
+   "category": "OTHER_CREATURE",
+   "baseName": "조개",
+   "description": "두 장의 껍데기를 여닫는 연체동물.",
+   "habitat": "해수",
+   "prefabKey": "clam",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#F2E6D8",
+    "#E8C4B8",
+    "#C9B7D9"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_nudibranch",
+   "category": "OTHER_CREATURE",
+   "baseName": "갯민숭달팽이",
+   "description": "화려한 색과 돌기를 가진 바다 민달팽이.",
+   "habitat": "해수",
+   "prefabKey": "slug",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#9B6ED8",
+    "#F2A23A",
+    "#4CC9A6"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "other_seacucumber",
+   "category": "OTHER_CREATURE",
+   "baseName": "해삼",
+   "description": "바닥의 모래를 먹으며 천천히 움직이는 극피동물.",
+   "habitat": "해수",
+   "prefabKey": "slug",
+   "animationProfile": "crawl",
+   "placementType": "SURFACE",
+   "palette": [
+    "#6B4E3D",
+    "#A08060"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_branch",
+   "category": "CORAL",
+   "baseName": "가지산호",
+   "description": "나뭇가지처럼 뻗어 자라는 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_branch",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#F2A0B0",
+    "#F7D0A0",
+    "#B8A0E8",
+    "#8FD9C0"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_brain",
+   "category": "CORAL",
+   "baseName": "뇌산호",
+   "description": "표면의 주름이 뇌처럼 보이는 둥근 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_brain",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#C9D98A",
+    "#E8C07A",
+    "#9ED0B8"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_fan",
+   "category": "CORAL",
+   "baseName": "부채산호",
+   "description": "부채처럼 넓게 펼쳐진 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_fan",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#E8584A",
+    "#F2A23A",
+    "#B57FD9"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_mushroom",
+   "category": "CORAL",
+   "baseName": "버섯산호",
+   "description": "버섯 갓처럼 둥근 모양의 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_mushroom",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#F7B7A3",
+    "#9EE6D0",
+    "#F2E28C"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_soft",
+   "category": "CORAL",
+   "baseName": "연산호",
+   "description": "몸이 부드러워 물결 따라 흔들리는 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_branch",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#F7C9E4",
+    "#C7B8F6",
+    "#FFF0B8"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "coral_table",
+   "category": "CORAL",
+   "baseName": "판상산호",
+   "description": "넓은 판처럼 수평으로 자라는 산호.",
+   "habitat": "해수",
+   "prefabKey": "coral_table",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#B8D8A8",
+    "#E8D4A0",
+    "#A9C8E8"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "weed_wakame",
+   "category": "SEAWEED",
+   "baseName": "미역",
+   "description": "넓은 잎이 물결 따라 흔들리는 갈조류.",
+   "habitat": "해수",
+   "prefabKey": "seaweed",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#6B8E3D",
+    "#8FAF4A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "weed_kelp",
+   "category": "SEAWEED",
+   "baseName": "다시마",
+   "description": "길고 넓적한 잎을 가진 갈조류.",
+   "habitat": "해수",
+   "prefabKey": "kelp",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#5A6B2E",
+    "#7A8A3E"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "weed_sargassum",
+   "category": "SEAWEED",
+   "baseName": "모자반",
+   "description": "작은 공기주머니가 달린 갈조류.",
+   "habitat": "해수",
+   "prefabKey": "seaweed",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#8A7A3A",
+    "#A89A4A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "weed_sealettuce",
+   "category": "SEAWEED",
+   "baseName": "파래",
+   "description": "얇고 밝은 초록빛의 녹조류.",
+   "habitat": "해수",
+   "prefabKey": "plant",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#7BC86C",
+    "#A8E08A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "weed_agar",
+   "category": "SEAWEED",
+   "baseName": "우뭇가사리",
+   "description": "가늘게 갈라진 붉은 홍조류.",
+   "habitat": "해수",
+   "prefabKey": "coral_branch",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#B5485A",
+    "#D9707A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "moss_marimo",
+   "category": "PLANT_MOSS",
+   "baseName": "마리모",
+   "description": "둥글게 뭉쳐 자라는 녹조류.",
+   "habitat": "민물",
+   "prefabKey": "marimo",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#4E8A3A",
+    "#6BAA4A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "moss_java",
+   "category": "PLANT_MOSS",
+   "baseName": "자바모스",
+   "description": "유목이나 돌에 붙어 자라는 이끼.",
+   "habitat": "민물",
+   "prefabKey": "moss",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#5E9A3E",
+    "#7DB84E"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "plant_anubias",
+   "category": "PLANT_MOSS",
+   "baseName": "아누비아스",
+   "description": "두꺼운 잎을 가진 튼튼한 수초.",
+   "habitat": "민물",
+   "prefabKey": "plant",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#3E7A3A",
+    "#5E9A4E"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "plant_vallisneria",
+   "category": "PLANT_MOSS",
+   "baseName": "나사말",
+   "description": "리본처럼 길게 자라는 수초.",
+   "habitat": "민물",
+   "prefabKey": "seaweed",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#6AAA4A",
+    "#8ACA6A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "plant_ludwigia",
+   "category": "PLANT_MOSS",
+   "baseName": "루드위지아",
+   "description": "빛을 받으면 잎이 붉게 물드는 수초.",
+   "habitat": "민물",
+   "prefabKey": "plant",
+   "animationProfile": "sway",
+   "placementType": "SURFACE",
+   "palette": [
+    "#C05A4A",
+    "#E08A5A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.07,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "stone_basalt",
+   "category": "STONE_MINERAL",
+   "baseName": "현무암",
+   "description": "구멍이 송송 난 검은 화산암.",
+   "habitat": "-",
+   "prefabKey": "stone",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#4A4A52",
+    "#5E5E66"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "stone_pebble",
+   "category": "STONE_MINERAL",
+   "baseName": "자갈",
+   "description": "물살에 깎여 둥글어진 작은 돌.",
+   "habitat": "-",
+   "prefabKey": "stone",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#BFB6A8",
+    "#9A938A",
+    "#D8D0C4"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.05,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "stone_crystal",
+   "category": "STONE_MINERAL",
+   "baseName": "수정",
+   "description": "투명하게 빛나는 육각기둥 모양의 광물.",
+   "habitat": "-",
+   "prefabKey": "crystal",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#E0D4F7",
+    "#C7E8F7",
+    "#F7D4E8"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "soft_glow"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "stone_limestone",
+   "category": "STONE_MINERAL",
+   "baseName": "석회암",
+   "description": "부드러운 빛깔의 퇴적암.",
+   "habitat": "-",
+   "prefabKey": "stone",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#E8E0CC",
+    "#D4CBB4"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "wood_root",
+   "category": "WOOD",
+   "baseName": "뿌리 유목",
+   "description": "물속에 오래 잠겨 매끈해진 나무뿌리.",
+   "habitat": "-",
+   "prefabKey": "wood_branch",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#8A6A4A",
+    "#6E5238"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "wood_branch",
+   "category": "WOOD",
+   "baseName": "가지 유목",
+   "description": "가지가 여러 갈래로 갈라진 유목.",
+   "habitat": "-",
+   "prefabKey": "wood_branch",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#A0805A",
+    "#7A5E40"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "wood_log",
+   "category": "WOOD",
+   "baseName": "통나무",
+   "description": "속이 단단한 짧은 통나무.",
+   "habitat": "-",
+   "prefabKey": "wood_log",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#9A7650",
+    "#C9A878"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.1,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "decor_lighthouse",
+   "category": "DECOR",
+   "baseName": "등대",
+   "description": "작은 불빛이 반짝이는 미니 등대.",
+   "habitat": "-",
+   "prefabKey": "lighthouse",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#FFFFFF",
+    "#E8584A",
+    "#5B7BE0"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.08,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "decor_chest",
+   "category": "DECOR",
+   "baseName": "보물상자",
+   "description": "살짝 열린 뚜껑 사이로 금빛이 보이는 상자.",
+   "habitat": "-",
+   "prefabKey": "chest",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#8A5A3A",
+    "#A0704A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.09,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "decor_shipwreck",
+   "category": "DECOR",
+   "baseName": "난파선",
+   "description": "바닷속에 잠든 작은 배.",
+   "habitat": "-",
+   "prefabKey": "ship",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#7A5A40",
+    "#5A4A3A"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.16,
+   "minTank": 1,
+   "weight": 1,
+   "enabled": true
+  },
+  {
+   "id": "decor_cave",
+   "category": "DECOR",
+   "baseName": "바위 동굴",
+   "description": "작은 물고기가 숨기 좋은 바위 동굴.",
+   "habitat": "-",
+   "prefabKey": "cave",
+   "animationProfile": "static",
+   "placementType": "SURFACE",
+   "palette": [
+    "#8A8478",
+    "#6E6A60"
+   ],
+   "patterns": [
+    "plain",
+    "spots"
+   ],
+   "effects": [
+    "none"
+   ],
+   "minScale": 0.85,
+   "maxScale": 1.15,
+   "size": 0.12,
+   "minTank": 0,
+   "weight": 1,
+   "enabled": true
+  }
+ ]
+}

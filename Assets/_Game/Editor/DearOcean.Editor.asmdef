@@ -1,0 +1,11 @@
+{
+    "name": "DearOcean.Editor",
+    "rootNamespace": "DearOcean.EditorTools",
+    "references": [
+        "DearOcean",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.Editor"
+    ],
+    "includePlatforms": ["Editor"]
+}

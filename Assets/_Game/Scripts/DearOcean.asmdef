@@ -1,0 +1,6 @@
+{
+    "name": "DearOcean",
+    "rootNamespace": "DearOcean",
+    "references": ["UnityEngine.UI"],
+    "autoReferenced": true
+}
