@@ -26,7 +26,7 @@ ann = json.load(open(argv[0], encoding="utf-8"))
 label = {j["raw"]: j["label"] for j in ann["joints"]}
 pair = {p[2]: (p[0], p[1]) for p in ann["face_pair_alternatives"]}
 hips = next(b for b, l in label.items() if l == "Hips")
-neck = next(b for b, l in label.items() if l == "Neck")
+neck = next((b for b, l in label.items() if l == "Neck"), None) or next(b for b, l in label.items() if l == "Head")  # some rigs have no neck
 torso = {b for b, l in label.items() if l in ("Hips", "Spine")}
 
 

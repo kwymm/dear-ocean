@@ -16,7 +16,7 @@
 | UniRig | `/root/ai/UniRig` | MIT | `VAST-AI/UniRig`: MIT (`facebook/opt-350m`은 구조 설정 파일만 받고 가중치는 안 받음) | 자동 리깅 | **가능** |
 | UniMate 준비 단계 (`wsl_unimate.sh prep/build`) | `/root/ai/UniMate` | MIT | 쓰지 않음 (`--annotate rule`: 규칙으로 관절 이름표를 붙이고 LLM·모델을 부르지 않음) | 관절 이름표, 정리된 리그 | **가능** |
 | UniMate 동작 생성 (`wsl_unimate.sh motion`) | | MIT | `Linzhan/UniMate`: **CC BY-NC 4.0 (비상업)**, 텍스트 인코더 `google/flan-t5-base`: Apache-2.0 | 걷기·대기·인사·헤엄 동작 | **불가**: 출력물이 가중치 조건을 따르는지 불분명해서 상업 최종본에는 쓰지 않습니다 |
-| Blender 5.3 | | GPL (프로그램 자체) | | 정리·검수·절차형 동작 | **가능** (만든 결과물에는 GPL이 적용되지 않음) |
+| Blender 5.3 | | GPL (프로그램 자체) | | 정리·검수·절차형 동작(`blender_fish_swim.py`, `blender_character_motion.py`) | **가능** (만든 결과물에는 GPL이 적용되지 않음) |
 | Codex 이미지 생성 (OpenAI) | | | | 콘셉트 이미지, 바닥·벽 텍스처 | **가능**: OpenAI 이용약관상 출력물은 사용자 소유. 이번에 약관 원문을 다시 읽지는 않았으므로 출시 전 재확인 필요 |
 
 ## 지킬 것
@@ -24,6 +24,6 @@
 - TRELLIS 서버는 `tools/trellis_server.ps1`로만 켭니다. 이 스크립트가 비상업 부품(RMBG-2.0, nvdiffrast)을 끄는 환경변수를 넣습니다.
 - **UniMate 동작은 시제품과 참고용**입니다. 상업 최종 에셋의 동작은 Blender 스크립트(절차형)나 손으로 잡은 키프레임으로 만듭니다.
   - 물고기: `tools/blender_fish_swim.py`
-  - 캐릭터 동작은 교체가 필요합니다([에셋 현황](ASSET_STATUS.md) 참고).
+  - 캐릭터: `tools/blender_character_motion.py`. 2026-12-03부터 UniMate 동작 생성은 쓰지 않습니다. 남자 캐릭터는 교체했고, 여자 캐릭터는 남았습니다([에셋 현황](ASSET_STATUS.md)).
 - 설치를 지우거나 바꾸지는 않았습니다. 비상업 부품은 설정으로 꺼 둔 상태입니다.
 - 참고 이미지 폴더(`참고이미지`)는 스타일 참고용입니다. 기존 게임의 캐릭터, 건물, 아이콘, 텍스처는 따라 그리지 않습니다([아트 바이블](ART_BIBLE.md)).

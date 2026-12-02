@@ -5,7 +5,8 @@
 - 도구 설치: [README](../README.md#3d-에셋-도구)
 - 그림 규칙: [아트 바이블](ART_BIBLE.md)
 - 에셋별 통과 기록: [에셋 현황](ASSET_STATUS.md)
-- 도구 라이선스: [라이선스 확인](LICENSE_REPORT.md). UniMate 동작은 비상업 가중치라서 상업 최종본에 쓰지 않습니다.
+- 도구 라이선스: [라이선스 확인](LICENSE_REPORT.md).
+- **동작은 Blender 스크립트로 만듭니다** (2026-12-03 결정). UniMate 동작 생성은 쓰지 않습니다. 가중치가 비상업용이고 걷기 품질도 낮았습니다. UniMate의 `prep`(규칙 관절 이름표, 가중치 안 씀)만 계속 씁니다.
 
 표기:
 - `B` = `%LOCALAPPDATA%\Programs\Blender\blender-5.3.0-windows-x64\blender.exe`
@@ -102,6 +103,8 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
   B -b -P tools/blender_retopo.py -- art/models/x.glb art/models/x_retopo.glb 3000
   ```
   - 안쪽 겹이 사라지므로 리깅 뒤 `blender_fix_weights.py`가 필요 없습니다.
+  - **바닥 그림자 판**: 그림의 발밑 그림자가 얇은 판으로 3D에 붙어 두 발을 잇고, 걸을 때 흰 조각처럼 늘어납니다. 끝에 `floor=1`을 붙이면 높이의 1% 아래를 잘라 냅니다. 높이별 단면에서 신발보다 넓고 정점이 몰린 층이 판입니다(`player_male_v2`: 0~0.5%).
+    이 판이 있으면 UniRig가 머리 뼈에 가중치를 하나도 주지 않기도 했습니다. 판을 자르니 목·머리·손·발끝 뼈까지 제대로 나왔습니다.
 - **물고기와 얇은 판이 있는 것에는 리토폴로지를 쓰지 않습니다.**
   - 복셀이 얇은 지느러미를 지웁니다. 흰동가리는 등지느러미가 사라졌습니다.
   - 정점을 합친 뒤 면을 줄이는 방법도 소용없었습니다. 지느러미 앞뒷면이 붙어 면이 줄지 않았습니다.
@@ -118,7 +121,7 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
 ```
 bash tools/wsl_rig.sh <ART>/models/x_retopo.glb <ART>/rigged/x_rigged.glb               # WSL 안
 bash tools/wsl_unimate.sh prep <ART>/rigged/x_rigged.glb <ART>/unimate/x                 # 관절 이름표, 정리된 리그
-B -b -P tools/blender_review.py -- pose_x.png art/unimate/x/asset/x_rigged.glb --poses <annotation>
+B -b -P tools/blender_review.py -- pose_x.png art/rigged/x_rigged.glb --poses <annotation>
 ```
 
 `prep`은 규칙으로 관절 이름표만 붙이고 UniMate 가중치를 쓰지 않으므로 상업용에도 씁니다.
@@ -139,6 +142,7 @@ B -b -P tools/blender_review.py -- pose_x.png art/unimate/x/asset/x_rigged.glb -
 - 뼈 이름은 UniRig가 지은 그대로(`bone_N`) 씁니다. 동작을 에셋마다 스크립트로 만들기 때문에, 종끼리 이름을 맞출 필요가 없습니다.
 
 **캐릭터**:
+- **머리 뼈 가중치 확인**: 머리 정점이 가슴 뼈에 몰리고 머리 뼈가 빈 결과가 나온 적이 있습니다(고개를 따로 못 돌리고 모자 부착용 뼈도 못 만듦). 그러면 시드를 바꾸거나 `floor=`로 바닥 판부터 지웁니다.
 - **관절 이름표**: `asset/annotation_preview.png`와 `REVIEW.md`를 보고, `annotation.json`의 이름표와 좌우 쌍을 확인합니다.
 - **포즈 테스트**: 기본, 팔 들기, 팔 앞으로 + 앉기, 팔 내리고 고개 돌리기 + 숙이기를 앞과 옆에서 봅니다. 찢어짐, 접히며 꺼지는 관절, 같이 딸려 가는 옷을 이 단계에서 잡습니다.
 - **부착용 뼈**: 마무리 단계에서 `sockets=<annotation>`으로 넣습니다.
@@ -169,31 +173,24 @@ B -b -P tools/blender_review.py -- strip_x.png Assets/_Game/Resources/Models/x.f
 - 진폭과 빠르기는 파일 위쪽의 `CLIPS` 표에서 바꿉니다.
 - `--clip` 띠는 한 동작의 6프레임을 위와 옆에서 보여 줍니다.
 
-**캐릭터와 그 밖의 생물: UniMate** (시제품과 참고용. 상업 최종본은 Blender에서 손으로 키를 잡거나 스크립트로 다시 만듭니다)
+**캐릭터: 스크립트 걷기·대기** (상업용 가능, 몇 초면 끝남)
 
 ```
-bash tools/wsl_unimate.sh build <ART>/rigged/x_rigged.glb <ART>/unimate/x
-RUN=walk REPS=3 CFG=5 bash tools/wsl_unimate.sh motion <ART>/unimate/x "An object walks forward."
-B -b -P tools/blender_motion_check.py -- <annotation> art/unimate/x/motions/walk/animated/*.glb
+B -b -P tools/blender_character_motion.py -- art/rigged/x_rigged.glb <annotation> art/motions/x
+B -b -P tools/blender_motion_check.py -- <annotation> art/motions/x/walk.glb art/motions/x/idle.glb
+B -b -P tools/blender_finalize.py -- art/rigged/x_rigged.glb Assets/_Game/Resources/Models/x.fbx 6000 walk=art/motions/x/walk.glb:loop idle=art/motions/x/idle.glb:loop sockets=<annotation>
+B -b -P tools/blender_review.py -- strip_x.png Assets/_Game/Resources/Models/x.fbx --clip walk
 ```
 
-검사기는 키 대비 %로 세 가지를 재고, 기준을 넘으면 CHECK로 표시합니다.
-- 바닥 파고듦
-- 디딘 발의 미끄러짐
-- 손이 몸통 안에 들어간 프레임
-
-CHECK가 붙은 후보는 `blender_preview.py`로 직접 보거나 다른 후보를 고릅니다.
-
-**프롬프트 목록**: 잘 된 것과 안 된 것을 계속 쌓습니다. 모두 "An object …" 꼴로, 동작 하나만 적습니다.
-
-| 용도 | 프롬프트 | 설정 | 결과 |
-|---|---|---|---|
-| 걷기 | `An object walks forward.` | REPS 2–3, CFG 3–5 | 사용 중. 발끝이 바닥을 끌고(초당 키의 약 30%) 바닥을 3% 정도 파고듦 → 다음 생성 때 개선 필요 |
-| 대기 | `An object stands still.` | CFG 5 | 좋음 (미끄러짐 1%/s 이하) |
-| 대기 | `An object stands idle and breathes.` | | 나쁨: 플레이어 자세가 이상해짐 |
-| 대기 | `An object stands and looks around.` | CFG 5 | 쓸 만함 (미끄러짐 약 2%/s) |
-| 인사 | `An object raises its arm and waves.` | CFG 5 | 좋음 |
-| 헤엄 | `An object swims forward.` | | 쓰지 않음: `blender_fish_swim.py`로 교체 |
+- 뼈는 관절 이름표로 찾습니다. 뼈 이름이나 개수가 달라도 됩니다(손·발끝 뼈가 없어도 됨).
+- `walk`(0.625초에 두 걸음):
+  - 허벅지가 앞뒤로 흔들리고, 앞으로 넘어가는 다리는 무릎을 굽히고 발끝을 듭니다.
+  - 발은 바닥과 평평하게 둡니다. 팔은 반대쪽 다리와 함께 흔들고, 골반은 조금 돌고 가슴은 반대로 돕니다.
+  - 매 프레임 메시의 가장 낮은 점을 바닥에 맞춰 엉덩이를 내리므로, 신발이 바닥에 파고들지 않고 몸이 저절로 오르내립니다.
+- `idle`(4초): 척추·머리·팔만 움직입니다(숨 두 번, 느린 좌우 흔들림). 발은 그대로 있습니다.
+- 각도와 길이는 파일 위쪽 `WALK`·`IDLE` 표에서 바꿉니다. 24fps 기준으로 만들어서 키가 정수 프레임에 놓이고 이음매 오차가 0입니다.
+- 검사기의 `slide`는 제자리 걷기라서 디딘 발이 뒤로 밀리는 값입니다(약 50%/s). 게임에서 몸이 앞으로 가면서 상쇄되니 걷기에서는 `floor`만 봅니다.
+- 손 흔들기 같은 새 동작은 같은 방식으로 함수 하나를 더해 만듭니다. 지금 게임은 `walk`·`idle`만 씁니다.
 
 ## 5. 마무리 (Blender): 게임 카메라 각도와 색 맞추기
 
@@ -231,7 +228,15 @@ B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.p
 - **도감 정보**(학명, 서식지), **도감용 렌더 아이콘**: 게임 데이터와 화면을 바꾸는 일이라 에셋 파이프라인에서 하지 않습니다. 도감은 지금 카탈로그 색으로 아이콘을 그립니다.
 - **텍스처 아틀라스, LOD, GPU 인스턴싱, 물고기 꼬리 셰이더**: 아래 부하 시험에서 필요해지는 수량이 나오면 그때 합니다.
 
-## 지금까지 확인한 것 (2026-12-02)
+## 지금까지 확인한 것
+
+**2026-12-03: 남자 캐릭터 교체** (`player_male`, 사용자 그림 `art/concepts/player_male_v2.png`)
+- TRELLIS 시드 1·2·3·7 중 2를 골랐습니다. 얼굴과 머리색이 그림과 가장 가깝습니다. 1은 등 뒤에 그림자 판이 섰고, 3은 머리가 붉고, 7은 입 모양이 달랐습니다.
+- `floor=1` 리토폴로지 → 5112 삼각형, UniRig 기본 시드로 뼈 22개(이름표 자동, 확인 필요 0).
+- 동작은 `blender_character_motion.py`로 만들었습니다. 이음매 0, 바닥 파고듦 0%, 손 겹침 0. 첫 UniMate 걷기의 발끝 끌림과 바닥 3% 파고듦이 없어졌습니다.
+
+**2026-12-02**
+
 
 - 두 캐릭터를 리토폴로지(5.7천·5.2천 삼각형)로 바꾸고 부착용 뼈 5개를 넣었습니다. 머리카락 결 같은 굴곡은 노멀맵으로 넣었습니다.
 - **수조·소품 다시 굽기**: 수조 6종과 소품 5종을 리토폴로지 + 노멀맵으로 바꿨습니다. 삼각형은 홀 전체 화면 기준 11만 → 11.3만 개, 배치 197 → 195개로 예산 안입니다(PC 빌드 `perf.txt`).

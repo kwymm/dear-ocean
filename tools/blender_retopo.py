@@ -1,6 +1,6 @@
 """Rebuild a character's mesh with clean quad topology, keeping its look (and its skinning, if rigged).
 
-    blender -b -P tools/blender_retopo.py -- <model.glb> <out.glb> <target_quads>
+    blender -b -P tools/blender_retopo.py -- <model.glb> <out.glb> <target_quads> [floor=<percent>]
 
 The image-to-3D mesh is a dense triangle soup; decimating it keeps the shape but leaves messy edges
 that crease at the joints and are hard to fit clothes to. This voxel-remeshes a copy (watertight,
@@ -14,15 +14,20 @@ the original colour and surface detail (a normal map) onto the new UVs.
 - Characters rigged before this step existed: run it on the rig_fixed.glb; the skin weights are copied
   over and the output feeds tools/blender_finalize.py with the old motions (target_tris 99999 there,
   so the quads are not decimated again).
+- floor=1: cut off everything below 1% of the height first (the cut is capped). Image-to-3D turns the soft
+  floor shadow under a character's feet into a thin sheet that joins the shoes and stretches when they walk;
+  find the height with the sheet's slices (wider than the shoes, many vertices) before choosing the percent.
 """
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out, quads = os.path.abspath(argv[0]), os.path.abspath(argv[1]), int(argv[2])
+floor = next((float(a.split("=", 1)[1]) for a in argv[3:] if a.startswith("floor=")), 0.0)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -33,6 +38,19 @@ arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
 body = next(o for o in bpy.data.objects if o.type == "MESH")
 if arm:
     arm.data.pose_position = "REST"  # build the new surface on the bind pose
+if floor:
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.transform(body.matrix_world)
+    zs = [v.co.z for v in bm.verts]
+    cut = min(zs) + floor / 100 * (max(zs) - min(zs))
+    # left open: a cap has no UVs and would bake a stray colour into the soles; the voxel copy is capped below
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, cut),
+                           plane_no=(0, 0, 1), clear_inner=True)
+    bm.transform(body.matrix_world.inverted())
+    bm.to_mesh(body.data)
+    bm.free()
+    print(f"FLOOR cut below {floor}% of the height")
 
 
 def only(*objs):
@@ -51,6 +69,12 @@ for m in list(new.modifiers):
     new.modifiers.remove(m)
 new.vertex_groups.clear()
 new.data.materials.clear()
+if floor:
+    bm = bmesh.new()
+    bm.from_mesh(new.data)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bm.to_mesh(new.data)
+    bm.free()
 size = max(body.dimensions)
 only(new)
 new.data.remesh_voxel_size = size / 300
