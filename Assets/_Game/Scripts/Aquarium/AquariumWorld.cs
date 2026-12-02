@@ -138,6 +138,8 @@ namespace DearOcean
             for (int i = 0; i < 7; i++)
                 P(room, PrimitiveType.Cube, V(5.9f, 0.12f + i * 0.18f, 5.9f - i * 0.34f), V(1.2f, 0.24f + i * 0.36f, 0.36f), wood);
             P(room, PrimitiveType.Cube, V(5.9f, 1.48f, 6.9f), V(2, 0.16f, 1.8f), wood);
+            var stairBlock = new GameObject("StairBoundary").AddComponent<BoxCollider>(); // the steps themselves have no colliders
+            stairBlock.transform.SetParent(room, false); stairBlock.center = V(5.9f, 1, 5.75f); stairBlock.size = V(2.1f, 2, 4.3f);
             P(room, PrimitiveType.Cube, V(5.2f, 1.65f, 4.9f), V(0.08f, 0.08f, 2.8f), brass, V(27, 0, 0));
             foreach (float z in new[] { 3.9f, 5.0f, 6.1f }) P(room, PrimitiveType.Cube, V(5.2f, 1.1f + (5.0f - z) * 0.5f, z), V(0.07f, 1.1f, 0.07f), brass);
             P(room, PrimitiveType.Cube, V(5.9f, 2.25f, 7.25f), V(2, 0.07f, 0.07f), brass);

@@ -495,8 +495,9 @@ namespace DearOcean
 
         public void OnDrag(PointerEventData e)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, e.position, e.pressEventCamera, out var p);
-            var v = Vector2.ClampMagnitude(p, radius);
+            var rt = (RectTransform)transform;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out var p);
+            var v = Vector2.ClampMagnitude(p - rt.rect.center, radius); // from the circle's centre: the pivot sits in a corner
             knob.anchoredPosition = v;
             Value = v / radius;
         }
