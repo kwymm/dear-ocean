@@ -104,7 +104,7 @@ namespace DearOcean
         // (tools/blender_static.py prints them); the others are bases under a glass box.
         static readonly Dictionary<string, (float width, float top)> Openings = new Dictionary<string, (float, float)>
         {
-            ["tank_round_small"] = (0.725f, 0.863f), ["tank_round_large"] = (0.876f, 0.90f),
+            ["tank_round_small"] = (0.725f, 0.863f), ["tank_round_large"] = (0.863f, 0.90f),
         };
 
         // The pipeline model for this style and size (Resources/Models/tank_<style>_<size>), stretched to the tank:

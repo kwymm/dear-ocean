@@ -40,7 +40,9 @@ if target_tris < tris:
     dec = mesh.modifiers.new("decimate", "DECIMATE")
     dec.ratio = target_tris / tris
     bpy.ops.object.modifier_apply(modifier=dec.name)
-bpy.ops.object.shade_smooth_by_angle(angle=0.7)
+# a normal map baked by tools/blender_retopo.py matches the smooth normals it was baked on: keep them
+if not any(n.type == "NORMAL_MAP" for m in mesh.data.materials if m and m.node_tree for n in m.node_tree.nodes):
+    bpy.ops.object.shade_smooth_by_angle(angle=0.7)
 new_tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -48,9 +50,11 @@ stem = os.path.splitext(os.path.basename(out))[0]
 saved = []
 for mat in mesh.data.materials:
     for link in mat.node_tree.links:
-        if link.to_socket.name == "Base Color" and link.from_node.type == "TEX_IMAGE" and link.from_node.image:
+        # base colour, and the normal map tools/blender_retopo.py bakes (Unity reads <id>_normal.png as one)
+        kind = "basecolor" if link.to_socket.name == "Base Color" else "normal" if link.to_node.type == "NORMAL_MAP" else None
+        if kind and link.from_node.type == "TEX_IMAGE" and link.from_node.image:
             img = link.from_node.image
-            img.filepath_raw = os.path.join(os.path.dirname(out), f"{stem}_basecolor.png")
+            img.filepath_raw = os.path.join(os.path.dirname(out), f"{stem}_{kind}.png")
             img.file_format = "PNG"
             img.save()
             saved.append(os.path.basename(img.filepath_raw))

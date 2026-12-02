@@ -36,7 +36,10 @@ namespace DearOcean.EditorTools
         {
             if (!assetPath.StartsWith(Folder)) return;
             bool close = assetPath.StartsWith(Folder + "player") || assetPath.StartsWith(Folder + "tank_");
-            ((TextureImporter)assetImporter).maxTextureSize = close ? 1024 : 512;
+            var importer = (TextureImporter)assetImporter;
+            importer.maxTextureSize = close ? 1024 : 512;
+            // the surface detail tools/blender_retopo.py bakes; the FBX material links it as its normal map
+            if (assetPath.EndsWith("_normal.png")) importer.textureType = TextureImporterType.NormalMap;
         }
 
         // TRELLIS bakes a matte surface (roughness ~0.98); the FBX carries no roughness Unity reads, so set it here.

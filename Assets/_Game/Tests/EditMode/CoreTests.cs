@@ -348,5 +348,22 @@ namespace DearOcean.Tests
             Assert.AreEqual(3, NewGame(0).Data.tanks.Count, "unreadable save starts fresh instead of crashing");
             Assert.AreEqual("{ not json", File.ReadAllText(save + ".corrupt"), "and the unreadable file is kept");
         }
+
+        // tools/blender_retopo.py bakes the dense model's surface into <id>_normal.png; without it the low-poly mesh looks faceted
+        [Test]
+        public void BakedNormalMapsReachTheMaterials()
+        {
+            var maps = Directory.GetFiles("Assets/_Game/Resources/Models", "*_normal.png");
+            Assert.IsNotEmpty(maps);
+            foreach (var path in maps)
+            {
+                var id = Path.GetFileName(path).Replace("_normal.png", "");
+                var model = Resources.Load<GameObject>("Models/" + id);
+                Assert.IsNotNull(model, id);
+                var mat = model.GetComponentInChildren<Renderer>().sharedMaterial;
+                Assert.IsNotNull(mat.GetTexture("_BumpMap"), id + " has no normal map");
+                Assert.IsTrue(mat.IsKeywordEnabled("_NORMALMAP"), id + " normal map keyword off");
+            }
+        }
     }
 }

@@ -5,7 +5,10 @@
 The image-to-3D mesh is a dense triangle soup; decimating it keeps the shape but leaves messy edges
 that crease at the joints and are hard to fit clothes to. This voxel-remeshes a copy (watertight,
 one shell: no inner layers), QuadriFlow-remeshes it to about target_quads quads, unwraps it and bakes
-the original colour onto the new UVs.
+the original colour and surface detail (a normal map) onto the new UVs.
+- Solid props and tank shells: the same, then tools/blender_static.py with target_tris 99999. Plain
+  decimation leaves jagged edges and smeared colour; this keeps rounded edges at the same triangle count.
+  Not for thin parts (fins, thin legs): the voxel pass erases or breaks them.
 - New characters (pipeline step 2.5): run it on the TRELLIS model before UniRig, which then skins the
   clean mesh directly (no blender_fix_weights needed). About 3000 quads = 6000 triangles.
 - Characters rigged before this step existed: run it on the rig_fixed.glb; the skin weights are copied
@@ -89,14 +92,36 @@ tex.image = img
 mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 nodes.active = tex
 new.data.materials.append(mat)
+# the art is matte (the game sets metallic 0): a metallic source bakes black in the diffuse pass
+for m in body.data.materials:
+    b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m and m.node_tree else None
+    if b:
+        for link in list(b.inputs["Metallic"].links):
+            m.node_tree.links.remove(link)
+        b.inputs["Metallic"].default_value = 0.0
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 4
 scene.render.bake.margin = 8
 only(body, new)
 bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_selected_to_active=True,
-                    cage_extrusion=size * 0.01, max_ray_distance=size * 0.04)
+                    cage_extrusion=size * 0.03, max_ray_distance=size * 0.06)
 img.pack()
+
+# 3b. and its surface detail as a normal map: the few new faces then shade like the dense original
+# (rounded edges, grooves between stones) instead of showing their flat facets
+nrm = bpy.data.images.new("retopo_normal", 1024, 1024)
+nrm.colorspace_settings.name = "Non-Color"
+ntex = nodes.new("ShaderNodeTexImage")
+ntex.image = nrm
+nodes.active = ntex
+bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True,
+                    cage_extrusion=size * 0.03, max_ray_distance=size * 0.06)
+nrm.pack()
+nmap = nodes.new("ShaderNodeNormalMap")
+mat.node_tree.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+mat.node_tree.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+nodes.active = tex
 
 # 4. skin weights from the original, at most 4 bones per vertex
 if arm:

@@ -199,9 +199,11 @@ stem = os.path.splitext(os.path.basename(out))[0]
 saved = []
 for mat in mesh.data.materials:
     for link in mat.node_tree.links:
-        if link.to_socket.name == "Base Color" and link.from_node.type == "TEX_IMAGE" and link.from_node.image:
+        # base colour, and the normal map tools/blender_retopo.py bakes (Unity reads <id>_normal.png as one)
+        kind = "basecolor" if link.to_socket.name == "Base Color" else "normal" if link.to_node.type == "NORMAL_MAP" else None
+        if kind and link.from_node.type == "TEX_IMAGE" and link.from_node.image:
             img = link.from_node.image
-            img.filepath_raw = os.path.join(os.path.dirname(out), f"{stem}_basecolor.png")
+            img.filepath_raw = os.path.join(os.path.dirname(out), f"{stem}_{kind}.png")
             img.file_format = "PNG"
             img.save()
             saved.append(os.path.basename(img.filepath_raw))
