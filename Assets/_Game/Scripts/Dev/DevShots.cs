@@ -67,6 +67,14 @@ namespace DearOcean
             yield return new WaitForSeconds(1.5f);
             yield return Shot("01_hall");
             yield return Perf("hall_start");
+            // the walk camera turns round: the side and the front of the hall must be closed too
+            foreach (var turn in new[] { 90f, 180f })
+            {
+                world.ViewYaw = turn;
+                yield return new WaitForSeconds(0.6f);
+                yield return Shot($"01b_hall_turned_{turn:0}");
+            }
+            world.ViewYaw = 0;
 
             Click("일기장");
             var fields = FindObjectsOfType<InputField>();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using static DearOcean.Shapes;
 
@@ -28,7 +29,13 @@ namespace DearOcean
             { "tank_b", new Vector3(2.5f, 0, 3.2f) },
             { "tank_c", new Vector3(-3.5f, 0, 1.8f) },
         };
-        static readonly Vector3 WalkOffset = new Vector3(0, 11f, -9.5f);
+        // Walk camera: behind the character at eye level, a little to its right (left joystick moves, a drag on the view turns)
+        const float CamDistance = 3.2f, CamHeight = 1.25f, CamShoulder = 0.45f;
+        const int NoDrag = -2, MouseDrag = -1;
+        public float ViewYaw; // camera heading, degrees about the vertical
+        float pitch = 12f;
+        int dragFinger = NoDrag;
+        Vector2 dragStart, dragLast;
 
         Game game;
         Vector3 camVelocity;
@@ -53,11 +60,10 @@ namespace DearOcean
             Cam.gameObject.AddComponent<AudioListener>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = Palette.Hex("#211B1A");
-            Cam.fieldOfView = 50f;
             Cam.nearClipPlane = 0.1f;
             Cam.farClipPlane = 80f;
-            Cam.transform.position = Player.transform.position + WalkOffset;
-            Cam.transform.LookAt(Player.transform.position);
+            WalkPose(out var camPos, out var camRot);
+            Cam.transform.SetPositionAndRotation(camPos, camRot);
 
             Editor = gameObject.AddComponent<TankEditor>();
             Editor.Init(game, this);
@@ -123,8 +129,12 @@ namespace DearOcean
                 P(room, PrimitiveType.Cube, V(side * 6.89f, 1.05f, 1), V(0.13f, 0.12f, 14), wood);
                 Prop(room, "prop_plant", V(side * 6.15f, 0, -5.1f), 1.4f, true, angle, V(0.7f, 1f, 0.7f));
             }
-            var front = new GameObject("FrontBoundary").AddComponent<BoxCollider>();
-            front.transform.SetParent(room, false); front.center = V(0, 1, -6.3f); front.size = V(14, 2, 0.4f);
+            // the walk camera turns all the way round: a front wall, and a ceiling over the far end of the view
+            P(room, PrimitiveType.Cube, V(0, 1.8f, -6.2f), V(14.5f, 3.6f, 0.3f), wall, solid: true);
+            Surface(room, V(0, 2.325f, -6.045f), V(14.2f, 2.55f, 1), V(0, 180, 0), "wall_teal", new Vector2(7.1f, 1.275f));
+            Surface(room, V(0, 0.525f, -6.04f), V(14.2f, 1.05f, 1), V(0, 180, 0), "wainscot_walnut", new Vector2(7.1f, 1));
+            P(room, PrimitiveType.Cube, V(0, 1.05f, -5.99f), V(14.2f, 0.12f, 0.13f), wood);
+            P(room, PrimitiveType.Cube, V(0, 3.65f, 1), V(14.5f, 0.1f, 14.6f), dark);
             // Bench and ventilation grilles stay away from the central approach.
             Prop(room, "prop_bench", V(0.1f, 0, 5.7f), 0.85f, false, 180, V(1.7f, 0.75f, 0.55f));
             Prop(room, "prop_table", V(1.45f, 0, 6.45f), 0.6f, true, 180, V(0.6f, 0.65f, 0.6f));
@@ -178,9 +188,63 @@ namespace DearOcean
         void Update()
         {
             Player.inputEnabled = CurrentMode == Mode.Walk && !InputLocked;
+            Player.viewYaw = ViewYaw;
             Nearby = CurrentMode == Mode.Walk ? FindNearby() : null;
-            if (CurrentMode == Mode.Walk && !InputLocked && Nearby && Input.GetMouseButtonDown(0) && !UIKit.PointerOverUI()
-                && Physics.Raycast(Cam.ScreenPointToRay(Input.mousePosition), out var hit, 100f, ~(1 << ItemVisuals.ItemLayer))
+            if (CurrentMode == Mode.Walk && !InputLocked) Drag();
+            else dragFinger = NoDrag;
+        }
+
+        // One finger that starts on the 3D view turns the camera; the joystick finger starts on UI and is left alone.
+        // A short tap on the tank in front opens it.
+        void Drag()
+        {
+            if (Input.touchCount > 0)
+            {
+                var es = EventSystem.current;
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    var t = Input.GetTouch(i);
+                    if (t.phase == TouchPhase.Began && dragFinger == NoDrag && !(es && es.IsPointerOverGameObject(t.fingerId)))
+                    {
+                        dragFinger = t.fingerId;
+                        dragStart = dragLast = t.position;
+                    }
+                    else if (t.fingerId == dragFinger)
+                    {
+                        Turn(t.position);
+                        if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) Release(t.position);
+                    }
+                }
+                return;
+            }
+            if (dragFinger >= 0) dragFinger = NoDrag; // its touch ended unseen
+            Vector2 m = Input.mousePosition;
+            if (Input.GetMouseButtonDown(0) && !UIKit.PointerOverUI())
+            {
+                dragFinger = MouseDrag;
+                dragStart = dragLast = m;
+            }
+            else if (dragFinger == MouseDrag)
+            {
+                Turn(m);
+                if (!Input.GetMouseButton(0)) Release(m);
+            }
+        }
+
+        // A swipe across the screen's height turns half a circle
+        void Turn(Vector2 p)
+        {
+            var d = (p - dragLast) / Mathf.Max(1, Screen.height);
+            dragLast = p;
+            ViewYaw += d.x * 180f;
+            pitch = Mathf.Clamp(pitch - d.y * 90f, 2f, 35f);
+        }
+
+        void Release(Vector2 p)
+        {
+            dragFinger = NoDrag;
+            if ((p - dragStart).magnitude < Screen.height * 0.02f && Nearby
+                && Physics.Raycast(Cam.ScreenPointToRay(p), out var hit, 100f, ~(1 << ItemVisuals.ItemLayer))
                 && hit.collider.GetComponent<TankView>() == Nearby)
                 Observe(Nearby);
         }
@@ -199,17 +263,32 @@ namespace DearOcean
 
         void LateUpdate()
         {
-            Vector3 pos, look;
-            if (CurrentMode == Mode.Walk || !Focus)
+            Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
+            Vector3 pos;
+            Quaternion rot;
+            bool walk = CurrentMode == Mode.Walk || !Focus;
+            if (walk) WalkPose(out pos, out rot);
+            else
             {
-                var p = Player.transform.position;
-                pos = p + WalkOffset;
-                look = p + V(0, 0.5f, 2.2f);
+                FocusPose(Focus, CurrentMode == Mode.Edit, out pos, out var look);
+                rot = Quaternion.LookRotation(look - pos);
             }
-            else FocusPose(Focus, CurrentMode == Mode.Edit, out pos, out look);
             var cam = Cam.transform;
-            cam.position = Vector3.SmoothDamp(cam.position, pos, ref camVelocity, 0.28f);
-            cam.rotation = Quaternion.Slerp(cam.rotation, Quaternion.LookRotation(look - pos), 1 - Mathf.Exp(-8f * Time.deltaTime));
+            cam.position = Vector3.SmoothDamp(cam.position, pos, ref camVelocity, walk ? 0.08f : 0.28f);
+            cam.rotation = Quaternion.Slerp(cam.rotation, rot, 1 - Mathf.Exp((walk ? -20f : -8f) * Time.deltaTime));
+        }
+
+        // Behind the character's head, pulled in front of any wall between them
+        void WalkPose(out Vector3 pos, out Quaternion rot)
+        {
+            rot = Quaternion.Euler(pitch, ViewYaw, 0);
+            var pivot = Player.transform.position + Vector3.up * CamHeight;
+            var back = rot * V(CamShoulder, 0, -CamDistance);
+            float d = back.magnitude;
+            // the cast starts inside the character's own capsule, which casts ignore
+            if (Physics.SphereCast(pivot, 0.2f, back / d, out var hit, d, ~(1 << ItemVisuals.ItemLayer), QueryTriggerInteraction.Ignore))
+                d = hit.distance;
+            pos = pivot + back.normalized * d;
         }
 
         // Frames the whole tank on a portrait screen; edit mode looks down more so the floor is easy to drag on.
@@ -265,6 +344,7 @@ namespace DearOcean
         const float Speed = 3.2f, Accel = 14f;
         public bool inputEnabled = true;
         public Joystick joystick;
+        public float viewYaw; // the camera's heading: the stick and keys move relative to the view
         CharacterController body;
         Transform model, armL, armR;
         Animation anim;
@@ -331,7 +411,8 @@ namespace DearOcean
                 var keys = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
                 if (keys.sqrMagnitude > input.sqrMagnitude) input = Vector2.ClampMagnitude(keys, 1f);
             }
-            velocity = Vector3.MoveTowards(velocity, new Vector3(input.x, 0, input.y) * Speed, Accel * Time.deltaTime);
+            var move = Quaternion.Euler(0, viewYaw, 0) * new Vector3(input.x, 0, input.y);
+            velocity = Vector3.MoveTowards(velocity, move * Speed, Accel * Time.deltaTime);
             body.Move((velocity + Vector3.down * 2f) * Time.deltaTime); // light gravity keeps it grounded
             float speed = velocity.magnitude, amount = Mathf.Clamp01(speed / Speed);
             if (speed > 0.05f)
