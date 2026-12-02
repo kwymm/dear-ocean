@@ -23,11 +23,11 @@ namespace DearOcean
         string shownStyle, shownTheme;
         Material labelMaterial;
 
-        public static TankView Create(Tank tank, Transform parent, Vector3 groundPosition)
+        public static TankView Create(Tank tank, Transform parent, Vector3 groundPosition, float yaw)
         {
             var go = new GameObject("Tank " + tank.id);
             go.transform.SetParent(parent, false);
-            go.transform.position = groundPosition + Vector3.up * (StandHeight + 0.06f);
+            go.transform.SetPositionAndRotation(groundPosition + Vector3.up * (StandHeight + 0.06f), Quaternion.Euler(0, yaw, 0));
             var v = go.AddComponent<TankView>();
             v.tankId = tank.id;
             v.tank = tank;

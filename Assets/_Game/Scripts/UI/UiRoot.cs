@@ -22,7 +22,9 @@ namespace DearOcean
         Button bagButton, interactButton;
         Text bagBadge, dexBadge;
         GameObject joystickGo, observeBar, editBar, chooser, confirm, unhide, rotateNotice;
-        Text observeTitle, editTitle, editHint, themeLabel, styleLabel;
+        Text observeTitle, editTitle, editHint, themeLabel, styleLabel, placeLabel;
+        string shownPlace;
+        RectTransform chooserList;
         CanvasGroup group;
         Text toast;
         float toastUntil, bagPulseUntil;
@@ -81,8 +83,8 @@ namespace DearOcean
             bagButton = Button(left, "가방", OpenBagFromHud, Mint, 40);
             var place = Img(safe, new Color(0.24f, 0.2f, 0.17f, 0.6f), null, "Place");
             place.raycastTarget = false;
-            place.RT().At(new Vector2(0, 1), new Vector2(28, -178), new Vector2(240, 76));
-            Label(place.transform, "메인홀", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            place.RT().At(new Vector2(0, 1), new Vector2(28, -178), new Vector2(440, 76));
+            placeLabel = Label(place.transform, "", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             var badge = Img(bagButton.transform, Coral, Circle, "Badge");
             badge.RT().At(new Vector2(1, 1), new Vector2(14, 14), new Vector2(64, 64));
             bagBadge = Label(badge.transform, "", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -188,15 +190,17 @@ namespace DearOcean
         {
             var body = Sheet(safe, "어느 수조에 넣을까요?", () => chooser.SetActive(false), out chooser, out _, out var card);
             card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 760));
-            Column(body, 20).Fill();
+            chooserList = Scroll(body, false, spacing: 20);
+            ((RectTransform)chooserList.parent.parent).Fill();
             chooser.SetActive(false);
         }
 
         public void ChooseTank(ItemInstance item)
         {
-            var list = chooser.transform.Find("Card/Body/Column");
+            var list = chooserList;
             Clear(list);
-            foreach (var t in game.Data.tanks)
+            var here = world.Player.transform.position;
+            foreach (var t in game.Data.tanks.OrderBy(t => world.ViewOf(t.id) ? (world.ViewOf(t.id).transform.position - here).sqrMagnitude : float.MaxValue))
             {
                 var tank = t;
                 Button(list, $"{tank.name}   ({tank.placements.Count}/{tank.capacity})", () =>
@@ -212,6 +216,7 @@ namespace DearOcean
             }
             chooser.transform.SetAsLastSibling();
             chooser.SetActive(true);
+            ((RectTransform)list).anchoredPosition = Vector2.zero; // back to the top
         }
 
         void BuildConfirm()
@@ -304,6 +309,7 @@ namespace DearOcean
                 rotateNotice.transform.SetAsLastSibling();
             }
             world.InputLocked = Modal || upright;
+            if (world.PlaceName != shownPlace) placeLabel.text = "1층 · " + (shownPlace = world.PlaceName);
             int unseen = game.Data.unseenBagCount;
             bagBadge.transform.parent.gameObject.SetActive(unseen > 0 && !reveal.IsOpen);
             bagBadge.text = unseen > 99 ? "99+" : unseen.ToString();

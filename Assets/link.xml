@@ -1,0 +1,7 @@
+<linker>
+  <!-- CreatePrimitive(Quad) adds a MeshCollider that the code removes at once; nothing else names the class, so the web
+       build's engine stripping dropped it and every quad logged "MeshCollider doesn't exist". Keep it. -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+  </assembly>
+</linker>

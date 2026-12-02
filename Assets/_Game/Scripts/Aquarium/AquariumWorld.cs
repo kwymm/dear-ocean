@@ -7,7 +7,7 @@ using static DearOcean.Shapes;
 
 namespace DearOcean
 {
-    // The central hall (PRD §3.1, §9.1 MVP): three tanks, a walkable character and a following camera.
+    // Floor 1 of the aquarium (Floor1's map: halls, corridors and 30 tank slots), a walkable character and a following camera.
     public sealed class AquariumWorld : MonoBehaviour
     {
         public enum Mode { Walk, Observe, Edit }
@@ -21,14 +21,18 @@ namespace DearOcean
         public readonly List<TankView> Tanks = new List<TankView>();
         public bool InputLocked;
         public event Action ModeChanged;
+        public string PlaceName { get; private set; } = Floor1.Halls['L'].name; // the hall the character is in, for the HUD
+        public Renderer Ceiling { get; private set; }
+        public bool FreeCamera; // dev shots move the camera themselves
 
-        // Ground positions of tank_a, tank_b, tank_c; fronts face the camera (-z).
-        static readonly Dictionary<string, Vector3> TankSpots = new Dictionary<string, Vector3>
-        {
-            { "tank_a", new Vector3(-3.6f, 0, 7.45f) },
-            { "tank_b", new Vector3(2.5f, 0, 3.2f) },
-            { "tank_c", new Vector3(-3.5f, 0, 1.8f) },
-        };
+        // Tanks farther than this from the camera are switched off (rendering and fish motion); 30 tanks would not fit a phone
+        public const float DefaultCullRadius = 22f;
+        public float CullRadius = DefaultCullRadius;
+        float nextCull;
+        readonly List<Transform> signs = new List<Transform>();
+        GameObject signRoot;
+        Material signMaterial;
+        static readonly (int dr, int dc)[] Around = { (-1, 0), (1, 0), (0, -1), (0, 1) };
         // Walk camera: behind the character at eye level, a little to its right (left joystick moves, a drag on the view turns)
         const float CamDistance = 3.2f, CamHeight = 1.25f, CamShoulder = 0.45f;
         const int NoDrag = -2, MouseDrag = -1;
@@ -44,16 +48,18 @@ namespace DearOcean
         {
             this.game = game;
             BuildLighting();
-            BuildRoom();
+            BuildFloor();
             int extra = 0;
             foreach (var tank in game.Data.tanks)
             {
-                var spot = TankSpots.TryGetValue(tank.id, out var s) ? s : new Vector3(3.5f, 0, -3.5f + 3 * extra++);
-                var view = TankView.Create(tank, transform, spot);
+                var slot = Floor1.SlotOf(tank.id);
+                var view = slot != null
+                    ? TankView.Create(tank, transform, slot.ground, slot.yaw)
+                    : TankView.Create(tank, transform, new Vector3(-8.5f + 2.5f * extra++, 0, -21), 180); // not on the map: along the lobby's south wall
                 view.ShowSaved(game);
                 Tanks.Add(view);
             }
-            Player = PlayerController.Create(transform, new Vector3(0, 0, -1.5f), game.Data.settings.character);
+            Player = PlayerController.Create(transform, Floor1.Start, game.Data.settings.character);
 
             Cam = new GameObject("Main Camera").AddComponent<Camera>();
             Cam.tag = "MainCamera";
@@ -96,73 +102,127 @@ namespace DearOcean
             RenderSettings.ambientGroundColor = Palette.Hex("#483B33");
         }
 
-        void BuildRoom()
+        // Grey-box floor from Floor1's map: slab, ceiling, walls, stairs, entrance and hall signs (the look comes later)
+        void BuildFloor()
         {
-            var room = new GameObject("Hall").transform;
+            var room = new GameObject("Floor1").transform;
             room.SetParent(transform, false);
-            var wall = Palette.Hex("#194743");
-            var dark = Palette.Hex("#211C1B");
-            var wood = Palette.Hex("#50372B");
-            var brass = Palette.Hex("#B28B52");
-            // The slab retains collision; one quad replaces the individual floorboards.
-            P(room, PrimitiveType.Cube, V(0, -0.12f, 1), V(14, 0.2f, 14), dark, solid: true);
-            Surface(room, V(0, 0.002f, 1), V(14, 14, 1), V(90, 0, 0), "floor_walnut", new Vector2(7, 7));
-            P(room, PrimitiveType.Cube, V(0, -0.18f, -5), V(60, 0.1f, 40), dark);
-            P(room, PrimitiveType.Cube, V(0, 1.8f, 8.2f), V(14.5f, 3.6f, 0.3f), wall, solid: true);
-            Surface(room, V(0, 2.325f, 8.045f), V(14.2f, 2.55f, 1), V(0, 0, 0), "wall_teal", new Vector2(7.1f, 1.275f));
-            Surface(room, V(0, 0.525f, 8.04f), V(14.2f, 1.05f, 1), V(0, 0, 0), "wainscot_walnut", new Vector2(7.1f, 1));
-            P(room, PrimitiveType.Cube, V(0, 1.05f, 7.99f), V(14.2f, 0.12f, 0.13f), wood);
-            P(room, PrimitiveType.Cube, V(0, 3.42f, 7.75f), V(14.2f, 0.38f, 0.8f), dark);
-            foreach (float x in new[] { -6f, -1.5f, 1.5f, 6f })
+            Color wall = Palette.Hex("#CDBFAF"), floor = Palette.Hex("#E9E1D5"), dark = Palette.Hex("#4A413B"), rail = Palette.Hex("#8A7A6A");
+            float width = Floor1.Cols * Floor1.Cell, depth = Floor1.Rows * Floor1.Cell;
+            P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(width, 0.2f, depth), floor, solid: true);
+            Ceiling = P(room, PrimitiveType.Cube, V(0, Floor1.WallHeight + 0.05f, 0), V(width, 0.1f, depth), dark).GetComponent<Renderer>();
+            foreach (var (center, size) in Floor1.Walls()) P(room, PrimitiveType.Cube, center, size, wall, solid: true);
+
+            Vector3 atrium = Vector3.zero, stairsUp = Vector3.zero, entrance = Vector3.zero;
+            int atriumCells = 0, upCells = 0, doorCells = 0;
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    var p = Floor1.Center(r, c);
+                    float south = p.z - Floor1.Cell / 2;
+                    switch (Floor1.At(r, c))
+                    {
+                        case '@': atrium += p; atriumCells++; break;
+                        case '^': // steps rising to the north, each too tall to climb: closed until 2F is built
+                            stairsUp += p; upCells++;
+                            int fromSouth = 0, fromNorth = 0;
+                            while (Floor1.At(r + 1 + fromSouth, c) == '^') fromSouth++;
+                            while (Floor1.At(r - 1 - fromNorth, c) == '^') fromNorth++;
+                            int steps = (fromSouth + fromNorth + 1) * 4;
+                            for (int k = 0; k < 4; k++)
+                            {
+                                float h = 3.4f * (fromSouth * 4 + k + 1) / steps;
+                                P(room, PrimitiveType.Cube, V(p.x, h / 2, south + k * 0.5f + 0.25f), V(Floor1.Cell, h, 0.5f), wall, solid: true);
+                            }
+                            break;
+                        case 'v': // a stairwell down, railed off: closed until B1 is built
+                            P(room, PrimitiveType.Cube, V(p.x, 0.003f, p.z), V(Floor1.Cell, 0.004f, Floor1.Cell), dark, solid: true);
+                            foreach (var (dr, dc) in Around)
+                            {
+                                char n = Floor1.At(r + dr, c + dc);
+                                if (n == 'v' || Floor1.Walled(r, c, r + dr, c + dc)) continue;
+                                var edge = p + V(dc, 0, -dr) * (Floor1.Cell / 2);
+                                P(room, PrimitiveType.Cube, edge + V(0, 0.55f, 0), dr != 0 ? V(Floor1.Cell, 1.1f, 0.1f) : V(0.1f, 1.1f, Floor1.Cell), rail, solid: true);
+                            }
+                            break;
+                        case '=': // glass doors in the outer wall
+                            entrance += p; doorCells++;
+                            P(room, PrimitiveType.Cube, V(p.x, 1.3f, south + 0.2f), V(Floor1.Cell - 0.15f, 2.6f, 0.1f), Palette.Hex("#9FD3E0"));
+                            break;
+                    }
+                }
+            // the atrium's main tank: a glass cylinder on a plinth, to be made a real tank later
+            atrium /= Mathf.Max(1, atriumCells);
+            float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 - 0.6f;
+            P(room, PrimitiveType.Cylinder, atrium + V(0, 0.3f, 0), V(radius * 2 + 0.4f, 0.3f, radius * 2 + 0.4f), rail, solid: true);
+            P(room, PrimitiveType.Cylinder, atrium + V(0, 1.95f, 0), V(radius * 2, 1.35f, radius * 2), Palette.A(Palette.Hex("#5FB8D6"), 0.55f), glass: true);
+            P(room, PrimitiveType.Cylinder, atrium + V(0, 3.35f, 0), V(radius * 2 + 0.3f, 0.06f, radius * 2 + 0.3f), rail);
+            foreach (float a in new[] { 45f, 135f, 225f, 315f })
             {
-                Prop(room, "prop_sconce", V(x, 2.1f, 7.94f), 0.5f, true, 180);
-                P(room, PrimitiveType.Quad, V(x, 2.43f, 7.72f), V(0.16f, 0.16f, 1), Palette.Hex("#FFE0A0"), V(0, 0, 0), glow: 1.2f);
+                var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
+                Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
             }
-            Prop(room, "prop_frame", V(-3.8f, 1.65f, 7.93f), 0.55f, false, 180);
-            P(room, PrimitiveType.Cube, V(0, 1.13f, 7.9f), V(14.1f, 0.025f, 0.025f), brass);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                P(room, PrimitiveType.Cube, V(side * 7.1f, 1.8f, 1), V(0.3f, 3.6f, 14.2f), wall, solid: true);
-                float angle = side < 0 ? -90 : 90;
-                Surface(room, V(side * 6.945f, 2.325f, 1), V(14, 2.55f, 1), V(0, angle, 0), "wall_teal", new Vector2(7, 1.275f));
-                Surface(room, V(side * 6.94f, 0.525f, 1), V(14, 1.05f, 1), V(0, angle, 0), "wainscot_walnut", new Vector2(7, 1));
-                P(room, PrimitiveType.Cube, V(side * 6.89f, 1.05f, 1), V(0.13f, 0.12f, 14), wood);
-                Prop(room, "prop_plant", V(side * 6.15f, 0, -5.1f), 1.4f, true, angle, V(0.7f, 1f, 0.7f));
-            }
-            // the walk camera turns all the way round: a front wall, and a ceiling over the far end of the view
-            P(room, PrimitiveType.Cube, V(0, 1.8f, -6.2f), V(14.5f, 3.6f, 0.3f), wall, solid: true);
-            Surface(room, V(0, 2.325f, -6.045f), V(14.2f, 2.55f, 1), V(0, 180, 0), "wall_teal", new Vector2(7.1f, 1.275f));
-            Surface(room, V(0, 0.525f, -6.04f), V(14.2f, 1.05f, 1), V(0, 180, 0), "wainscot_walnut", new Vector2(7.1f, 1));
-            P(room, PrimitiveType.Cube, V(0, 1.05f, -5.99f), V(14.2f, 0.12f, 0.13f), wood);
-            P(room, PrimitiveType.Cube, V(0, 3.65f, 1), V(14.5f, 0.1f, 14.6f), dark);
-            // Bench and ventilation grilles stay away from the central approach.
-            Prop(room, "prop_bench", V(0.1f, 0, 5.7f), 0.85f, false, 180, V(1.7f, 0.75f, 0.55f));
-            Prop(room, "prop_table", V(1.45f, 0, 6.45f), 0.6f, true, 180, V(0.6f, 0.65f, 0.6f));
-            foreach (float x in new[] { -5.6f, 5.6f })
-                for (int i = 0; i < 5; i++) P(room, PrimitiveType.Cube, V(x + i * 0.08f, 0.012f, -2.8f), V(0.035f, 0.01f, 0.6f), dark);
-            // Decorative stair and upper landing, deliberately outside the walking route.
-            Prop(room, "prop_stairs", V(5.9f, 0, 5.75f), 2.15f, false, 180);
-            var stairBlock = new GameObject("StairBoundary").AddComponent<BoxCollider>();
-            stairBlock.transform.SetParent(room, false); stairBlock.center = V(5.9f, 1, 5.75f); stairBlock.size = V(2.1f, 2, 4.3f);
-            var arch = V(4.3f, 0, -1.2f);
-            foreach (float side in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, arch + V(side * 1.0f, 1.25f, 0), V(0.35f, 2.5f, 0.45f), wood, solid: true);
-            P(room, PrimitiveType.Cube, arch + V(0, 2.6f, 0), V(2.35f, 0.35f, 0.5f), wood, solid: true);
-            P(room, PrimitiveType.Cube, arch + V(0, 1.25f, 0.08f), V(1.7f, 2.5f, 0.1f), Palette.Hex("#123746"), solid: true);
-            Prop(room, "prop_plant", V(2.75f, 0, -1.2f), 1.4f, true, 180, V(0.7f, 1f, 0.7f));
-            Prop(room, "prop_plant", V(-6.05f, 0, 6.65f), 1.4f, true, 180, V(0.7f, 1f, 0.7f));
-            var sign = new GameObject("TunnelSign").AddComponent<TextMesh>();
-            sign.transform.SetParent(room, false); sign.transform.localPosition = arch + V(0, 2.6f, -0.27f);
-            sign.font = UIKit.Font; sign.GetComponent<MeshRenderer>().sharedMaterial = UIKit.Font.material;
-            sign.text = "해저 터널 · 준비 중"; sign.fontSize = 48; sign.characterSize = 0.025f;
-            sign.anchor = TextAnchor.MiddleCenter; sign.color = Palette.Hex("#E6CF9B");
             StaticBatchingUtility.Combine(room.gameObject);
+
+            var signs = new GameObject("Signs").transform; // apart from the batched floor: signs turn to the camera
+            signs.SetParent(transform, false);
+            signRoot = signs.gameObject;
+            // the font's own material ignores depth in URP and shows through walls; this one is depth-tested
+            signMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = UIKit.Font.material.mainTexture };
+            Font.textureRebuilt += OnFontRebuilt;
+            foreach (var pair in Floor1.Halls)
+            {
+                if (".OL".IndexOf(pair.Key) >= 0) continue; // open areas need none: the HUD names them
+                // over the hall's doorways, hung a little out into the corridor where visitors look for it
+                Vector3 doors = Vector3.zero, inside = Vector3.zero;
+                int doorCount = 0, insideCount = 0;
+                for (int r = 0; r < Floor1.Rows; r++)
+                    for (int c = 0; c < Floor1.Cols; c++)
+                    {
+                        if (Floor1.At(r, c) != '+') continue;
+                        int before = insideCount;
+                        foreach (var (dr, dc) in Around)
+                            if (Floor1.Zone(r + dr, c + dc) == pair.Key) { inside += Floor1.Center(r + dr, c + dc); insideCount++; }
+                        if (insideCount > before) { doors += Floor1.Center(r, c); doorCount++; }
+                    }
+                if (doorCount == 0) continue;
+                doors /= doorCount;
+                Sign(signs, pair.Value.name, pair.Value.note, doors + (doors - inside / insideCount).normalized * 1.2f + V(0, 2.9f, 0));
+            }
+            Sign(signs, "2층 · 열대우림·민물관", "준비 중", stairsUp / Mathf.Max(1, upCells) + V(0, 2.9f, -1.5f));
+            Sign(signs, "입구", "", entrance / Mathf.Max(1, doorCells) + V(0, 2.9f, 0));
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                    if (Floor1.At(r, c) == 'v' && Floor1.At(r - 1, c) != 'v' && Floor1.At(r, c - 1) != 'v') // one sign per stairwell
+                        Sign(signs, "B1 · 해저터널·대형해양관", "준비 중", Floor1.Center(r, c) + V(Floor1.Cell / 2, 2.6f, -Floor1.Cell / 2));
         }
 
-        static void Surface(Transform room, Vector3 position, Vector3 size, Vector3 rotation, string texture, Vector2 tiling)
+        void Sign(Transform parent, string title, string note, Vector3 position)
         {
-            var surface = P(room, PrimitiveType.Quad, position, size, Color.white, rotation);
-            surface.GetComponent<MeshRenderer>().sharedMaterial = Mats.Textured(texture, tiling);
+            var root = new GameObject("Sign " + title).transform;
+            root.SetParent(parent, false);
+            root.localPosition = position;
+            int chars = Mathf.Max(title.Length, note.Length);
+            P(root, PrimitiveType.Cube, V(0, 0, 0.03f), V(chars * 0.34f + 0.5f, note.Length > 0 ? 0.95f : 0.6f, 0.04f), Palette.Hex("#F3EBDD"));
+            var text = new GameObject("Text").AddComponent<TextMesh>();
+            text.transform.SetParent(root, false);
+            text.font = UIKit.Font;
+            text.GetComponent<MeshRenderer>().sharedMaterial = signMaterial;
+            text.text = note.Length > 0 ? $"{title}\n<size=32>{note}</size>" : title;
+            text.fontSize = 48;
+            text.characterSize = 0.07f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = Palette.Hex("#3A3431"); // dark on a light plate: the sprite shader may draw the font atlas's colour as black
+            signs.Add(root);
         }
+
+        void OnFontRebuilt(Font font)
+        {
+            if (font == UIKit.Font && signMaterial) signMaterial.mainTexture = font.material.mainTexture;
+        }
+
+        void OnDestroy() => Font.textureRebuilt -= OnFontRebuilt;
 
         static void Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)
         {
@@ -190,6 +250,9 @@ namespace DearOcean
             Player.inputEnabled = CurrentMode == Mode.Walk && !InputLocked;
             Player.viewYaw = ViewYaw;
             Nearby = CurrentMode == Mode.Walk ? FindNearby() : null;
+            var place = Floor1.PlaceAt(Focus ? Focus.transform.position : Player.transform.position); // a watched tank's hall
+            if (place != null) PlaceName = place;
+            CullTanks(false);
             if (CurrentMode == Mode.Walk && !InputLocked) Drag();
             else dragFinger = NoDrag;
         }
@@ -249,6 +312,21 @@ namespace DearOcean
                 Observe(Nearby);
         }
 
+        void CullTanks(bool now)
+        {
+            if (!now && Time.unscaledTime < nextCull) return;
+            nextCull = Time.unscaledTime + 0.25f;
+            var eye = Cam.transform.position;
+            foreach (var view in Tanks)
+            {
+                var d = view.transform.position - eye;
+                d.y = 0;
+                float r = view.gameObject.activeSelf ? CullRadius + 2 : CullRadius; // a margin, so a tank at the edge does not flicker
+                bool show = view == Focus || d.sqrMagnitude < r * r;
+                if (show != view.gameObject.activeSelf) view.gameObject.SetActive(show);
+            }
+        }
+
         TankView FindNearby()
         {
             TankView best = null;
@@ -263,6 +341,9 @@ namespace DearOcean
 
         void LateUpdate()
         {
+            var facing = Quaternion.Euler(0, Cam.transform.eulerAngles.y, 0);
+            foreach (var sign in signs) sign.rotation = facing;
+            if (FreeCamera) return;
             Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
             Vector3 pos;
             Quaternion rot;
@@ -311,6 +392,7 @@ namespace DearOcean
         public void Observe(TankView t)
         {
             Focus = t;
+            t.gameObject.SetActive(true); // it may be far away (chosen from the bag) and switched off
             Set(Mode.Observe);
         }
 
@@ -340,6 +422,7 @@ namespace DearOcean
         {
             CurrentMode = m;
             foreach (var view in Tanks) view.SetWalkPresentation(m == Mode.Walk || view != Focus);
+            signRoot.SetActive(m == Mode.Walk); // signs float in the way of the close-up cameras
             Player.gameObject.SetActive(m == Mode.Walk); // the character stands right in front of the glass, so hide it while looking in
             ModeChanged?.Invoke();
         }

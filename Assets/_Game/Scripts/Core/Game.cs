@@ -97,20 +97,32 @@ namespace DearOcean
             this.repo = repo;
             this.utcNow = utcNow;
             rewards = new RewardService(config, catalog, rng);
-            Data = repo.Load() ?? NewSave();
+            Data = LoadOrNew();
+        }
+
+        SaveData LoadOrNew()
+        {
+            var data = repo.Load();
+            if (data == null) return NewSave();
+            AddFloorTanks(data);
+            return data;
         }
 
         public static SaveData NewSave()
         {
             var data = new SaveData();
-            data.tanks.Add(NewTank("tank_a", "나의 작은 바다", "SMALL"));
-            data.tanks.Add(NewTank("tank_b", "산호의 정원", "MEDIUM"));
-            data.tanks.Add(NewTank("tank_c", "푸른 대수조", "LARGE"));
+            AddFloorTanks(data);
             return data;
         }
 
-        static Tank NewTank(string id, string name, string size) =>
-            new Tank { id = id, roomId = "hall_001", name = name, sizeId = size, capacity = TankSpecs.Capacity(size), themeId = "ocean" };
+        // Gives a save every tank slot of the floor it lacks (saves from before the floor map had only tank_a~c);
+        // tanks already there keep everything
+        public static void AddFloorTanks(SaveData data)
+        {
+            foreach (var s in Floor1.Slots)
+                if (!data.tanks.Exists(t => t.id == s.id))
+                    data.tanks.Add(new Tank { id = s.id, roomId = s.roomId, name = s.name, sizeId = s.sizeId, capacity = TankSpecs.Capacity(s.sizeId), themeId = "ocean" });
+        }
 
         string Now() => utcNow().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         static string NewId(string prefix) => prefix + "_" + Guid.NewGuid().ToString("N").Substring(0, 12);
@@ -120,7 +132,7 @@ namespace DearOcean
             try { repo.Save(Data); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                Data = repo.Load() ?? NewSave(); // roll back to the last good save
+                Data = LoadOrNew(); // roll back to the last good save
                 Changed?.Invoke();
                 throw new SaveFailedException(e);
             }

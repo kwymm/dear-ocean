@@ -59,12 +59,42 @@ namespace DearOcean
                 $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
         }
 
+        void Teleport(Vector3 ground)
+        {
+            var cc = boot.World.Player.GetComponent<CharacterController>();
+            cc.enabled = false;
+            boot.World.Player.transform.position = new Vector3(ground.x, 0, ground.z);
+            cc.enabled = true;
+        }
+
+        // The whole floor from straight above with the ceiling off and every tank shown, to hold against the map
+        IEnumerator MapShot()
+        {
+            var world = boot.World;
+            var cam = world.Cam;
+            world.FreeCamera = true;
+            world.CullRadius = 1000;
+            world.Ceiling.enabled = false;
+            cam.orthographic = true;
+            cam.orthographicSize = Floor1.Rows * Floor1.Cell / 2 + 1;
+            cam.transform.SetPositionAndRotation(new Vector3(0, 30, 0), Quaternion.Euler(90, 0, 0));
+            yield return new WaitForSeconds(0.6f);
+            yield return Shot("00_map");
+            yield return Perf("map_all_tanks");
+            cam.orthographic = false;
+            world.Ceiling.enabled = true;
+            world.CullRadius = AquariumWorld.DefaultCullRadius;
+            world.FreeCamera = false;
+        }
+
         IEnumerator Flow()
         {
             var game = boot.Game;
             var world = boot.World;
             var ui = boot.Ui;
             yield return new WaitForSeconds(1.5f);
+            yield return MapShot();
+            yield return new WaitForSeconds(0.8f);
             yield return Shot("01_hall");
             yield return Perf("hall_start");
             // the walk camera turns round: the side and the front of the hall must be closed too
@@ -74,7 +104,22 @@ namespace DearOcean
                 yield return new WaitForSeconds(0.6f);
                 yield return Shot($"01b_hall_turned_{turn:0}");
             }
+            // more of the floor at walking height: the atrium, the long corridor, inside a hall, the lobby from the back
+            foreach (var (name, spot, yaw) in new[]
+            {
+                ("01c_atrium", new Vector3(0, 0, -8.5f), 0f), ("01d_corridor", new Vector3(-33, 0, 6), 90f),
+                ("01e_hall_subtropical", new Vector3(-29, 0, -2), -90f), ("01f_lobby_entrance", new Vector3(0, 0, -12), 180f),
+            })
+            {
+                Teleport(spot);
+                world.ViewYaw = yaw;
+                yield return new WaitForSeconds(1.2f);
+                yield return Shot(name);
+                yield return Perf("floor_" + name.Substring(4));
+            }
+            Teleport(Floor1.Start);
             world.ViewYaw = 0;
+            yield return new WaitForSeconds(1f);
 
             Click("일기장");
             var fields = FindObjectsOfType<InputField>();
@@ -179,36 +224,33 @@ namespace DearOcean
             yield return new WaitForSeconds(1.5f);
             yield return Shot("10b_hall_full");
             yield return Perf("hall_full");
-            // Walk from the start point up the middle aisle, then across to each tank front: is every tank reachable?
+            // From a couple of metres out in the hall, walk up to each tank's front: can the button be reached at every tank?
             foreach (var view in world.Tanks)
             {
-                cc.enabled = false;
-                world.Player.transform.position = new Vector3(0, 0, -1.5f);
-                cc.enabled = true;
+                view.gameObject.SetActive(true); // a far tank is switched off, and so is its collider
+                Teleport(view.transform.TransformPoint(new Vector3(0, 0, -view.inner.z / 2 - 2.2f)));
                 var goal = view.transform.TransformPoint(new Vector3(0, 0, -view.inner.z / 2 - 0.6f));
-                foreach (var target in new[] { new Vector3(0, 0, goal.z), new Vector3(goal.x, 0, goal.z) })
-                    for (int i = 0; i < 600; i++)
-                    {
-                        var d = target - world.Player.transform.position;
-                        d.y = 0;
-                        if (d.magnitude < 0.05f) break;
-                        cc.Move(Vector3.ClampMagnitude(d, 0.04f) + Vector3.down * 0.01f);
-                    }
+                for (int i = 0; i < 600; i++)
+                {
+                    var d = goal - world.Player.transform.position;
+                    d.y = 0;
+                    if (d.magnitude < 0.05f) break;
+                    cc.Move(Vector3.ClampMagnitude(d, 0.04f) + Vector3.down * 0.01f);
+                }
                 File.AppendAllText(Path.Combine(dir, "perf.txt"), $"walk to {view.tankId}: front distance {view.FrontDistance(world.Player.transform.position):F2} (button shows under 1.6)\n");
             }
             world.Observe(world.ViewOf("tank_b"));
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");
             world.ExitToWalk();
-            cc.enabled = false;
-            world.Player.transform.position = new Vector3(0, 0, 3f);
-            cc.enabled = true;
+            Teleport(new Vector3(14, 0, 0)); // the coral hall A, facing tank_b
+            world.ViewYaw = 90;
             yield return new WaitForSeconds(1.5f);
-            yield return Shot("13_hall_back");
+            yield return Shot("13_coral_hall");
 
-            // every tank in every shell style, then the hall with all tanks switched once more
+            // the three first tanks (one per size) in every shell style, then once more
             foreach (var pass in new[] { TankStyles.All.Length, 1 })
-                foreach (var view in world.Tanks)
+                foreach (var view in world.Tanks.Where(v => v.tankId.StartsWith("tank_")))
                     for (int k = 0; k < pass; k++)
                     {
                         world.Observe(view);

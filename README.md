@@ -57,7 +57,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform PlayMode -testResult
 
 | PRD | 구현 |
 |---|---|
-| §3 메인 화면 | 걸어 다니는 3D 중앙 홀, 수조 3개(소·중·대), 왼쪽 위 일기장·가방(새 아이템 배지), 오른쪽 위 도감·설정, 조이스틱, 카메라 추적, 팝업 중 이동 잠금 |
+| §3 메인 화면 | 걸어 다니는 3D 아쿠아리움 1층(로비·아트리움·전시관 12곳, 수조 30개, 그레이박스), 왼쪽 위 일기장·가방(새 아이템 배지), 오른쪽 위 도감·설정, 조이스틱, 카메라 추적, 팝업 중 이동 잠금 |
 | §4 일기장 | 제목(선택)·감정 6종(복수 선택)·본문 2,000자, 빈 글 거부·감정만 저장 허용, 닫으면 초안 저장, 지난 기록 목록·상세, 수정(재지급 없음), 삭제(원문 제거, 아이템 유지·연결 해제), 확률 안내 |
 | §5 확률 | 35/45/15/5 구간 → 구간 안 균등 수량 → 슬롯마다 카테고리 가중치 → 템플릿 가중치. 설정은 `Resources/RewardConfig.json`, 합이 100이 아니면 적용하지 않음 |
 | §6 연출 | 빛 입자 모임 → 물결 → 구간 색 빛무리 → 아이템 하나씩 등장(오버슈트 팝 + 음 높이가 조금씩 다른 효과음) → `N개 획득!`, 건너뛰기, 효과 줄이기·소리 끄기. 지급을 먼저 끝내고 연출만 재생하며, 확인하지 못한 결과는 다음 실행 때 결과 화면으로 복구 |
@@ -73,7 +73,8 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform PlayMode -testResult
 ```
 Assets/_Game/
   Scripts/Core/      Models.cs(저장 데이터), Rewards.cs(설정·카탈로그·추첨), Game.cs(일기·가방·도감·수조 서비스, 저장소)
-  Scripts/Aquarium/  AquariumWorld(홀·캐릭터·카메라), TankView(수조), TankEditor(꾸미기), Visuals(임시 모델·생물 움직임)
+  Scripts/Core/FloorLayout.cs  1층 맵(문자 지도: 관·복도·문·수조 자리)
+  Scripts/Aquarium/  AquariumWorld(층·캐릭터·카메라), TankView(수조), TankEditor(꾸미기), Visuals(임시 모델·생물 움직임)
   Scripts/UI/        UIKit(코드로 만드는 uGUI), UiRoot(HUD), Diary/Bag/Reveal/CollectionScreen
   Editor/            ProjectSetup(URP·머티리얼·씬·빌드)
   Resources/         RewardConfig.json, ItemCatalog.json

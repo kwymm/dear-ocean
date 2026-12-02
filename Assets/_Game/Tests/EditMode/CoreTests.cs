@@ -345,7 +345,7 @@ namespace DearOcean.Tests
             Assert.AreEqual(1, NewGame(0).Data.diaries.Count);
             File.Delete(save + ".tmp");
             File.WriteAllText(save, "{ not json");
-            Assert.AreEqual(3, NewGame(0).Data.tanks.Count, "unreadable save starts fresh instead of crashing");
+            Assert.AreEqual(Floor1.Slots.Count, NewGame(0).Data.tanks.Count, "unreadable save starts fresh instead of crashing");
             Assert.AreEqual("{ not json", File.ReadAllText(save + ".corrupt"), "and the unreadable file is kept");
         }
 
@@ -364,6 +364,38 @@ namespace DearOcean.Tests
                 Assert.IsNotNull(mat.GetTexture("_BumpMap"), id + " has no normal map");
                 Assert.IsTrue(mat.IsKeywordEnabled("_NORMALMAP"), id + " normal map keyword off");
             }
+        }
+
+        // Floor 1 follows the user's map: 30 tanks, every one facing open floor of its own hall
+        [Test]
+        public void FloorOneTanksStandInTheirHalls()
+        {
+            Assert.AreEqual(30, Floor1.Slots.Count);
+            Assert.AreEqual(30, Floor1.Slots.Select(s => s.id).Distinct().Count());
+            Assert.AreEqual("SMALL", Floor1.SlotOf("tank_a").sizeId);
+            Assert.AreEqual("MEDIUM", Floor1.SlotOf("tank_b").sizeId);
+            Assert.AreEqual("LARGE", Floor1.SlotOf("tank_c").sizeId);
+            foreach (var s in Floor1.Slots)
+            {
+                var front = s.ground + Quaternion.Euler(0, s.yaw, 0) * new Vector3(0, 0, -(TankSpecs.Inner(s.sizeId).z / 2 + 1.2f));
+                Assert.IsTrue(Floor1.CellAt(front, out int r, out int c), s.id);
+                Assert.AreEqual("f1_" + Floor1.Zone(r, c), s.roomId, s.id + " faces out of its hall");
+            }
+            Assert.AreEqual("메인 로비", Floor1.PlaceAt(Floor1.Start));
+        }
+
+        [Test]
+        public void OldSavesGetTheFloorTanksAndKeepTheirOwn()
+        {
+            var data = new SaveData();
+            data.tanks.Add(new Tank { id = "tank_b", name = "산호의 정원", sizeId = "MEDIUM", capacity = 24, themeId = "winter", revision = 5 });
+            Game.AddFloorTanks(data);
+            Assert.AreEqual(30, data.tanks.Count);
+            var kept = data.tanks.Single(t => t.id == "tank_b");
+            Assert.AreEqual("winter", kept.themeId);
+            Assert.AreEqual(5, kept.revision);
+            Game.AddFloorTanks(data);
+            Assert.AreEqual(30, data.tanks.Count, "adding twice changes nothing");
         }
     }
 }
