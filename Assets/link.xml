@@ -1,7 +1,9 @@
 <linker>
-  <!-- CreatePrimitive(Quad) adds a MeshCollider that the code removes at once; nothing else names the class, so the web
-       build's engine stripping dropped it and every quad logged "MeshCollider doesn't exist". Keep it. -->
+  <!-- CreatePrimitive adds a MeshCollider (quads) or CapsuleCollider (cylinders) that no code names, so the web build's
+       engine stripping dropped them: every quad logged "MeshCollider doesn't exist" and the atrium cylinder lost its
+       collision. Keep both. -->
   <assembly fullname="UnityEngine.PhysicsModule">
     <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
   </assembly>
 </linker>
