@@ -33,6 +33,20 @@ namespace DearOcean
         public static Material Lit(Color c, float glow = 0) => Make("Lit", c, glow);
         public static Material Glass(Color c) => Make("Glass", c, 0);
 
+        // Each tiling has its own cached material, so one surface cannot change another.
+        static readonly Dictionary<(string, Vector2), Material> textured = new Dictionary<(string, Vector2), Material>();
+        public static Material Textured(string textureId, Vector2 tiling)
+        {
+            var key = (textureId, tiling);
+            if (textured.TryGetValue(key, out var m) && m) return m;
+            var src = Resources.Load<Material>("Materials/Lit");
+            m = src ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.color = Color.white;
+            m.mainTexture = Resources.Load<Texture2D>("Textures/" + textureId);
+            m.mainTextureScale = tiling;
+            return textured[key] = m;
+        }
+
         // A single small alpha texture gives floor spills a feathered edge.
         static Texture2D poolTexture;
         public static Material Pool(Color c)

@@ -1,23 +1,30 @@
 """Assemble a game-ready FBX: one rigged mesh, several motion clips, fewer faces.
 
-    blender -b -P tools/blender_finalize.py -- <rigged.glb> <out.fbx> <target_tris> <name=motion.glb[:loop]> ...
+    blender -b -P tools/blender_finalize.py -- <rigged.glb> <out.fbx> <target_tris> <name=motion.glb[:loop]> ... [sockets=annotation.json]
 
 rigged.glb  the UniMate canonical asset after tools/blender_fix_weights.py (its bones match the motions)
 motion.glb  UniMate animated outputs; each becomes one clip named <name>
 :loop       trim the clip to the frames where it loops best and remove its forward drift
             (the game moves the character, the clip animates in place)
+sockets     the rig's UniMate annotation.json: adds empty bones where dress-up items attach later
+            (Socket_HeadTop, Socket_Face, Socket_Back, Socket_HandL, Socket_HandR; they follow the motions)
 """
+import json
 import os
 import sys
 
 import bpy
 from bpy_extras import anim_utils
+from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 base, out, target_tris = os.path.abspath(argv[0]), os.path.abspath(argv[1]), int(argv[2])
-takes = []
+takes, sockets = [], None
 for spec in argv[3:]:
     name, path = spec.split("=", 1)
+    if name == "sockets":
+        sockets = json.load(open(path, encoding="utf-8"))
+        continue
     loop = path.endswith(":loop")
     takes.append((name, os.path.abspath(path[:-5] if loop else path), loop))
 
@@ -126,6 +133,49 @@ if target_tris < tris:
     bpy.ops.object.modifier_apply(modifier=dec.name)
     bpy.ops.object.shade_smooth()  # the collapse drops the imported custom normals; smooth them again
 new_tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+
+
+
+def add_sockets(ann):
+    """Empty bones on the surface, placed from the vertices each labelled bone moves most."""
+    label = {j["raw"]: j["label"] for j in ann["joints"]}
+    pair = {p[2]: (p[0], p[1]) for p in ann["face_pair_alternatives"]}
+    head = next(b for b, l in label.items() if l == "Head")
+    chest = [j["raw"] for j in ann["joints"] if j["label"] == "Spine"][-1]
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    to_arm = arm.matrix_world.inverted() @ mesh.matrix_world
+    own = {}
+    for v in mesh.data.vertices:
+        if v.groups:
+            own.setdefault(names.get(max(v.groups, key=lambda g: g.weight).group), []).append(to_arm @ v.co)
+
+    def box(bone_names):
+        pts = [p for b in bone_names for p in own.get(b, [])]
+        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+
+    lo, hi = box([head])
+    mid = (lo + hi) / 2
+    places = [("Socket_HeadTop", head, Vector((mid.x, mid.y, hi.z))),
+              ("Socket_Face", head, Vector((mid.x, lo.y, mid.z))),  # glTF fronts face -Y
+              ("Socket_Back", chest, (lambda l, h: Vector(((l.x + h.x) / 2, h.y, (l.z + h.z) / 2)))(*box([chest])))]
+    for side, hand in zip("RL", pair["Hand"]):
+        l, h = box([hand] + [c.name for c in arm.data.bones[hand].children_recursive])
+        places.append((f"Socket_Hand{side}", hand, (l + h) / 2))
+    length = max(mesh.dimensions) * 0.03
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, parent, pos in places:
+        b = arm.data.edit_bones.new(name)
+        b.head, b.tail = pos, pos + Vector((0, 0, length))
+        b.parent, b.use_deform = arm.data.edit_bones[parent], False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print("SOCKETS " + ", ".join(f"{n} on {p}" for n, p, _ in places))
+
+
+if sockets:
+    add_sockets(sockets)
 
 arm.animation_data_create()
 if takes:

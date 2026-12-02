@@ -20,13 +20,23 @@ namespace DearOcean.EditorTools
             importer.normalSmoothingAngle = 180f;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+            if (IsStatic(assetPath))
+            {
+                // tools/blender_static.py writes normals smoothed by angle: keep them so block edges stay crisp
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.animationType = ModelImporterAnimationType.None;
+            }
         }
 
-        // Creatures fill at most a few hundred pixels on a phone; the player is the one model seen up close.
+        static bool IsStatic(string path) => path.StartsWith(Folder + "tank_") || path.StartsWith(Folder + "prop_");
+
+        // Creatures and props fill at most a few hundred pixels on a phone; the player and the tank shells
+        // (which fill the screen when looking into a tank) are seen up close.
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Folder)) return;
-            ((TextureImporter)assetImporter).maxTextureSize = assetPath.StartsWith(Folder + "player") ? 1024 : 512;
+            bool close = assetPath.StartsWith(Folder + "player") || assetPath.StartsWith(Folder + "tank_");
+            ((TextureImporter)assetImporter).maxTextureSize = close ? 1024 : 512;
         }
 
         // TRELLIS bakes a matte surface (roughness ~0.98); the FBX carries no roughness Unity reads, so set it here.

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static DearOcean.Shapes;
@@ -98,10 +99,58 @@ namespace DearOcean
             triangles[t + 3] = v + 1; triangles[t + 4] = v + 3; triangles[t + 5] = v + 2;
         }
 
+        static readonly string[] SizeNames = { "small", "medium", "large" };
+        // Framed models: their see-through opening as fractions of the model's width and height
+        // (tools/blender_static.py prints them); the others are bases under a glass box.
+        static readonly Dictionary<string, (float width, float top)> Openings = new Dictionary<string, (float, float)>
+        {
+            ["tank_round_small"] = (0.725f, 0.863f), ["tank_round_large"] = (0.876f, 0.90f),
+        };
+
+        // The pipeline model for this style and size (Resources/Models/tank_<style>_<size>), stretched to the tank:
+        // a frame's opening goes around the water, a base fills the stand from the hall floor to the tank floor.
+        static bool Model(Transform shell, Vector3 inner, int size, string style)
+        {
+            string id = $"tank_{style}_{SizeNames[size]}";
+            var prefab = ModelLibrary.Get(id);
+            if (!prefab) return false;
+            float w = inner.x, h = inner.y, d = inner.z, ground = TankView.StandHeight + 0.06f;
+            var holder = new GameObject(id).transform;
+            holder.SetParent(shell, false);
+            var model = Object.Instantiate(prefab, holder, false);
+            var b = LocalBounds(holder);
+            model.transform.localPosition = -new Vector3(b.center.x, b.min.y, b.center.z);
+            bool framed = Openings.TryGetValue(id, out var opening);
+            holder.localPosition = V(0, -ground, 0);
+            holder.localRotation = Quaternion.Euler(0, 180, 0); // models face +z, tank fronts face -z
+            holder.localScale = framed
+                ? V((w + 0.04f) / (opening.width * b.size.x), (ground + h + 0.02f) / (opening.top * b.size.y), (d + 0.3f) / b.size.z)
+                : V((w + 0.3f) / b.size.x, ground / b.size.y, (d + 0.3f) / b.size.z);
+            if (!framed) GlassEdges(shell, w, h, d);
+            return true;
+        }
+
+        static Bounds LocalBounds(Transform root)
+        {
+            Bounds? box = null;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var m = root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                var mb = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var p = m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                    if (box is Bounds bb) { bb.Encapsulate(p); box = bb; } else box = new Bounds(p, Vector3.zero);
+                }
+            }
+            return box ?? new Bounds(Vector3.zero, Vector3.one);
+        }
+
         public static void Build(Transform shell, Vector3 inner, int size, string style)
         {
             float w = inner.x, h = inner.y, d = inner.z;
             Color cream = Palette.Hex("#E9C8A2"), wood = Palette.Hex("#B87850"), dark = Palette.Hex("#68483B");
+            if (Model(shell, inner, size, style)) { Plaque(shell, w, d, wood, dark); return; }
             Color sand = Palette.Hex("#EBC18D"), clay = Palette.Hex("#C87959"), clay2 = Palette.Hex("#D38B66");
             if (style == "stone")
             {
@@ -148,19 +197,28 @@ namespace DearOcean
                     Frame(shell, w, h, -d / 2 - 0.12f, 0.2f, 0.35f, dark);
                 }
             }
-            // The separate label text remains stable while this matching card is rebuilt.
+            Plaque(shell, w, d, wood, dark);
+        }
+
+        // The separate label text remains stable while this matching card is rebuilt.
+        static void Plaque(Transform shell, float w, float d, Color wood, Color dark)
+        {
             float px = w / 2 + 0.65f;
             P(shell, PrimitiveType.Cube, V(px, -0.44f, -d / 2), V(0.09f, 0.82f, 0.09f), dark);
             P(shell, PrimitiveType.Cube, V(px, -0.02f, -d / 2), V(1.5f, 0.06f, 0.8f), wood, V(20, 0, 0));
             P(shell, PrimitiveType.Cube, V(px, 0.018f, -d / 2 - 0.012f), V(1.4f, 0.008f, 0.7f), Palette.Hex("#F3E4C6"), V(20, 0, 0));
         }
 
+        // Clear glass: only the box's edges show, as thin pale lines.
         static void GlassEdges(Transform parent, float w, float h, float d)
         {
-            Color edge = Palette.Hex("#A7D7CD");
+            Color edge = Palette.Hex("#EAF6F4");
+            foreach (float x in new[] { -1f, 1f }) foreach (float z in new[] { -1f, 1f })
+                P(parent, PrimitiveType.Cube, V(x * (w / 2 + 0.02f), h / 2, z * (d / 2 + 0.02f)), V(0.025f, h, 0.025f), edge);
+            foreach (float z in new[] { -1f, 1f })
+                P(parent, PrimitiveType.Cube, V(0, h + 0.01f, z * (d / 2 + 0.02f)), V(w + 0.06f, 0.02f, 0.02f), edge);
             foreach (float x in new[] { -1f, 1f })
-                P(parent, PrimitiveType.Cylinder, V(x * (w / 2 + 0.04f), h / 2, -d / 2 - 0.04f), V(0.035f, h / 2, 0.035f), edge);
-            P(parent, PrimitiveType.Cube, V(0, h + 0.035f, -d / 2 - 0.04f), V(w, 0.025f, 0.025f), edge);
+                P(parent, PrimitiveType.Cube, V(x * (w / 2 + 0.02f), h + 0.01f, 0), V(0.02f, 0.02f, d + 0.06f), edge);
         }
     }
 

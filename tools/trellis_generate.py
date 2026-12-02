@@ -4,7 +4,7 @@
 # ///
 """Image -> textured 3D model (GLB) with the local TRELLIS.2 server (start it with tools/trellis_server.ps1).
 
-    uv run tools/trellis_generate.py <image.png> <out.glb> [--resolution 512|1024|1536] [--faces 50] [--texture 1024] [--seed N]
+    uv run tools/trellis_generate.py <image.png> <out.glb> [--resolution 512|1024|1536] [--faces 50] [--texture 1024] [--seed N or 1,2,3,7]
 
 The server never loads a background remover, so the image must have a plain, single-colour background
 (the border colour is keyed out) or an alpha channel.
@@ -26,7 +26,8 @@ def main() -> None:
     p.add_argument("--resolution", type=int, default=512, choices=[512, 1024, 1536], help="the server is set to 512 only on this PC")
     p.add_argument("--faces", type=int, default=50, help="target face count in thousands (server allows 10-1000)")
     p.add_argument("--texture", type=int, default=1024, choices=[512, 1024, 2048, 4096])
-    p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--seed", default=None,
+                   help="one seed, or several to compare (e.g. 1,2,3,7): each is saved as <out>_s<seed>.glb")
     a = p.parse_args()
     if not os.path.isfile(a.image):
         p.error(f"image not found: {a.image}")
@@ -35,7 +36,13 @@ def main() -> None:
     except requests.RequestException:
         sys.exit(f"TRELLIS.2 server is not running at {SERVER}: start it with tools/trellis_server.ps1")
 
-    seed = a.seed if a.seed is not None else random.randint(0, 2**31 - 1)
+    seeds = [int(s) for s in a.seed.split(",")] if a.seed else [random.randint(0, 2**31 - 1)]
+    stem, ext = os.path.splitext(a.out)
+    for seed in seeds:
+        generate(a, seed, a.out if len(seeds) == 1 else f"{stem}_s{seed}{ext}")
+
+
+def generate(a, seed: int, out: str) -> None:
     print(f"generating (resolution {a.resolution}, seed {seed})...", flush=True)
     form = {
         "seed": seed, "resolution": a.resolution, "mesh_simplify": a.faces, "texture_size": a.texture,
@@ -47,10 +54,10 @@ def main() -> None:
         sys.exit(f"generation failed ({r.status_code}): {r.text[:500]}")
     glb = requests.get(f"{SERVER}/download/model", timeout=300)
     glb.raise_for_status()
-    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    with open(a.out, "wb") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "wb") as f:
         f.write(glb.content)
-    print(f"saved {a.out} ({len(glb.content) // 1024} KB, seed {seed})")
+    print(f"saved {out} ({len(glb.content) // 1024} KB, seed {seed})")
 
 
 if __name__ == "__main__":

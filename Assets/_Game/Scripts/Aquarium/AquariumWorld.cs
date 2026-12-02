@@ -94,62 +94,52 @@ namespace DearOcean
         {
             var room = new GameObject("Hall").transform;
             room.SetParent(transform, false);
-            var wall = Palette.Hex("#302725");
+            var wall = Palette.Hex("#194743");
             var dark = Palette.Hex("#211C1B");
             var wood = Palette.Hex("#50372B");
             var brass = Palette.Hex("#B28B52");
-            var boards = new[] { Palette.Hex("#50372B"), Palette.Hex("#583C2E"), Palette.Hex("#493229") };
-            // Long parallel boards with narrow seams; the invisible slab provides collision.
+            // The slab retains collision; one quad replaces the individual floorboards.
             P(room, PrimitiveType.Cube, V(0, -0.12f, 1), V(14, 0.2f, 14), dark, solid: true);
-            for (int i = 0; i < 28; i++)
-                P(room, PrimitiveType.Cube, V(-6.75f + i * 0.5f, -0.012f, 1), V(0.49f, 0.025f, 14), boards[i % 3]);
+            Surface(room, V(0, 0.002f, 1), V(14, 14, 1), V(90, 0, 0), "floor_walnut", new Vector2(7, 7));
             P(room, PrimitiveType.Cube, V(0, -0.18f, -5), V(60, 0.1f, 40), dark);
             P(room, PrimitiveType.Cube, V(0, 1.8f, 8.2f), V(14.5f, 3.6f, 0.3f), wall, solid: true);
-            P(room, PrimitiveType.Cube, V(0, 0.22f, 8.02f), V(14.2f, 0.44f, 0.08f), dark);
+            Surface(room, V(0, 2.325f, 8.045f), V(14.2f, 2.55f, 1), V(0, 0, 0), "wall_teal", new Vector2(7.1f, 1.275f));
+            Surface(room, V(0, 0.525f, 8.04f), V(14.2f, 1.05f, 1), V(0, 0, 0), "wainscot_walnut", new Vector2(7.1f, 1));
             P(room, PrimitiveType.Cube, V(0, 1.05f, 7.99f), V(14.2f, 0.12f, 0.13f), wood);
             P(room, PrimitiveType.Cube, V(0, 3.42f, 7.75f), V(14.2f, 0.38f, 0.8f), dark);
-            // Repeating warm framed panels and sconces break up the back wall from above.
             foreach (float x in new[] { -6f, -1.5f, 1.5f, 6f })
             {
-                P(room, PrimitiveType.Cube, V(x, 2.35f, 8.01f), V(1.15f, 1.2f, 0.07f), wood);
-                P(room, PrimitiveType.Cube, V(x, 2.35f, 7.96f), V(0.98f, 1.03f, 0.04f), dark);
-                P(room, PrimitiveType.Cube, V(x, 2.35f, 7.91f), V(0.12f, 0.5f, 0.05f), brass);
-                P(room, PrimitiveType.Cube, V(x, 2.55f, 7.87f), V(0.22f, 0.18f, 0.04f), Palette.Hex("#FFE0A0"), glow: 1.2f);
+                Prop(room, "prop_sconce", V(x, 2.1f, 7.94f), 0.5f, true, 180);
+                P(room, PrimitiveType.Quad, V(x, 2.43f, 7.72f), V(0.16f, 0.16f, 1), Palette.Hex("#FFE0A0"), V(0, 0, 0), glow: 1.2f);
             }
+            Prop(room, "prop_frame", V(-3.8f, 1.65f, 7.93f), 0.55f, false, 180);
             P(room, PrimitiveType.Cube, V(0, 1.13f, 7.9f), V(14.1f, 0.025f, 0.025f), brass);
             foreach (float side in new[] { -1f, 1f })
             {
                 P(room, PrimitiveType.Cube, V(side * 7.1f, 1.8f, 1), V(0.3f, 3.6f, 14.2f), wall, solid: true);
-                P(room, PrimitiveType.Cube, V(side * 6.92f, 0.22f, 1), V(0.08f, 0.44f, 14), dark);
+                float angle = side < 0 ? -90 : 90;
+                Surface(room, V(side * 6.945f, 2.325f, 1), V(14, 2.55f, 1), V(0, angle, 0), "wall_teal", new Vector2(7, 1.275f));
+                Surface(room, V(side * 6.94f, 0.525f, 1), V(14, 1.05f, 1), V(0, angle, 0), "wainscot_walnut", new Vector2(7, 1));
                 P(room, PrimitiveType.Cube, V(side * 6.89f, 1.05f, 1), V(0.13f, 0.12f, 14), wood);
-                var pot = V(side * 6.15f, 0, -5.1f);
-                P(room, PrimitiveType.Cylinder, pot + V(0, 0.25f, 0), V(0.55f, 0.25f, 0.55f), wood, solid: true);
-                for (int i = 0; i < 5; i++)
-                    P(room, PrimitiveType.Capsule, pot + V((i - 2) * 0.12f, 0.85f + (i % 2) * 0.15f, 0), V(0.17f, 0.42f, 0.09f), Palette.Hex("#405647"), V(0, i * 35, (i - 2) * -15));
+                Prop(room, "prop_plant", V(side * 6.15f, 0, -5.1f), 1.4f, true, angle, V(0.7f, 1f, 0.7f));
             }
             var front = new GameObject("FrontBoundary").AddComponent<BoxCollider>();
             front.transform.SetParent(room, false); front.center = V(0, 1, -6.3f); front.size = V(14, 2, 0.4f);
             // Bench and ventilation grilles stay away from the central approach.
-            P(room, PrimitiveType.Cube, V(0.1f, 0.45f, 5.7f), V(1.7f, 0.12f, 0.48f), wood, solid: true, shadows: true);
-            foreach (float side in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, V(0.1f + side * 0.65f, 0.22f, 5.7f), V(0.12f, 0.44f, 0.4f), dark);
+            Prop(room, "prop_bench", V(0.1f, 0, 5.7f), 0.85f, false, 180, V(1.7f, 0.75f, 0.55f));
+            Prop(room, "prop_table", V(1.45f, 0, 6.45f), 0.6f, true, 180, V(0.6f, 0.65f, 0.6f));
             foreach (float x in new[] { -5.6f, 5.6f })
                 for (int i = 0; i < 5; i++) P(room, PrimitiveType.Cube, V(x + i * 0.08f, 0.012f, -2.8f), V(0.035f, 0.01f, 0.6f), dark);
             // Decorative stair and upper landing, deliberately outside the walking route.
-            for (int i = 0; i < 7; i++)
-                P(room, PrimitiveType.Cube, V(5.9f, 0.12f + i * 0.18f, 5.9f - i * 0.34f), V(1.2f, 0.24f + i * 0.36f, 0.36f), wood);
-            P(room, PrimitiveType.Cube, V(5.9f, 1.48f, 6.9f), V(2, 0.16f, 1.8f), wood);
-            var stairBlock = new GameObject("StairBoundary").AddComponent<BoxCollider>(); // the steps themselves have no colliders
+            Prop(room, "prop_stairs", V(5.9f, 0, 5.75f), 2.15f, false, 180);
+            var stairBlock = new GameObject("StairBoundary").AddComponent<BoxCollider>();
             stairBlock.transform.SetParent(room, false); stairBlock.center = V(5.9f, 1, 5.75f); stairBlock.size = V(2.1f, 2, 4.3f);
-            P(room, PrimitiveType.Cube, V(5.2f, 1.65f, 4.9f), V(0.08f, 0.08f, 2.8f), brass, V(27, 0, 0));
-            foreach (float z in new[] { 3.9f, 5.0f, 6.1f }) P(room, PrimitiveType.Cube, V(5.2f, 1.1f + (5.0f - z) * 0.5f, z), V(0.07f, 1.1f, 0.07f), brass);
-            P(room, PrimitiveType.Cube, V(5.9f, 2.25f, 7.25f), V(2, 0.07f, 0.07f), brass);
-            foreach (float x in new[] { 5.1f, 6.7f }) P(room, PrimitiveType.Cube, V(x, 1.85f, 7.25f), V(0.07f, 0.8f, 0.07f), brass);
             var arch = V(4.3f, 0, -1.2f);
             foreach (float side in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, arch + V(side * 1.0f, 1.25f, 0), V(0.35f, 2.5f, 0.45f), wood, solid: true);
             P(room, PrimitiveType.Cube, arch + V(0, 2.6f, 0), V(2.35f, 0.35f, 0.5f), wood, solid: true);
             P(room, PrimitiveType.Cube, arch + V(0, 1.25f, 0.08f), V(1.7f, 2.5f, 0.1f), Palette.Hex("#123746"), solid: true);
-            AddPlant(room, V(2.75f, 0, -1.2f), wood);
-            AddPlant(room, V(-6.05f, 0, 6.65f), wood);
+            Prop(room, "prop_plant", V(2.75f, 0, -1.2f), 1.4f, true, 180, V(0.7f, 1f, 0.7f));
+            Prop(room, "prop_plant", V(-6.05f, 0, 6.65f), 1.4f, true, 180, V(0.7f, 1f, 0.7f));
             var sign = new GameObject("TunnelSign").AddComponent<TextMesh>();
             sign.transform.SetParent(room, false); sign.transform.localPosition = arch + V(0, 2.6f, -0.27f);
             sign.font = UIKit.Font; sign.GetComponent<MeshRenderer>().sharedMaterial = UIKit.Font.material;
@@ -158,15 +148,30 @@ namespace DearOcean
             StaticBatchingUtility.Combine(room.gameObject);
         }
 
-        static void AddPlant(Transform room, Vector3 pos, Color wood)
+        static void Surface(Transform room, Vector3 position, Vector3 size, Vector3 rotation, string texture, Vector2 tiling)
         {
-            P(room, PrimitiveType.Cylinder, pos + V(0, 0.25f, 0), V(0.64f, 0.25f, 0.64f), wood);
-            P(room, PrimitiveType.Cylinder, pos + V(0, 0.58f, 0), V(0.07f, 0.3f, 0.07f), Palette.Hex("#68734A"));
-            for (int i = 0; i < 5; i++)
+            var surface = P(room, PrimitiveType.Quad, position, size, Color.white, rotation);
+            surface.GetComponent<MeshRenderer>().sharedMaterial = Mats.Textured(texture, tiling);
+        }
+
+        static void Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)
+        {
+            var prefab = ModelLibrary.Get(id);
+            if (!prefab) { Debug.LogWarning("Missing hall model: " + id); return; }
+            var root = new GameObject(id).transform;
+            root.SetParent(room, false);
+            root.localPosition = position;
+            root.localRotation = Quaternion.Euler(0, angle, 0);
+            ModelLibrary.Attach(prefab, root, size, byHeight, true, null);
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>())
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            // Imported props are decoration; only the explicit simple boxes block movement.
+            foreach (var collider in root.GetComponentsInChildren<Collider>()) Kill(collider);
+            if (colliderSize != Vector3.zero)
             {
-                float angle = i * 72f;
-                Vector3 direction = Quaternion.Euler(0, angle, 0) * Vector3.forward;
-                P(room, PrimitiveType.Cube, pos + V(0, 1.05f, 0) + direction * 0.22f, V(0.21f, 0.8f, 0.07f), Palette.Hex("#667C50"), V(0, angle, (i % 2 == 0 ? 24 : -24)));
+                var box = root.gameObject.AddComponent<BoxCollider>();
+                box.size = colliderSize;
+                box.center = V(0, colliderSize.y * 0.5f, 0);
             }
         }
 

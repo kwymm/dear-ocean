@@ -159,11 +159,10 @@ namespace DearOcean
         {
             shownTheme = themeId;
             bool winter = themeId == "winter";
-            bool lightIsland = tankId == "tank_b" && shownStyle == "round";
-            backTop.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#075A9B" : tankId == "tank_b" ? (lightIsland ? "#B9DFD5" : "#82B9B5") : "#26C9C3"), 0.8f);
-            backBottom.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#098AC4" : tankId == "tank_b" ? (lightIsland ? "#CBE8DA" : "#9BCAC0") : "#65E5CF"), 0.8f);
+            backTop.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#075A9B" : tankId == "tank_b" ? "#4FB3D3" : "#26C9C3"), 0.8f);
+            backBottom.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#098AC4" : tankId == "tank_b" ? "#8ED3E6" : "#65E5CF"), 0.8f);
             floor.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#FAFCFE" : "#EBD8B0"));
-            water.sharedMaterial = Mats.Glass(winter ? new Color(0.85f, 0.93f, 1f, 0.14f) : tankId == "tank_b" ? new Color(0.78f, 0.93f, 0.92f, 0.05f) : new Color(0.62f, 0.86f, 0.97f, 0.16f));
+            water.sharedMaterial = Mats.Glass(new Color(0.93f, 0.98f, 1f, 0.05f)); // clear glass: no tint over the water
             winterDecor.SetActive(winter);
             oceanDecor.SetActive(!winter);
             if (winter && !snow.isPlaying) snow.Play();
