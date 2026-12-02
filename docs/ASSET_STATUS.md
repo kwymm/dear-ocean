@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `fish_clownfish` **기준 에셋** | A 물고기 | 2000 | PASS | PASS | PASS (리토폴로지는 지느러미를 지워서 면 줄이기만) | PASS (척추 사슬 7개, 지느러미 뼈 4개에 정점 없음) | PASS (절차형 `swim`·`hover`, 이음매 0) | PASS | PASS |
 | `player` (여름 포니테일) | A 캐릭터 | 5738 | PASS | PASS | PASS (리토폴로지 + 노멀맵) | WARN: 팔을 들면 멜빵 앞판이 딸려 올라감 | WARN: `walk` 발끝 끌림·바닥 3% 파고듦, `idle`·`wave` 깨끗 | PASS | **FAIL**: 동작 3개가 UniMate(비상업) |
-| `player_male` (2026-12-03 사용자 그림으로 교체) | A 캐릭터 | 5112 | PASS | PASS (시드 2) | PASS (`floor=1`로 바닥 그림자 판 제거, 리토폴로지 + 노멀맵) | PASS (뼈 22개, 포즈 테스트. 팔을 높이 들면 재킷 옆이 조금 늘어남) | PASS (Blender 스크립트 `walk`·`idle`, 이음매 0, 파고듦 0%) | PASS | PASS |
+| `player_male` (2026-12-03 사용자 A포즈 그림 `player_male_v3`) | A 캐릭터 | 5546 | PASS | PASS (시드 2) | PASS (`floor=1`, 리토폴로지 + 노멀맵) | PASS (UniRig 시드 1, 뼈 22개. 머리를 맡은 `bone_4`를 Head로 고침. 포즈 테스트 4종 깨끗) | PASS (Blender 스크립트 `walk`·`idle`, 이음매 0, 파고듦 0%) | PASS | PASS |
 | `tank_round_*`, `tank_stone_*` (6종) | D 수조 | 2634~2998 | PASS | PASS | PASS (리토폴로지 + 노멀맵) | N/A | N/A | PASS | PASS |
 | `prop_plant`, `prop_bench`, `prop_sconce`, `prop_frame`, `prop_stairs`, `prop_table` | D 홀 소품 | 1664, 2766, 822, 1026, 2792, 1500 | PASS | PASS | PASS (리토폴로지 + 노멀맵, 협탁만 면 줄이기: 리토폴로지가 다리를 깨뜨림) | N/A | N/A | PASS | PASS |
 | `floor_walnut`, `wall_teal`, `wainscot_walnut` | 텍스처 | | PASS | N/A | N/A | N/A | N/A | PASS | PASS |
