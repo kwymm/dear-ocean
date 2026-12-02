@@ -54,6 +54,7 @@ namespace DearOcean
         public readonly string tankId;
         public readonly int baseRevision;
         public string themeId;
+        public string styleId;
         public readonly List<Placement> placements;
 
         public TankEditSession(Tank tank)
@@ -61,6 +62,7 @@ namespace DearOcean
             tankId = tank.id;
             baseRevision = tank.revision;
             themeId = tank.themeId;
+            styleId = TankStyles.Resolve(tank.styleId);
             placements = tank.placements.Select(p => p.Clone()).ToList();
         }
     }
@@ -357,6 +359,7 @@ namespace DearOcean
             if (s.placements.Count > tank.capacity) return $"수조가 가득 찼어요. (최대 {tank.capacity}개)";
             if (s.placements.Select(p => p.itemId).Distinct().Count() != s.placements.Count) return "같은 아이템이 두 번 들어 있어요.";
             if (!Themes.Exists(s.themeId)) return "알 수 없는 테마예요.";
+            if (!TankStyles.Exists(s.styleId)) return "알 수 없는 수조 모양이에요.";
             foreach (var p in s.placements)
             {
                 var error = CheckPlacement(tank, s.placements, p);
@@ -385,6 +388,7 @@ namespace DearOcean
             }
             tank.placements = s.placements.Select(p => p.Clone()).ToList();
             tank.themeId = s.themeId;
+            tank.styleId = s.styleId;
             tank.revision++;
             try { Persist(); }
             catch (SaveFailedException) { return "저장하지 못했어요. 다시 시도해 주세요."; }

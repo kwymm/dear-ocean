@@ -22,7 +22,7 @@ namespace DearOcean
         Button bagButton, interactButton;
         Text bagBadge, dexBadge;
         GameObject joystickGo, observeBar, editBar, chooser, confirm, unhide;
-        Text observeTitle, editTitle, editHint, themeLabel;
+        Text observeTitle, editTitle, editHint, themeLabel, styleLabel;
         CanvasGroup group;
         Text toast;
         float toastUntil, bagPulseUntil;
@@ -135,6 +135,7 @@ namespace DearOcean
             Button(r1, "가방에서 넣기", () => bag.OpenPicker(), Mint, 38);
             var theme = Button(r1, "테마", () => world.Editor.NextTheme(), Lilac, 38);
             themeLabel = theme.GetComponentInChildren<Text>();
+            styleLabel = Button(r1, "모양", () => world.Editor.NextStyle(), Peach, 38).GetComponentInChildren<Text>();
             var r2 = Row(col, 16).Pref(120);
             Button(r2, "회전", () => world.Editor.Rotate(), Color.white, 38);
             Button(r2, "크기", () => world.Editor.CycleScale(), Color.white, 38);
@@ -160,6 +161,7 @@ namespace DearOcean
             editTitle.text = $"{tank.name} 꾸미기  ·  {ed.Count}/{tank.capacity}";
             editHint.text = ed.SelectedName != null ? $"선택: {ed.SelectedName}  (끌어서 옮길 수 있어요)" : "아이템을 눌러 고르고, 끌어서 옮겨 보세요.";
             themeLabel.text = "테마: " + Themes.Label(ed.Session.themeId);
+            styleLabel.text = "모양: " + TankStyles.Label(ed.Session.styleId);
         }
 
         void OnModeChanged()

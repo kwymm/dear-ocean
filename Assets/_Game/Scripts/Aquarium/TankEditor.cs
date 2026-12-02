@@ -129,6 +129,14 @@ namespace DearOcean
             Changed?.Invoke();
         }
 
+        public void NextStyle()
+        {
+            int i = Array.FindIndex(TankStyles.All, x => x.id == Session.styleId);
+            Session.styleId = TankStyles.All[(i + 1) % TankStyles.All.Length].id;
+            View.ApplyStyle(Session.styleId);
+            Changed?.Invoke();
+        }
+
         public string Save() => game.CommitTank(Session);
 
         public string SelectedName => Selected == null ? null : game.FindItem(SelectedId)?.name;

@@ -270,6 +270,22 @@ namespace DearOcean.Tests
         }
 
         [Test]
+        public void TankStyleIsSavedPerTankAndOldSavesGetTheDefault()
+        {
+            var g = NewGame(11);
+            var a = g.FindTank("tank_a");
+            Assert.AreEqual(TankStyles.Default, a.styleId);
+            Assert.IsNull(g.CommitTank(new TankEditSession(a) { styleId = "stone" }));
+            var restarted = NewGame(0);
+            Assert.AreEqual("stone", restarted.FindTank("tank_a").styleId);
+            Assert.AreEqual(TankStyles.Default, restarted.FindTank("tank_b").styleId, "other tanks keep their own style");
+            Assert.IsNotNull(g.CommitTank(new TankEditSession(g.FindTank("tank_b")) { styleId = "no_such_style" }));
+
+            var old = JsonUtility.FromJson<Tank>("{\"id\":\"tank_x\",\"themeId\":\"ocean\"}"); // a tank saved before styles existed
+            Assert.AreEqual(TankStyles.Default, new TankEditSession(old).styleId);
+        }
+
+        [Test]
         public void InvalidPlacementsAreRejected()
         {
             var g = NewGame(10);

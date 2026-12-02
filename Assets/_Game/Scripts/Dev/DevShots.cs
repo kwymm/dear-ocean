@@ -102,6 +102,10 @@ namespace DearOcean
             world.Player.transform.rotation = Quaternion.LookRotation(Vector3.back); // face the camera to check the model's facing
             yield return new WaitForSeconds(0.8f);
             yield return Shot("06b_player_front");
+            world.Player.SetModel("player_male");
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("06c_player_male_front");
+            world.Player.SetModel(game.Data.settings.character);
 
             world.Observe(world.ViewOf("tank_c"));
             world.BeginEdit();
@@ -170,6 +174,23 @@ namespace DearOcean
             cc.enabled = true;
             yield return new WaitForSeconds(1.5f);
             yield return Shot("13_hall_back");
+
+            // every tank in every shell style, then the hall with all tanks switched once more
+            foreach (var pass in new[] { TankStyles.All.Length, 1 })
+                foreach (var view in world.Tanks)
+                    for (int k = 0; k < pass; k++)
+                    {
+                        world.Observe(view);
+                        world.BeginEdit();
+                        world.Editor.NextStyle();
+                        world.Editor.Save();
+                        world.EndEdit();
+                        yield return new WaitForSeconds(1.2f);
+                        if (pass > 1) yield return Shot($"15_{view.tankId}_{game.FindTank(view.tankId).styleId}");
+                    }
+            world.ExitToWalk();
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("16_hall_restyled");
 
             Click("도감");
             yield return new WaitForSeconds(0.5f);

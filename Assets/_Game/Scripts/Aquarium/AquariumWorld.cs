@@ -46,7 +46,7 @@ namespace DearOcean
                 view.ShowSaved(game);
                 Tanks.Add(view);
             }
-            Player = PlayerController.Create(transform, new Vector3(0, 0, -1.5f));
+            Player = PlayerController.Create(transform, new Vector3(0, 0, -1.5f), game.Data.settings.character);
 
             Cam = new GameObject("Main Camera").AddComponent<Camera>();
             Cam.tag = "MainCamera";
@@ -266,7 +266,7 @@ namespace DearOcean
         float walkPhase;
 
         // The pipeline character (Resources/Models/player.fbx) when present, else a round 2~3-head-tall placeholder (PRD §14).
-        public static PlayerController Create(Transform parent, Vector3 position)
+        public static PlayerController Create(Transform parent, Vector3 position, string modelId)
         {
             var go = new GameObject("Player");
             go.transform.SetParent(parent, false);
@@ -276,21 +276,29 @@ namespace DearOcean
             p.body.height = 1.2f;
             p.body.radius = 0.32f;
             p.body.center = V(0, 0.6f, 0);
-            var m = new GameObject("Model").transform;
-            m.SetParent(go.transform, false);
-            p.model = m;
-            var prefab = ModelLibrary.Get("player");
+            p.SetModel(modelId);
+            return p;
+        }
+
+        // Swaps the body (settings: character choice); falls back to the default character, then to the placeholder.
+        public void SetModel(string modelId)
+        {
+            if (model) Destroy(model.gameObject);
+            var m = model = new GameObject("Model").transform;
+            m.SetParent(transform, false);
+            anim = null;
+            var prefab = ModelLibrary.Get(string.IsNullOrEmpty(modelId) ? Characters.Default : modelId) ?? ModelLibrary.Get(Characters.Default);
             if (prefab)
             {
-                p.anim = ModelLibrary.Attach(prefab, m, 1.3f, true, true, "idle");
-                p.clip = "idle";
-                return p;
+                anim = ModelLibrary.Attach(prefab, m, 1.3f, true, true, "idle");
+                clip = "idle";
+                return;
             }
             Color skin = Palette.Hex("#F6D7BE"), hair = Palette.Hex("#6B4A3A"), shirt = Palette.Hex("#8CC7E8"), pants = Palette.Hex("#F2E3C9");
             P(m, PrimitiveType.Capsule, V(0, 0.42f, 0), V(0.52f, 0.3f, 0.46f), shirt, shadows: true);
             foreach (var s in new[] { -1f, 1f }) P(m, PrimitiveType.Capsule, V(s * 0.12f, 0.12f, 0), V(0.17f, 0.12f, 0.17f), pants, shadows: true);
-            p.armL = P(m, PrimitiveType.Capsule, V(-0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, 20));
-            p.armR = P(m, PrimitiveType.Capsule, V(0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, -20));
+            armL = P(m, PrimitiveType.Capsule, V(-0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, 20));
+            armR = P(m, PrimitiveType.Capsule, V(0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, -20));
             // A little satchel and shoes remain readable from the overhead walking camera.
             P(m, PrimitiveType.Sphere, V(0, 0.43f, -0.24f), V(0.35f, 0.34f, 0.14f), Palette.Hex("#E4B58E"));
             P(m, PrimitiveType.Cube, V(0, 0.48f, -0.32f), V(0.25f, 0.06f, 0.025f), Palette.Hex("#F5D8B1"));
@@ -305,7 +313,6 @@ namespace DearOcean
                 P(m, PrimitiveType.Sphere, V(s * 0.11f, 0.97f, 0.29f), V(0.07f, 0.1f, 0.05f), Shapes.Dark);
                 P(m, PrimitiveType.Sphere, V(s * 0.19f, 0.89f, 0.26f), V(0.09f, 0.05f, 0.04f), Palette.Hex("#F4A7A0"));
             }
-            return p;
         }
 
         void Update()

@@ -38,3 +38,9 @@ crashlytics-build.properties
 /art/unimate/**/*.mp4
 /art/unimate/**/*.npy
 /art/unimate/**/*.fbx
+# Keep only the picks: contact sheets and chosen mockups, chosen motion clips (force-added); the rest is local scratch
+/art/mockups/**/*_[0-9].png
+/art/final/stage/
+/art/unimate/*/asset/*.glb
+/art/unimate/player_summer_v3/motions/
+/art/unimate/player_male_v1/motions/

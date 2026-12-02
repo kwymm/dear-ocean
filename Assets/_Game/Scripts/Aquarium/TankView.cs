@@ -19,7 +19,8 @@ namespace DearOcean
         GameObject winterDecor, oceanDecor;
         ParticleSystem snow;
         TextMesh label;
-        GameObject canopy;
+        GameObject canopy, styleShell;
+        string shownStyle, shownTheme;
         Material labelMaterial;
 
         public static TankView Create(Tank tank, Transform parent, Vector3 groundPosition)
@@ -39,71 +40,8 @@ namespace DearOcean
         {
             float w = inner.x, h = inner.y, d = inner.z;
             var root = transform;
-            var shell = new GameObject("StaticShell").transform;
-            shell.SetParent(root, false);
-            var wood = Palette.Hex("#50372B");
-            var frame = Palette.Hex("#211C1B");
-            var brass = Palette.Hex("#B28B52");
             bool island = tankId == "tank_b", panorama = tankId == "tank_c";
-            // The rounded island footprint extends beyond every corner of the rectangular item volume.
-            if (island)
-            {
-                // Capsule footprint encloses the entire rectangular editing volume.
-                float diameter = d + 0.55f;
-                P(shell, PrimitiveType.Cube, V(0, -0.61f, 0), V(w, 0.5f, diameter), wood, shadows: true);
-                foreach (float x in new[] { -1f, 1f })
-                {
-                    P(shell, PrimitiveType.Cylinder, V(x * w / 2, -0.61f, 0), V(diameter, 0.25f, diameter), wood);
-                    P(shell, PrimitiveType.Cylinder, V(x * w / 2, -0.33f, 0), V(diameter + 0.06f, 0.03f, diameter + 0.06f), frame);
-                    P(shell, PrimitiveType.Cylinder, V(x * w / 2, -0.19f, 0), V(diameter * 0.88f, 0.13f, diameter * 0.88f), wood);
-                    P(shell, PrimitiveType.Cylinder, V(x * w / 2, h / 2, 0), V(diameter, h / 2, diameter), Palette.A(Palette.Hex("#82E5E0"), 0.06f), glass: true);
-                }
-                P(shell, PrimitiveType.Cube, V(0, -0.33f, 0), V(w, 0.06f, diameter + 0.06f), frame);
-                P(shell, PrimitiveType.Cube, V(0, -0.19f, 0), V(w, 0.26f, diameter * 0.88f), wood);
-                P(shell, PrimitiveType.Cube, V(0, -0.55f, -diameter / 2 - 0.02f), V(0.5f, 0.16f, 0.025f), brass);
-                // Transparent surface and thin reflected streaks keep the inhabitants visible.
-                P(shell, PrimitiveType.Quad, V(0, h + 0.02f, 0), V(w, d, 1), Palette.A(Palette.Hex("#9BF5E8"), 0.08f), V(90, 0, 0), glass: true);
-                for (int i = 0; i < 3; i++)
-                    P(shell, PrimitiveType.Cube, V(-w * 0.24f + i * w * 0.24f, h + 0.025f, -d * 0.22f + i * d * 0.15f), V(w * 0.16f, 0.008f, 0.015f), Palette.Hex("#A8F5E8"), V(0, -15, 0), glow: 0.8f);
-                foreach (float x in new[] { -1f, 1f })
-                    P(shell, PrimitiveType.Cube, V(0, h / 2, x * diameter / 2), V(w, h, 0.018f), Palette.A(Palette.Hex("#80D5D8"), 0.06f), glass: true);
-            }
-            else
-            {
-                P(shell, PrimitiveType.Cube, V(0, -0.46f, 0), V(w + 0.45f, 0.8f, d + 0.28f), frame, shadows: true);
-                // Partition pieces surround the viewing area without occluding the item volume.
-                foreach (float x in new[] { -1f, 1f })
-                    P(shell, PrimitiveType.Cube, V(x * (w / 2 + 0.17f), h / 2, -d / 2 - 0.08f), V(0.34f, h + 0.35f, 0.2f), frame);
-                foreach (float y in new[] { -0.12f, h + 0.12f })
-                    P(shell, PrimitiveType.Cube, V(0, y, -d / 2 - 0.08f), V(w + 0.65f, 0.24f, 0.2f), frame);
-                if (panorama)
-                {
-                    foreach (float x in new[] { -1f, 1f })
-                        P(shell, PrimitiveType.Cube, V(x * (w / 2 + 0.46f), h / 2, d / 2 + 0.17f), V(0.55f, h + 0.7f, 0.28f), Palette.Hex("#302725"));
-                    P(shell, PrimitiveType.Cube, V(0, h + 0.37f, d / 2 + 0.17f), V(w + 1.45f, 0.36f, 0.28f), Palette.Hex("#302725"));
-                    // Quarter-circle masks sit inside the frame, with no projecting wedges.
-                    foreach (float x in new[] { -1f, 1f }) foreach (float y in new[] { -1f, 1f })
-                        RoundedCorner(shell, x * w / 2, y < 0 ? 0 : h, -d / 2 - 0.19f, -x, -y, frame);
-                }
-                int lamps = panorama ? 3 : 2;
-                for (int i = 0; i < lamps; i++)
-                {
-                    float x = (i - (lamps - 1) * 0.5f) * w / lamps;
-                    P(shell, PrimitiveType.Cylinder, V(x, h + 0.27f, -d / 2 - 0.2f), V(0.16f, 0.025f, 0.16f), Palette.Hex("#FFE4A4"), glow: 1f);
-                }
-            }
-            // The pools are translucent, unlit-looking emissive surfaces; no realtime lights are added.
-            var pool = P(shell, PrimitiveType.Quad, V(0, -0.84f, -d / 2 - 0.95f), V(w + 1.5f, 2.1f, 1), Color.white, V(90, 0, 0));
-            pool.GetComponent<Renderer>().sharedMaterial = Mats.Pool(Palette.A(Palette.Hex(panorama ? "#278DDA" : "#43E7C7"), 0.38f));
-            StaticBatchingUtility.Combine(shell.gameObject);
-
-            if (!island)
-            {
-                canopy = new GameObject("WalkCanopy");
-                canopy.transform.SetParent(root, false);
-                P(canopy.transform, PrimitiveType.Cube, V(0, h + 0.19f, 0), V(w + 0.72f, 0.32f, d + 0.45f), frame);
-                StaticBatchingUtility.Combine(canopy);
-            }
+            ApplyStyle(tank.styleId);
 
             floor = P(root, PrimitiveType.Cube, V(0, -0.06f, 0), V(w, 0.12f, d), Color.white).GetComponent<Renderer>();
             backBottom = P(root, PrimitiveType.Cube, V(0, h * 0.3f, d / 2 + 0.03f), V(w, h * 0.6f, 0.04f), Color.white).GetComponent<Renderer>();
@@ -136,9 +74,6 @@ namespace DearOcean
 
             // Lectern stands beside the shell, clear of the front approach.
             float plaqueX = w / 2 + 0.65f;
-            P(root, PrimitiveType.Cube, V(plaqueX, -0.44f, -d / 2), V(0.09f, 0.82f, 0.09f), brass);
-            P(root, PrimitiveType.Cube, V(plaqueX, -0.02f, -d / 2), V(1.5f, 0.06f, 0.8f), wood, V(20, 0, 0));
-            P(root, PrimitiveType.Cube, V(plaqueX, 0.018f, -d / 2 - 0.012f), V(1.4f, 0.008f, 0.7f), Palette.Hex("#F3E4C6"), V(20, 0, 0), glow: 0.2f);
             var text = new GameObject("Name");
             text.transform.SetParent(root, false);
             text.transform.localPosition = V(plaqueX, 0.035f, -d / 2 - 0.02f);
@@ -159,32 +94,18 @@ namespace DearOcean
             col.size = V(w + 0.3f, h + StandHeight + 0.2f, d + 0.3f);
         }
 
-        static void RoundedCorner(Transform parent, float x, float y, float z, float inwardX, float inwardY, Color color)
+        public void ApplyStyle(string styleId)
         {
-            const int segments = 8;
-            const float radius = 0.23f;
-            var vertices = new Vector3[segments + 2];
-            var triangles = new int[segments * 3];
-            vertices[0] = V(x, y, z);
-            for (int i = 0; i <= segments; i++)
-            {
-                float a = i * Mathf.PI * 0.5f / segments;
-                vertices[i + 1] = V(x + inwardX * radius * (1 - Mathf.Cos(a)), y + inwardY * radius * (1 - Mathf.Sin(a)), z);
-            }
-            for (int i = 0; i < segments; i++)
-            {
-                triangles[i * 3] = 0;
-                triangles[i * 3 + 1] = inwardX * inwardY > 0 ? i + 1 : i + 2;
-                triangles[i * 3 + 2] = inwardX * inwardY > 0 ? i + 2 : i + 1;
-            }
-            var go = new GameObject("RoundedCorner");
-            go.transform.SetParent(parent, false);
-            var mesh = new Mesh { name = "Rounded window corner", vertices = vertices, triangles = triangles };
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = Mats.Lit(color);
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            styleId = TankStyles.Resolve(styleId);
+            if (styleShell && shownStyle == styleId) return;
+            if (styleShell) { styleShell.SetActive(false); Kill(styleShell); }
+            shownStyle = styleId;
+            styleShell = new GameObject("StaticShell " + styleId);
+            styleShell.transform.SetParent(transform, false);
+            canopy = null;
+            TankShell.Build(styleShell.transform, inner, TankSpecs.SizeRank(tank.sizeId), styleId);
+            StaticBatchingUtility.Combine(styleShell);
+            if (backTop) ApplyTheme(shownTheme);
         }
 
         void RefreshFontTexture(Font font)
@@ -236,9 +157,11 @@ namespace DearOcean
 
         public void ApplyTheme(string themeId)
         {
+            shownTheme = themeId;
             bool winter = themeId == "winter";
-            backTop.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#075A9B" : tankId == "tank_b" ? "#82B9B5" : "#26C9C3"), 0.8f);
-            backBottom.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#098AC4" : tankId == "tank_b" ? "#9BCAC0" : "#65E5CF"), 0.8f);
+            bool lightIsland = tankId == "tank_b" && shownStyle == "round";
+            backTop.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#075A9B" : tankId == "tank_b" ? (lightIsland ? "#B9DFD5" : "#82B9B5") : "#26C9C3"), 0.8f);
+            backBottom.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#098AC4" : tankId == "tank_b" ? (lightIsland ? "#CBE8DA" : "#9BCAC0") : "#65E5CF"), 0.8f);
             floor.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#FAFCFE" : "#EBD8B0"));
             water.sharedMaterial = Mats.Glass(winter ? new Color(0.85f, 0.93f, 1f, 0.14f) : tankId == "tank_b" ? new Color(0.78f, 0.93f, 0.92f, 0.05f) : new Color(0.62f, 0.86f, 0.97f, 0.16f));
             winterDecor.SetActive(winter);
@@ -250,6 +173,7 @@ namespace DearOcean
         public void ShowSaved(Game game)
         {
             tank = game.FindTank(tankId);
+            ApplyStyle(tank.styleId);
             Show(tank.placements, tank.themeId, false, game);
             shownRevision = tank.revision;
         }

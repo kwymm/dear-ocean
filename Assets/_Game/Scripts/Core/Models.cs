@@ -85,6 +85,7 @@ namespace DearOcean
         public string sizeId;
         public int capacity;
         public string themeId;
+        public string styleId = TankStyles.Default; // saves from before tank styles have none: they get the default
         public List<Placement> placements = new List<Placement>();
         public int revision;
     }
@@ -112,6 +113,20 @@ namespace DearOcean
     {
         public bool soundOn = true;
         public bool reduceEffects;
+        public string character = Characters.Default;
+    }
+
+    // Player bodies: model ids under Resources/Models.
+    public static class Characters
+    {
+        public const string Default = "player";
+        public static readonly (string id, string label)[] All = { ("player", "여자아이"), ("player_male", "남자아이") };
+
+        public static string Label(string id)
+        {
+            foreach (var c in All) if (c.id == id) return c.label;
+            return All[0].label;
+        }
     }
 
     [Serializable]
@@ -183,6 +198,27 @@ namespace DearOcean
             foreach (var t in All) if (t.id == id) return true;
             return false;
         }
+
+        public static string Label(string id)
+        {
+            foreach (var t in All) if (t.id == id) return t.label;
+            return id;
+        }
+    }
+
+    // How a tank's shell looks (frame, stand, glass shape), chosen per tank in edit mode like the theme.
+    public static class TankStyles
+    {
+        public const string Default = "round";
+        public static readonly (string id, string label)[] All = { ("round", "라운드"), ("stone", "사암") };
+
+        public static bool Exists(string id)
+        {
+            foreach (var t in All) if (t.id == id) return true;
+            return false;
+        }
+
+        public static string Resolve(string id) => Exists(id) ? id : Default;
 
         public static string Label(string id)
         {

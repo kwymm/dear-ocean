@@ -119,7 +119,7 @@ namespace DearOcean
     {
         readonly UiRoot ui;
         readonly GameObject root;
-        readonly Button sound, effects;
+        readonly Button sound, effects, character;
 
         public bool IsOpen => root.activeSelf;
 
@@ -134,6 +134,8 @@ namespace DearOcean
             sound.Pref(130);
             effects = Button(col, "", () => Toggle(s => s.reduceEffects = !s.reduceEffects), Ivory, 40);
             effects.Pref(130);
+            character = Button(col, "", NextCharacter, Ivory, 40);
+            character.Pref(130);
             Label(col, "일기는 이 기기에만 저장되고, 아이템 추첨에는 쓰이지 않아요.", 32, InkSoft).Pref(120);
             root.SetActive(false);
         }
@@ -154,9 +156,20 @@ namespace DearOcean
             Refresh();
         }
 
+        void NextCharacter()
+        {
+            Toggle(s =>
+            {
+                int i = System.Array.FindIndex(Characters.All, c => c.id == s.character);
+                s.character = Characters.All[(i + 1) % Characters.All.Length].id;
+            });
+            ui.world.Player.SetModel(ui.game.Data.settings.character);
+        }
+
         void Refresh()
         {
             var s = ui.game.Data.settings;
+            character.SetLabel("캐릭터  " + Characters.Label(s.character));
             sound.SetLabel("소리  " + (s.soundOn ? "켜짐" : "꺼짐"));
             effects.SetLabel("효과 줄이기  " + (s.reduceEffects ? "켜짐" : "꺼짐"));
         }
