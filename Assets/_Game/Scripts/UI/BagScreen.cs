@@ -34,24 +34,27 @@ namespace DearOcean
 
         public bool IsOpen => root.activeSelf || detail.activeSelf;
 
+        const float SideWidth = 360;
+
         public BagScreen(UiRoot ui)
         {
             this.ui = ui;
             var body = Sheet(ui.safe, "나의 가방", Close, out root, out title, out card);
             dim = root.GetComponent<Image>();
-            var col = Column(body, 16);
-            col.Fill();
-            summary = Label(col, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(50);
-            var groups = Row(col, 12).Pref(96);
+            // landscape: the filters stack in a side column, the grid and its bars fill the rest
+            var side = Column(body, 16);
+            side.Place(Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(SideWidth, 0));
+            summary = Label(side, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(100);
             foreach (var (id, label) in Categories.Groups)
             {
                 var gid = id;
-                groupButtons.Add(Button(groups, label, () => { group = gid; page = 0; Refresh(); }, Ivory, 34));
+                groupButtons.Add(Button(side, label, () => { group = gid; page = 0; Refresh(); }, Ivory, 34).Pref(88));
             }
-            var options = Row(col, 12).Pref(90);
-            viewButton = Button(options, "", () => { view = (BagView)(((int)view + 1) % 3); page = 0; Refresh(); }, Ivory, 32);
-            sortButton = Button(options, "", () => { sort = (BagSort)(((int)sort + 1) % 3); page = 0; Refresh(); }, Ivory, 32);
-            grid = Scroll(col, true, 4, new Vector2(226, 280), 14);
+            viewButton = Button(side, "", () => { view = (BagView)(((int)view + 1) % 3); page = 0; Refresh(); }, Ivory, 32).Pref(88);
+            sortButton = Button(side, "", () => { sort = (BagSort)(((int)sort + 1) % 3); page = 0; Refresh(); }, Ivory, 32).Pref(88);
+            var col = Column(body, 16);
+            col.Place(Vector2.zero, Vector2.one, new Vector2(SideWidth + 24, 0), Vector2.zero);
+            grid = Scroll(col, true, new Vector2(226, 280), 14);
             grid.parent.parent.Pref(-1, -1, 1);
             var pager = Row(col, 12).Pref(80);
             Button(pager, "◀ 이전", () => { page--; Refresh(); }, Line, 32);
@@ -65,7 +68,7 @@ namespace DearOcean
 
             // detail popup
             var dbody = Sheet(ui.safe, "아이템 정보", () => detail.SetActive(false), out detail, out _, out var dcard);
-            dcard.Place(new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.86f));
+            dcard.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 860));
             var dcol = Column(dbody, 18);
             dcol.Fill();
             var renameRow = Row(dcol, 12).Pref(110);
@@ -87,7 +90,7 @@ namespace DearOcean
             TrySave(Game.ClearBagBadge); // opening the bag clears the HUD badge; per-item NEW stays until viewed (PRD §8.2)
         }
 
-        // Bottom sheet over the tank being edited; the tank stays visible above it.
+        // Side sheet beside the tank being edited; the tank stays visible on the left.
         public void OpenPicker()
         {
             picker = true;
@@ -100,7 +103,7 @@ namespace DearOcean
             page = 0;
             selected = null;
             title.text = picker ? "수조에 넣을 아이템" : "나의 가방";
-            card.Place(new Vector2(0.03f, 0.03f), new Vector2(0.97f, picker ? 0.6f : 0.96f));
+            card.Place(new Vector2(picker ? 0.36f : 0.03f, 0.03f), new Vector2(0.97f, 0.96f));
             dim.color = picker ? Color.clear : Shade;
             root.transform.SetAsLastSibling();
             root.SetActive(true);

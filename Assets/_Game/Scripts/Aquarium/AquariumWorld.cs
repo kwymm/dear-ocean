@@ -291,15 +291,21 @@ namespace DearOcean
             pos = pivot + back.normalized * d;
         }
 
-        // Frames the whole tank on a portrait screen; edit mode looks down more so the floor is easy to drag on.
+        // Width of UiRoot's edit panel on the right, in canvas units (1080 = the screen's height)
+        public const float EditPanelUnits = 680f;
+
+        // Frames the whole tank; edit mode looks down more so the floor is easy to drag on, and fits the tank into
+        // the part of the screen left of the edit panel.
         void FocusPose(TankView t, bool edit, out Vector3 pos, out Vector3 look)
         {
             var inner = t.inner;
             float halfV = Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect;
-            float dist = Mathf.Max((inner.x / 2 + 0.2f) / halfH, (inner.y / 2 + 0.3f) / halfV) + inner.z / 2;
+            float panel = edit ? Mathf.Clamp01(EditPanelUnits / (1080f * Cam.aspect)) * 0.9f : 0; // share of the width
+            float dist = Mathf.Max((inner.x / 2 + 0.2f) / (halfH * (1 - panel)), (inner.y / 2 + 0.3f) / halfV) + inner.z / 2;
             var center = t.transform.TransformPoint(V(0, inner.y / 2, 0));
-            look = center + Vector3.down * inner.y * (edit ? 0.75f : 0.1f);
-            pos = center + t.transform.rotation * V(0, dist * (edit ? 0.55f : 0.12f), -dist);
+            var shift = t.transform.right * (dist * halfH * panel); // the tank's centre moves to the middle of the free part
+            look = center + Vector3.down * inner.y * (edit ? 0.75f : 0.1f) + shift;
+            pos = center + t.transform.rotation * V(0, dist * (edit ? 0.55f : 0.12f), -dist) + shift;
         }
 
         public void Observe(TankView t)

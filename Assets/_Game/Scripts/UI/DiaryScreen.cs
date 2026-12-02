@@ -38,9 +38,13 @@ namespace DearOcean
             listTab = Button(tabs, "지난 기록", ShowList, Ivory, 38);
 
             var pages = Rect(col, "Pages").Pref(-1, -1, 1);
-            var write = Column(pages, 18);
-            write.Fill();
-            writePage = write.gameObject;
+            // landscape: the form on the left, the text box beside it at full height
+            var writeRoot = Rect(pages, "Write").Fill();
+            writePage = writeRoot.gameObject;
+            var write = Column(writeRoot, 18);
+            write.Place(Vector2.zero, new Vector2(0.45f, 1), Vector2.zero, new Vector2(-12, 0));
+            var text = Column(writeRoot, 18);
+            text.Place(new Vector2(0.45f, 0), Vector2.one, new Vector2(12, 0), Vector2.zero);
             dateLabel = Label(write, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(50);
             titleField = Input(write, "제목 (선택)", false, 40);
             titleField.Pref(110);
@@ -51,10 +55,11 @@ namespace DearOcean
                 var moodId = id;
                 moodButtons[id] = Button(moodRow, label, () => ToggleMood(moodId), Color.white, 32);
             }
-            contentField = Input(write, "어떤 이야기라도 좋아요.\n자유롭게 기록해 보세요.", true, Game.MaxDiaryLength);
+            contentField = Input(text, "어떤 이야기라도 좋아요.\n자유롭게 기록해 보세요.", true, Game.MaxDiaryLength);
             contentField.Pref(-1, -1, 1);
             contentField.onValueChanged.AddListener(_ => RefreshCounter());
-            counter = Label(write, "", 30, InkSoft, TextAnchor.MiddleRight).Pref(44);
+            counter = Label(text, "", 30, InkSoft, TextAnchor.MiddleRight).Pref(44);
+            Rect(write, "Space").Pref(-1, -1, 1); // the buttons sit at the bottom, level with the counter
             saveButton = Button(write, "나의 바다에 담기", Submit, SkyDeep, 46, Color.white);
             saveButton.Pref(140);
             Button(write, "획득 확률 보기", ShowOdds, Line, 30).Pref(76);

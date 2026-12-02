@@ -27,7 +27,7 @@ namespace DearOcean.EditorTools
                 var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
                 AssetDatabase.CreateAsset(renderer, $"{Root}/Settings/URP_Renderer.asset");
                 urp = UniversalRenderPipelineAsset.Create(renderer);
-                urp.shadowDistance = 30f;
+                urp.shadowDistance = 12f; // the eye-level camera: shadows past the near half of the hall are too small to see
                 urp.msaaSampleCount = 2;
                 AssetDatabase.CreateAsset(urp, $"{Root}/Settings/URP.asset");
             }
@@ -48,13 +48,17 @@ namespace DearOcean.EditorTools
             PlayerSettings.productName = "Dear Ocean";
             PlayerSettings.companyName = "DearOcean";
             PlayerSettings.colorSpace = ColorSpace.Linear;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; // either landscape side, never upright
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.dearocean.prototype");
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.dearocean.prototype");
-            // desktop builds open as a phone-shaped window for quick testing
+            // desktop builds open as a landscape phone-shaped window for quick testing
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 540;
-            PlayerSettings.defaultScreenHeight = 960;
+            PlayerSettings.defaultScreenWidth = 960;
+            PlayerSettings.defaultScreenHeight = 540;
             PlayerSettings.resizableWindow = true;
             AssetDatabase.SaveAssets();
             Debug.Log("[DearOcean] project setup done");
@@ -83,8 +87,8 @@ namespace DearOcean.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true; // GitHub Pages cannot send Content-Encoding headers
             PlayerSettings.WebGL.dataCaching = true;
-            PlayerSettings.defaultWebScreenWidth = 432; // portrait, fits a 1080p browser window
-            PlayerSettings.defaultWebScreenHeight = 768;
+            PlayerSettings.defaultWebScreenWidth = 960; // landscape, fits a 1080p browser window
+            PlayerSettings.defaultWebScreenHeight = 540;
             var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/WebGL", BuildTarget.WebGL, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("WebGL build failed: " + report.summary.result);
         }

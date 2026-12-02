@@ -21,7 +21,7 @@ namespace DearOcean
         // HUD
         Button bagButton, interactButton;
         Text bagBadge, dexBadge;
-        GameObject joystickGo, observeBar, editBar, chooser, confirm, unhide;
+        GameObject joystickGo, observeBar, editBar, chooser, confirm, unhide, rotateNotice;
         Text observeTitle, editTitle, editHint, themeLabel, styleLabel;
         CanvasGroup group;
         Text toast;
@@ -39,8 +39,8 @@ namespace DearOcean
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0f; // portrait: fix the width, let the height vary
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 1f; // landscape: fix the height (the phone's short side), let the width vary
             gameObject.AddComponent<GraphicRaycaster>();
             if (!EventSystem.current)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(transform);
@@ -60,6 +60,7 @@ namespace DearOcean
             BuildConfirm();
             BuildToast();
             BuildUnhide();
+            BuildRotateNotice();
 
             world.ModeChanged += OnModeChanged;
             world.Editor.Message += Toast;
@@ -73,10 +74,15 @@ namespace DearOcean
 
         void BuildHud()
         {
+            // diary and bag stay top left (PRD §3, T01); the place name sits under them as in the reference shot
             var left = Row(safe, 20);
             left.At(new Vector2(0, 1), new Vector2(28, -28), new Vector2(440, 130));
             Button(left, "일기장", () => diary.Open(), Peach, 40);
             bagButton = Button(left, "가방", OpenBagFromHud, Mint, 40);
+            var place = Img(safe, new Color(0.24f, 0.2f, 0.17f, 0.6f), null, "Place");
+            place.raycastTarget = false;
+            place.RT().At(new Vector2(0, 1), new Vector2(28, -178), new Vector2(240, 76));
+            Label(place.transform, "메인홀", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             var badge = Img(bagButton.transform, Coral, Circle, "Badge");
             badge.RT().At(new Vector2(1, 1), new Vector2(14, 14), new Vector2(64, 64));
             bagBadge = Label(badge.transform, "", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -125,12 +131,12 @@ namespace DearOcean
             Button(row, "나가기", () => world.ExitToWalk(), Line, 44);
 
             var edit = Img(safe, new Color(1, 0.98f, 0.94f, 0.96f), null, "EditBar");
-            edit.RT().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(20, 20), new Vector2(-20, 600));
+            edit.RT().Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-AquariumWorld.EditPanelUnits - 20, 20), new Vector2(-20, -180));
             editBar = edit.gameObject;
             var col = Column(edit.transform, 16, 24);
             col.Fill();
             editTitle = Label(col, "", 40, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).Pref(60);
-            editHint = Label(col, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(50);
+            editHint = Label(col, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(90);
             var r1 = Row(col, 16).Pref(120);
             Button(r1, "가방에서 넣기", () => bag.OpenPicker(), Mint, 38);
             var theme = Button(r1, "테마", () => world.Editor.NextTheme(), Lilac, 38);
@@ -181,7 +187,7 @@ namespace DearOcean
         void BuildChooser()
         {
             var body = Sheet(safe, "어느 수조에 넣을까요?", () => chooser.SetActive(false), out chooser, out _, out var card);
-            card.Place(new Vector2(0.06f, 0.3f), new Vector2(0.94f, 0.7f));
+            card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 760));
             Column(body, 20).Fill();
             chooser.SetActive(false);
         }
@@ -216,7 +222,7 @@ namespace DearOcean
             dim.RT().Fill();
             confirm = dim.gameObject;
             var card = Img(dim.transform, Paper, null, "Card");
-            card.RT().Place(new Vector2(0.08f, 0.38f), new Vector2(0.92f, 0.62f));
+            card.RT().At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 480));
             var col = Column(card.transform, 24, 40);
             col.Fill();
             Label(col, "", 40).Pref(-1, -1, 1);
@@ -275,11 +281,29 @@ namespace DearOcean
             unhide.SetActive(hidden);
         }
 
+        // The layout is landscape-only and the web build cannot lock the orientation: an upright phone is asked to turn
+        void BuildRotateNotice()
+        {
+            var dim = Img(transform, Palette.Hex("#1E2A36"), null, "RotateNotice");
+            dim.sprite = null;
+            dim.type = Image.Type.Simple;
+            dim.RT().Fill();
+            Label(dim.transform, "휴대폰을 가로로 돌려 주세요", 48, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).RT().Fill(40);
+            rotateNotice = dim.gameObject;
+            rotateNotice.SetActive(false);
+        }
+
         public void PulseBag(float seconds) => bagPulseUntil = Time.unscaledTime + seconds;
 
         void Update()
         {
-            world.InputLocked = Modal;
+            bool upright = Screen.height > Screen.width;
+            if (upright != rotateNotice.activeSelf)
+            {
+                rotateNotice.SetActive(upright);
+                rotateNotice.transform.SetAsLastSibling();
+            }
+            world.InputLocked = Modal || upright;
             int unseen = game.Data.unseenBagCount;
             bagBadge.transform.parent.gameObject.SetActive(unseen > 0 && !reveal.IsOpen);
             bagBadge.text = unseen > 99 ? "99+" : unseen.ToString();

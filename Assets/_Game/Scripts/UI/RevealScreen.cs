@@ -47,19 +47,19 @@ namespace DearOcean
             aura.raycastTarget = false;
             aura.RT().At(new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(1300, 1300));
             heading = Label(content, "", 44, Color.white);
-            heading.RT().At(new Vector2(0.5f, 1), new Vector2(0, -230), new Vector2(1000, 80));
+            heading.RT().At(new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1000, 80));
             count = Label(content, "", 76, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            count.RT().At(new Vector2(0.5f, 1), new Vector2(0, -320), new Vector2(1000, 110));
+            count.RT().At(new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(1000, 110));
             tierLabel = Label(content, "", 36, new Color(1, 1, 1, 0.8f));
-            tierLabel.RT().At(new Vector2(0.5f, 1), new Vector2(0, -440), new Vector2(1000, 60));
+            tierLabel.RT().At(new Vector2(0.5f, 1), new Vector2(0, -230), new Vector2(1000, 60));
 
-            grid = Rect(content, "Grid").At(new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(980, 900));
+            grid = Rect(content, "Grid").At(new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(1436, 556)); // 12 items at most
             var g = grid.gameObject.AddComponent<GridLayoutGroup>();
             g.cellSize = new Vector2(226, 270);
             g.spacing = new Vector2(16, 16);
             g.childAlignment = TextAnchor.UpperCenter;
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            g.constraintCount = 4;
+            g.constraintCount = 6;
 
             var layer = Rect(content, "Burst").Fill();
             burst = layer.gameObject.AddComponent<UiBurst>();

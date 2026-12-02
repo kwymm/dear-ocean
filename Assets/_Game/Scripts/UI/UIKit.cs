@@ -241,8 +241,8 @@ namespace DearOcean
             return r;
         }
 
-        // Vertical scroll view. grid: fixed columns of cells; otherwise a vertical list whose children size themselves.
-        public static RectTransform Scroll(Transform parent, bool grid, int columns = 4, Vector2 cell = default, float spacing = 16)
+        // Vertical scroll view. grid: as many columns of cells as fit the width; otherwise a vertical list whose children size themselves.
+        public static RectTransform Scroll(Transform parent, bool grid, Vector2 cell = default, float spacing = 16)
         {
             var root = Rect(parent, "Scroll");
             var sr = root.gameObject.AddComponent<ScrollRect>();
@@ -261,8 +261,7 @@ namespace DearOcean
                 g.spacing = new Vector2(spacing, spacing);
                 g.padding = new RectOffset(4, 4, 8, 8);
                 g.childAlignment = TextAnchor.UpperCenter;
-                g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                g.constraintCount = columns;
+                g.constraint = GridLayoutGroup.Constraint.Flexible;
             }
             else
             {

@@ -36,12 +36,12 @@ namespace DearOcean
             search = Input(col, "이름으로 찾기", false, 20, 36);
             search.Pref(100);
             search.onValueChanged.AddListener(_ => Refresh());
-            grid = Scroll(col, true, 4, new Vector2(226, 270), 14);
+            grid = Scroll(col, true, new Vector2(226, 270), 14);
             grid.parent.parent.Pref(-1, -1, 1);
             root.SetActive(false);
 
             var dbody = Sheet(ui.safe, "도감", () => detail.SetActive(false), out detail, out _, out var dcard);
-            dcard.Place(new Vector2(0.06f, 0.24f), new Vector2(0.94f, 0.8f));
+            dcard.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200, 760));
             detailText = Label(dbody, "", 38, Ink, TextAnchor.UpperLeft);
             detail.SetActive(false);
         }
@@ -127,7 +127,7 @@ namespace DearOcean
         {
             this.ui = ui;
             var body = Sheet(ui.safe, "설정", () => root.SetActive(false), out root, out _, out var card);
-            card.Place(new Vector2(0.06f, 0.3f), new Vector2(0.94f, 0.78f));
+            card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 860));
             var col = Column(body, 20);
             col.Fill();
             sound = Button(col, "", () => Toggle(s => s.soundOn = !s.soundOn), Ivory, 40);

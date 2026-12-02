@@ -1,6 +1,6 @@
 # Dear Ocean (가칭) — 프로토타입
 
-기획서: [docs/PRD.md](docs/PRD.md) · 엔진: Unity 2022.3.11f1 + URP 14 · 세로형 모바일
+기획서: [docs/PRD.md](docs/PRD.md) · 엔진: Unity 2022.3.11f1 + URP 14 · 가로형 모바일
 
 일기를 쓰면 2~12개의 아이템이 무작위로 태어나 가방에 들어가고, 캐릭터가 아쿠아리움을 걸어 다니며 수조를 꾸미는 게임입니다.
 현재 **Phase 0 + Phase 1(MVP 핵심 루프)** 까지 구현했습니다.
@@ -10,10 +10,13 @@
 - **브라우저에서 바로 플레이**: https://kwymm.github.io/dear-ocean/ (PC·모바일 브라우저, 저장은 그 브라우저에만 남습니다)
   - 웹 빌드는 메뉴 `Dear Ocean > Build WebGL`로 `Builds/WebGL`에 만들고, 그 내용을 `gh-pages` 브랜치에 올리면 갱신됩니다.
   - 웹에서는 입력창을 누르면 그 위에 브라우저 입력창이 겹쳐 열려 한글 입력(IME)이 됩니다. 모바일에서 키보드가 바로 안 뜨면 입력창을 한 번 더 누르세요.
-- **에디터**: Unity Hub에서 이 폴더를 열고 `Assets/_Game/Scenes/Bootstrap.unity`를 연 뒤 ▶. Game 뷰는 세로 해상도(예: 1080×1920)로 맞추세요.
-  - 이동: 화면 왼쪽 아래 조이스틱 또는 WASD/방향키. 수조 앞에서 `수조 보기` 버튼 또는 수조를 탭하세요.
+- **에디터**: Unity Hub에서 이 폴더를 열고 `Assets/_Game/Scenes/Bootstrap.unity`를 연 뒤 ▶. Game 뷰는 가로 해상도(예: 1920×1080)로 맞추세요.
+  - 이동: 화면 왼쪽 아래 조이스틱 또는 WASD/방향키. 이동 방향은 카메라가 보는 방향 기준입니다.
+  - 시점: 3D 화면을 끌면 캐릭터 뒤의 카메라가 돕니다(좌우 회전, 위아래 기울기). 조이스틱을 쥔 채 다른 손가락으로 끌어도 됩니다.
+  - 수조 앞에서 `수조 보기` 버튼을 누르거나 수조를 짧게 탭하세요.
+  - 휴대폰을 세로로 들면 가로로 돌려 달라는 안내가 나옵니다(웹은 화면 방향을 고정할 수 없음).
 - **PC에서 바로 해 보기**: `Builds/Windows/DearOcean.exe` (메뉴 `Dear Ocean > Build Windows (dev)`로 다시 만들 수 있음)
-- **처음 받았거나 설정이 깨졌을 때**: 메뉴 `Dear Ocean > Project Setup` (URP 에셋, 기본 머티리얼, 씬, 세로 화면 설정을 다시 만듭니다. 이미 있는 것은 건드리지 않음)
+- **처음 받았거나 설정이 깨졌을 때**: 메뉴 `Dear Ocean > Project Setup` (URP 에셋, 기본 머티리얼, 씬, 가로 화면 설정을 다시 만듭니다. 이미 있는 것은 건드리지 않음)
 - 저장 파일: `Application.persistentDataPath/save.json` (Windows: `%USERPROFILE%\AppData\LocalLow\DearOcean\Dear Ocean\save.json`). 지우면 처음부터 시작합니다.
 
 ## 3D 에셋 도구
