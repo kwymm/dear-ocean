@@ -154,7 +154,13 @@ namespace DearOcean
             // the atrium's main tank: a glass cylinder on a plinth, to be made a real tank later
             atrium /= Mathf.Max(1, atriumCells);
             float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 - 0.6f;
-            P(room, PrimitiveType.Cylinder, atrium + V(0, 0.3f, 0), V(radius * 2 + 0.4f, 0.3f, radius * 2 + 0.4f), rail, solid: true);
+            P(room, PrimitiveType.Cylinder, atrium + V(0, 0.3f, 0), V(radius * 2 + 0.4f, 0.3f, radius * 2 + 0.4f), rail);
+            // a capsule much taller than the room is a plain cylinder wherever anyone walks (named here, so web stripping keeps it)
+            var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
+            solid.transform.SetParent(room, false);
+            solid.center = atrium;
+            solid.radius = radius + 0.2f;
+            solid.height = 20f;
             P(room, PrimitiveType.Cylinder, atrium + V(0, 1.95f, 0), V(radius * 2, 1.35f, radius * 2), Palette.A(Palette.Hex("#5FB8D6"), 0.55f), glass: true);
             P(room, PrimitiveType.Cylinder, atrium + V(0, 3.35f, 0), V(radius * 2 + 0.3f, 0.06f, radius * 2 + 0.3f), rail);
             foreach (float a in new[] { 45f, 135f, 225f, 315f })
