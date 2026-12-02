@@ -1,14 +1,16 @@
-"""Walk and idle clips for a rigged character, made by script in Blender instead of UniMate: commercial-safe
+"""Walk, run and idle clips for a rigged character, made by script in Blender instead of UniMate: commercial-safe
 (UniMate's weights are non-commercial), loops exactly, and runs in seconds.
 
     blender -b -P tools/blender_character_motion.py -- <rigged.glb> <annotation.json> <out_dir>
 
-Writes <out_dir>/walk.glb and <out_dir>/idle.glb. Feed them to tools/blender_finalize.py as
-walk=<out_dir>/walk.glb:loop idle=<out_dir>/idle.glb:loop.
+Writes <out_dir>/walk.glb, run.glb and idle.glb. Feed them to tools/blender_finalize.py as
+walk=<out_dir>/walk.glb:loop run=<out_dir>/run.glb:loop idle=<out_dir>/idle.glb:loop.
 - Bones are found by the joint labels in annotation.json (`wsl_unimate.sh prep`: rule labels, no UniMate weights).
-- walk: the legs swing about the side axis, the knee bends while the leg swings forward and the feet stay level.
+- Every clip starts from arms hanging down (ARM_DOWN degrees out from straight down), not the model's A-pose.
+- walk / run: the legs swing about the side axis, the knee bends while the leg swings forward and the feet stay level.
   Every frame the hips are lowered until the mesh's lowest point is back on the floor, so the shoes never sink
   into it and the body bobs by itself. Arms swing against the legs, the pelvis turns a little, the chest turns back.
+  run: quicker and bigger, elbows bent, leaning forward, and a small hop while the legs are apart.
 - idle: only the spine, head and arms move (breathing, a slow sway), so the feet stay planted.
 - Clips are in place: the game moves and turns the character. Tune the WALK and IDLE tables.
 """
@@ -24,7 +26,9 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 src, ann_path, out_dir = (os.path.abspath(a) for a in argv[:3])
 FPS = 24  # what the glTF import (and so blender_finalize) runs at: keys then land on whole frames
 # degrees; seconds is one full cycle (two steps)
-WALK = dict(seconds=0.625, thigh=30.0, knee=55.0, toe=10.0, arm=24.0, elbow=18.0, lean=4.0, turn=7.0)
+WALK = dict(seconds=0.625, thigh=30.0, knee=55.0, toe=10.0, arm=24.0, elbow=18.0, lean=4.0, turn=7.0, hop=0.0)
+RUN = dict(seconds=0.5, thigh=42.0, knee=85.0, toe=12.0, arm=38.0, elbow=70.0, lean=10.0, turn=9.0, hop=0.035)
+ARM_DOWN = 14.0  # upper arms hang this far out from straight down (the pose test's "arms down")
 IDLE = dict(seconds=4.0, breath=1.8, sway=1.6, nod=1.5, arm=2.5)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -89,8 +93,19 @@ rest_low, top = mesh_span()
 height = top - rest_low
 
 
-def walk_pose(t):
-    c, pose = WALK, {}
+def arms_down(pose):
+    """Turn each upper arm from the model's A-pose to hang down beside the body."""
+    for s in side.values():
+        b = arm.data.bones[s["Upper Arm"]]
+        rest = ((W @ b.tail_local) - (W @ b.head_local)).normalized()
+        want = Vector((s["out"] * math.tan(math.radians(ARM_DOWN)), 0, -1)).normalized()
+        axis, angle = rest.rotation_difference(want).to_axis_angle()
+        turn(pose, s["Upper Arm"], axis, math.degrees(angle))
+
+
+def gait_pose(c, t):
+    pose = {}
+    arms_down(pose)
     p = 2 * math.pi * t
     for s, ph in (("Left", p), ("Right", p + math.pi)):
         d = side[s]
@@ -116,6 +131,7 @@ def walk_pose(t):
 
 def idle_pose(t):
     c, pose = IDLE, {}
+    arms_down(pose)
     w = 2 * math.pi * t
     breath = 0.5 - 0.5 * math.cos(2 * w)  # two slow breaths per clip
     if spine:
@@ -128,7 +144,7 @@ def idle_pose(t):
     return pose
 
 
-def make(name, seconds, pose_at, grounded):
+def make(name, seconds, pose_at, grounded, hop=0.0):
     frames = int(round(seconds * FPS))
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
@@ -141,8 +157,9 @@ def make(name, seconds, pose_at, grounded):
         hip_pb.location = Vector()
         if grounded:
             lift = mesh_span()[0] - rest_low
-            hip_pb.location = local(hips, Z) * -lift
-            lows.append(-lift)
+            up = hop * height * math.sin(2 * math.pi * f / frames) ** 2  # airborne while the legs are apart
+            hip_pb.location = local(hips, Z) * (up - lift)
+            lows.append(up - lift)
             hip_pb.keyframe_insert("location", frame=f + 1)
         for n in pose:
             arm.pose.bones[n].keyframe_insert("rotation_quaternion", frame=f + 1)
@@ -160,5 +177,6 @@ def make(name, seconds, pose_at, grounded):
 
 
 os.makedirs(out_dir, exist_ok=True)
-make("walk", WALK["seconds"], walk_pose, True)
+for name, c in (("walk", WALK), ("run", RUN)):
+    make(name, c["seconds"], lambda t, c=c: gait_pose(c, t), True, c["hop"])
 make("idle", IDLE["seconds"], idle_pose, False)

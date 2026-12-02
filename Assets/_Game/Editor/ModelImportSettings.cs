@@ -5,11 +5,11 @@ namespace DearOcean.EditorTools
 {
     // Import rules for pipeline models in Resources/Models (FBX from tools/blender_finalize.py).
     // Legacy animation keeps playback to one Animation component (no controller assets);
-    // clips are renamed from Blender's "Armature|walk" to "walk", and walk/idle/swim/hover loop.
+    // clips are renamed from Blender's "Armature|walk" to "walk", and walk/run/idle/swim/hover loop.
     public sealed class ModelImportSettings : AssetPostprocessor
     {
         const string Folder = "Assets/_Game/Resources/Models/";
-        static readonly string[] Loops = { "walk", "idle", "swim", "hover" };
+        static readonly string[] Loops = { "walk", "run", "idle", "swim", "hover" };
 
         void OnPreprocessModel()
         {

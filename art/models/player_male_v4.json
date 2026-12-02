@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/player_male_v4.png",
+ "image_sha256": "039a360dca133162ab24bbfc5ac21d6dacaf77ab51abf6b6b1b6f2ab7eedc650",
+ "seed": 3,
+ "settings": {
+  "seed": 3,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "43d1bdfdda6aaf4c815530c0084a3853f75a4aaa0841655222a046fb6536b7b2",
+ "seconds": 29.8,
+ "made": "2026-12-03 08:35:09"
+}

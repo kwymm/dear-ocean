@@ -181,17 +181,19 @@ B -b -P tools/blender_review.py -- strip_x.png Assets/_Game/Resources/Models/x.f
 ```
 B -b -P tools/blender_character_motion.py -- art/rigged/x_rigged.glb <annotation> art/motions/x
 B -b -P tools/blender_motion_check.py -- <annotation> art/motions/x/walk.glb art/motions/x/idle.glb
-B -b -P tools/blender_finalize.py -- art/rigged/x_rigged.glb Assets/_Game/Resources/Models/x.fbx 6000 walk=art/motions/x/walk.glb:loop idle=art/motions/x/idle.glb:loop sockets=<annotation>
+B -b -P tools/blender_finalize.py -- art/rigged/x_rigged.glb Assets/_Game/Resources/Models/x.fbx 6000 walk=art/motions/x/walk.glb:loop run=art/motions/x/run.glb:loop idle=art/motions/x/idle.glb:loop sockets=<annotation>
 B -b -P tools/blender_review.py -- strip_x.png Assets/_Game/Resources/Models/x.fbx --clip walk
 ```
 
 - 뼈는 관절 이름표로 찾습니다. 뼈 이름이나 개수가 달라도 됩니다(손·발끝 뼈가 없어도 됨).
+- **팔 내린 기본 자세**: 모델은 A포즈로 만들지만, 모든 동작은 위팔을 수직에서 14°(`ARM_DOWN`) 벌린 채 내린 자세에서 시작합니다. 포즈 테스트의 '팔 내림' 칸과 같은 각도입니다.
 - `walk`(0.625초에 두 걸음):
   - 허벅지가 앞뒤로 흔들리고, 앞으로 넘어가는 다리는 무릎을 굽히고 발끝을 듭니다.
   - 발은 바닥과 평평하게 둡니다. 팔은 반대쪽 다리와 함께 흔들고, 골반은 조금 돌고 가슴은 반대로 돕니다.
   - 매 프레임 메시의 가장 낮은 점을 바닥에 맞춰 엉덩이를 내리므로, 신발이 바닥에 파고들지 않고 몸이 저절로 오르내립니다.
+- `run`(0.5초에 두 걸음): 걷기보다 보폭과 무릎·팔 흔들림이 크고, 팔꿈치를 굽히고 앞으로 기웁니다. 다리가 벌어질 때 살짝 뜹니다(`hop`). 게임은 아직 쓰지 않고, 달리기를 넣을 때 씁니다(Unity가 반복 재생으로 가져옴).
 - `idle`(4초): 척추·머리·팔만 움직입니다(숨 두 번, 느린 좌우 흔들림). 발은 그대로 있습니다.
-- 각도와 길이는 파일 위쪽 `WALK`·`IDLE` 표에서 바꿉니다. 24fps 기준으로 만들어서 키가 정수 프레임에 놓이고 이음매 오차가 0입니다.
+- 각도와 길이는 파일 위쪽 `WALK`·`RUN`·`IDLE` 표에서 바꿉니다. 24fps 기준으로 만들어서 키가 정수 프레임에 놓이고 이음매 오차가 0입니다.
 - 검사기의 `slide`는 제자리 걷기라서 디딘 발이 뒤로 밀리는 값입니다(약 50%/s). 게임에서 몸이 앞으로 가면서 상쇄되니 걷기에서는 `floor`만 봅니다.
 - 손 흔들기 같은 새 동작은 같은 방식으로 함수 하나를 더해 만듭니다. 지금 게임은 `walk`·`idle`만 씁니다.
 
@@ -232,6 +234,8 @@ B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.p
 - **텍스처 아틀라스, LOD, GPU 인스턴싱, 물고기 꼬리 셰이더**: 아래 부하 시험에서 필요해지는 수량이 나오면 그때 합니다.
 
 ## 지금까지 확인한 것
+
+**2026-12-03: 남자 캐릭터 세 번째 그림** (`player_male_v4`, 사용자 그림): 시드 3(시드 1은 볼에 갈색 얼룩, 2는 등에 없던 무늬, 7은 머리가 어두움), `floor=1` → 5426 삼각형, UniRig 기본 시드로 뼈 22개(이름표 자동). 동작 3개(`walk`·`run`·`idle`)를 팔 내린 기본 자세로 만듦.
 
 **2026-12-03: 남자 캐릭터 A포즈로 다시** (`player_male_v3`, 사용자 그림): 시드 2, `floor=1` → 5546 삼각형, UniRig 시드 1(뼈 22개, 머리 이름표 고침), 스크립트 동작 이음매 0·파고듦 0%.
 
