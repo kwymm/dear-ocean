@@ -187,6 +187,10 @@ namespace DearOcean
             var model = ModelLibrary.Get(t.id);
             if (model) ModelLibrary.Attach(model, m, 1f, false, !t.IsSwimmer, t.IsSwimmer ? "swim" : "idle");
             else Shape(t.prefabKey, m, c1, c2, glow, a.pattern);
+            // a swimmer is 20-40 px on a phone and its shadow is lost in the water, but the shadow pass doubled its
+            // cost (DevShots stress test: 2 batches and 2x the triangles per fish)
+            if (t.IsSwimmer)
+                foreach (var r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             var col = root.AddComponent<SphereCollider>();
             col.radius = 1.1f;
             col.center = t.IsSwimmer ? Vector3.zero : V(0, 0.6f, 0);
@@ -535,6 +539,7 @@ namespace DearOcean
         float radius, speed, phase, wait;
         Vector3 target;
         Transform model;
+        Animation anim; // a pipeline model's clips (swim, hover); null for placeholder shapes
 
         public void Setup(string profile, Vector3 inner, float radius)
         {
@@ -542,8 +547,18 @@ namespace DearOcean
             this.inner = inner;
             this.radius = radius;
             model = transform.GetChild(0);
+            anim = model.GetComponentInChildren<Animation>();
             phase = Random.value * 10f;
             speed = profile == "swim" ? 0.18f + radius * 0.6f : profile == "crawl" ? 0.04f + radius * 0.2f : 0.05f + radius * 0.2f;
+            // each creature its own tempo and its own place in the clip, so a school does not beat in step
+            float tempo = Random.Range(0.85f, 1.15f);
+            speed *= tempo;
+            if (anim)
+                foreach (AnimationState s in anim)
+                {
+                    s.speed = tempo;
+                    s.normalizedTime = Random.value;
+                }
             NewTarget();
         }
 
@@ -552,7 +567,15 @@ namespace DearOcean
             float hx = Mathf.Max(0, inner.x / 2 - radius), hz = Mathf.Max(0, inner.z / 2 - radius);
             float y = profile == "crawl" ? 0 : Random.Range(radius, Mathf.Max(radius, inner.y - radius));
             target = new Vector3(Random.Range(-hx, hx), y, Random.Range(-hz, hz));
-            wait = profile == "swim" ? Random.Range(0f, 1f) : Random.Range(0.5f, 3f);
+            wait = profile == "swim" ? Random.Range(0.3f, 2.5f) : Random.Range(0.5f, 3f);
+        }
+
+        // swim while travelling, hover while resting, if the model has both clips
+        void Clip(bool moving)
+        {
+            if (!anim || !anim.GetClip("hover")) return;
+            var c = moving ? "swim" : "hover";
+            if (!anim.IsPlaying(c)) anim.CrossFade(c, 0.4f);
         }
 
         void Update()
@@ -565,7 +588,9 @@ namespace DearOcean
             }
             var p = transform.localPosition;
             var to = target - p;
-            if (to.magnitude < 0.02f)
+            bool moving = to.magnitude >= 0.02f;
+            Clip(moving);
+            if (!moving)
             {
                 if ((wait -= Time.deltaTime) <= 0) NewTarget();
             }
@@ -577,7 +602,7 @@ namespace DearOcean
                 if (profile != "float" && heading.sqrMagnitude > 1e-6f)
                     transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(heading), Time.deltaTime * 3f);
             }
-            if (profile == "swim") model.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 7f) * 7f, 0);
+            if (profile == "swim" && !anim) model.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 7f) * 7f, 0); // clips bend the spine themselves
             if (profile == "float") model.localScale = new Vector3(1, 1 + Mathf.Sin(t * 2f) * 0.06f, 1);
         }
     }

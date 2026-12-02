@@ -8,11 +8,17 @@
 
 The server never loads a background remover, so the image must have a plain, single-colour background
 (the border colour is keyed out) or an alpha channel.
+Each model gets a <out>.json beside it (image hash, seed, settings, server code version, time taken) so it
+can be made again or traced back to its image.
 """
 import argparse
+import hashlib
+import json
 import os
 import random
+import subprocess
 import sys
+import time
 
 import requests
 
@@ -44,6 +50,7 @@ def main() -> None:
 
 def generate(a, seed: int, out: str) -> None:
     print(f"generating (resolution {a.resolution}, seed {seed})...", flush=True)
+    started = time.time()
     form = {
         "seed": seed, "resolution": a.resolution, "mesh_simplify": a.faces, "texture_size": a.texture,
         "apply_texture": "true", "output_format": "glb", "chroma_key": "auto",
@@ -58,6 +65,18 @@ def generate(a, seed: int, out: str) -> None:
     with open(out, "wb") as f:
         f.write(glb.content)
     print(f"saved {out} ({len(glb.content) // 1024} KB, seed {seed})")
+    home = os.environ.get("TRELLIS_HOME", os.path.expanduser("~/ai/TRELLIS.2"))
+    code = subprocess.run(["git", "-C", home, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    with open(a.image, "rb") as f:
+        image_sha = hashlib.sha256(f.read()).hexdigest()
+    record = {
+        "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)", "code": code or None, "weights": "microsoft/TRELLIS.2-4B",
+        "image": os.path.relpath(a.image).replace("\\", "/"), "image_sha256": image_sha, "seed": seed, "settings": form,
+        "output_sha256": hashlib.sha256(glb.content).hexdigest(), "seconds": round(time.time() - started, 1),
+        "made": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    with open(os.path.splitext(out)[0] + ".json", "w", encoding="utf-8") as f:
+        json.dump(record, f, ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

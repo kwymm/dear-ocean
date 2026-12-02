@@ -20,18 +20,18 @@
 
 - **Blender MCP** ([mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)): Claude Code가 열려 있는 Blender를 조작합니다. Blender를 켜 두면 애드온이 `localhost:9876`에서 기다립니다. 이 PC에서는 safe mode를 켜고 통계 전송을 끈 채 이 프로젝트의 로컬 MCP 설정에 등록돼 있습니다.
 - **TRELLIS.2** (이미지 → 3D): 8GB GPU용으로 고친 [andrakis/TRELLIS.2-stableprojectorz](https://github.com/andrakis/TRELLIS.2-stableprojectorz)를 `%USERPROFILE%\ai\TRELLIS.2`에 설치해 이 PC에서 돌립니다. `tools/trellis_server.ps1`로 서버를 켠 뒤 `uv run tools/trellis_generate.py <이미지> <출력.glb>`. 상업용 경로로 설정해 비상업 라이선스 구성요소(nvdiffrast, RMBG-2.0)를 쓰지 않으므로, 이미지는 단색 배경이어야 합니다.
-- **UniRig**(리깅)와 **UniMate**(동작 생성): WSL Ubuntu 24.04의 `/root/ai`에 설치합니다. `wsl -d Ubuntu-24.04 -u root -- bash tools/wsl_ai_setup.sh all`.
+- **UniRig**(리깅)와 **UniMate**(동작 생성): WSL Ubuntu 24.04의 `/root/ai`에 설치합니다. `wsl -d Ubuntu-24.04 -u root -- bash tools/wsl_ai_setup.sh all`. UniMate 가중치는 비상업(CC BY-NC 4.0) 라이선스라서 동작은 시제품용으로만 씁니다([라이선스 확인](docs/LICENSE_REPORT.md)).
 
 ### 캐릭터·생물·사물 만드는 순서
 
-단계별 명령과 검수 규칙은 [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md)에, 그림 규칙(스타일·팔레트·크기·조명)은 [docs/ART_BIBLE.md](docs/ART_BIBLE.md)에 있습니다.
+단계별 명령과 통과 기준은 [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md)에, 그림 규칙(스타일·팔레트·크기·조명·종류별 구도)은 [docs/ART_BIBLE.md](docs/ART_BIBLE.md)에, 에셋별 통과 기록은 [docs/ASSET_STATUS.md](docs/ASSET_STATUS.md)에 있습니다. 에셋 종류(뼈로 움직이는 생물 / 말랑한 생물 / 흔들리는 것 / 고정된 것)마다 거치는 단계가 다릅니다.
 
 1. **이미지** (Codex, 아트 바이블 규칙)
-2. **3D** (TRELLIS.2, 시드 여러 개 → 검수 시트로 고르기)
-3. **정리·리토폴로지** (`blender_static.py` 사물, `blender_retopo.py` 캐릭터)
-4. **리깅** (UniRig → 포즈 테스트)
-5. **동작** (UniMate → 동작 자동 검사)
-6. **마무리** (`blender_finalize.py`, 부착용 뼈, 게임 카메라 각도·색 범위 검수)
+2. **3D** (TRELLIS.2, 시드 여러 개 → 검수 시트로 고르기, 생성 기록 JSON)
+3. **정리·리토폴로지** (`blender_static.py` 사물, `blender_retopo.py` 캐릭터. 물고기는 면 줄이기만)
+4. **리깅** (UniRig → 뼈 구조 확인, 포즈 테스트)
+5. **동작** (물고기는 `blender_fish_swim.py` 절차형, 그 밖은 UniMate 시제품 → 동작 자동 검사)
+6. **마무리** (`blender_finalize.py`, 부착용 뼈, 게임 카메라 각도·색 범위 검수, `--clip` 동작 띠)
 
 `Resources/Models/<id>.fbx`의 `<id>`가 `player`·`player_male`이면 캐릭터, 아이템 템플릿 id(예: `fish_clownfish`)면 그 생물, `tank_<round|stone>_<small|medium|large>`는 수조 테두리·받침, `prop_*`는 홀 소품에 자동으로 쓰입니다. 없으면 기존 도형 모델이 그대로 나옵니다.
 

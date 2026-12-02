@@ -131,6 +131,29 @@ namespace DearOcean
             yield return Shot("09_observe");
             yield return Perf("observe_tank_c");
 
+            // stress: extra clownfish (a finished, skinned pipeline model) in the watched tank, to see how far
+            // the phone budget stretches; visuals only, the save is untouched
+            var stressTank = world.ViewOf("tank_c");
+            var fish = game.Catalog.Get("fish_clownfish");
+            var look = game.Data.items.First(i => i.templateId == fish.id).appearance;
+            var extra = new System.Collections.Generic.List<GameObject>();
+            foreach (int n in new[] { 10, 30, 50 })
+            {
+                while (extra.Count < n)
+                {
+                    var go = ItemVisuals.Build(fish, look, 1f);
+                    go.transform.SetParent(stressTank.items, false);
+                    go.transform.localPosition = Vector3.Scale(stressTank.inner, new Vector3(UnityEngine.Random.Range(-0.4f, 0.4f),
+                        UnityEngine.Random.Range(0.2f, 0.8f), UnityEngine.Random.Range(-0.4f, 0.4f)));
+                    go.AddComponent<CreatureMotion>().Setup(fish.animationProfile, stressTank.inner, fish.size * look.scale);
+                    extra.Add(go);
+                }
+                yield return new WaitForSeconds(1.5f);
+                if (n == 30) yield return Shot("09b_stress_30_fish");
+                yield return Perf($"stress_plus_{n}_fish");
+            }
+            foreach (var go in extra) Destroy(go);
+
             world.Observe(world.ViewOf("tank_a"));
             world.BeginEdit();
             foreach (var item in game.QueryItems(BagView.BAG, "ALL", BagSort.NEWEST).Take(8)) world.Editor.Add(item);

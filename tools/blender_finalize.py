@@ -132,6 +132,11 @@ if target_tris < tris:
     bpy.ops.object.modifier_move_to_index(modifier=dec.name, index=0)
     bpy.ops.object.modifier_apply(modifier=dec.name)
     bpy.ops.object.shade_smooth()  # the collapse drops the imported custom normals; smooth them again
+    # it also leaves loose vertices behind (5.9k of the clownfish's 8.1k at 1600 triangles): drop them
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.delete_loose()
+    bpy.ops.object.mode_set(mode="OBJECT")
 new_tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
 

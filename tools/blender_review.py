@@ -2,6 +2,7 @@
 
     blender -b -P tools/blender_review.py -- <out.png> <model.glb|.fbx> [<model> ...]
     blender -b -P tools/blender_review.py -- <out.png> <rigged.glb> --poses <annotation.json>
+    blender -b -P tools/blender_review.py -- <out.png> <animated.glb|.fbx> --clip <name>
 
 Asset sheet: one row per model (compare TRELLIS seeds side by side, or approve a finished model):
 front, side, back, from above, the game camera's angle (49 degrees down, as in the hall), wireframe,
@@ -10,6 +11,8 @@ and a card with triangles, texture size, model size and the base colour's mean s
 Pose test (after rigging and tools/blender_fix_weights.py; annotation.json from `wsl_unimate.sh prep`):
 rest, arms raised, arms forward and sitting, arms down with the head turned and the body leaning,
 from the front and the side, to catch tearing, collapsing joints and inner layers before making motions.
+Clip strip: six evenly spaced frames of one clip from above and from the side, the camera fixed on the
+bind pose, to judge a motion (a fish's tail wave, a bob) without opening Blender.
 """
 import json
 import math
@@ -26,6 +29,11 @@ poses = None
 if "--poses" in argv:
     i = argv.index("--poses")
     poses = json.load(open(argv[i + 1], encoding="utf-8"))
+    del argv[i:i + 2]
+clip = None
+if "--clip" in argv:
+    i = argv.index("--clip")
+    clip = argv[i + 1]
     del argv[i:i + 2]
 out, models = os.path.abspath(argv[0]), [os.path.abspath(p) for p in argv[1:]]
 CELL = 360
@@ -270,6 +278,27 @@ def pose_rows(path, ann):
     return grid
 
 
+def clip_rows(path, name):
+    load(path)
+    act = next(a for a in bpy.data.actions if a.name.split("|")[-1] == name)  # FBX names it Armature|<name>
+    arm.animation_data.action = act
+    if hasattr(arm.animation_data, "action_slot") and act.slots:
+        arm.animation_data.action_slot = act.slots[0]
+    start, end = (int(round(x)) for x in act.frame_range)
+    frames = [start + (end - start) * k // 6 for k in range(6)]
+    grid = []
+    for view, yaw, pitch in (("above", 0, 89), ("side", 90, 10)):
+        place(yaw, pitch, fov=50)  # framed on the bind pose, then held, so the motion shows
+        scene.render.engine = scene["eevee"]
+        row = []
+        for f in frames:
+            scene.frame_set(f)
+            row.append(render(f"{view}_{f}"))
+        grid.append(row)
+    print(f"CLIP {name}: frames {frames} of {start}-{end}")
+    return grid
+
+
 def compose(grid):
     cols = max(len(r) for r in grid)
     H, W = CELL * len(grid), CELL * cols
@@ -289,4 +318,7 @@ def compose(grid):
     print(f"SHEET {out}: {len(grid)} rows x {cols}")
 
 
-compose(pose_rows(models[0], poses) if poses else [asset_row(m) for m in models])
+if clip:
+    compose(clip_rows(models[0], clip))
+else:
+    compose(pose_rows(models[0], poses) if poses else [asset_row(m) for m in models])

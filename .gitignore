@@ -44,3 +44,5 @@ crashlytics-build.properties
 /art/unimate/*/asset/*.glb
 /art/unimate/player_summer_v3/motions/
 /art/unimate/player_male_v1/motions/
+# procedural clips: tools/blender_fish_swim.py remakes them from the rig in seconds
+/art/motions/
