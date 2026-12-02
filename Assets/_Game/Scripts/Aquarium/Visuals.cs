@@ -33,6 +33,29 @@ namespace DearOcean
         public static Material Lit(Color c, float glow = 0) => Make("Lit", c, glow);
         public static Material Glass(Color c) => Make("Glass", c, 0);
 
+        // A single small alpha texture gives floor spills a feathered edge.
+        static Texture2D poolTexture;
+        public static Material Pool(Color c)
+        {
+            var m = Make("Glass", c, 0);
+            if (!poolTexture)
+            {
+                const int size = 64;
+                poolTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                poolTexture.wrapMode = TextureWrapMode.Clamp;
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f) / size * 2 - 1, dy = (y + 0.5f) / size * 2 - 1;
+                    float a = Mathf.Clamp01(1 - Mathf.Sqrt(dx * dx + dy * dy));
+                    pixels[y * size + x] = new Color(1, 1, 1, a * a);
+                }
+                poolTexture.SetPixels(pixels); poolTexture.Apply(false, true);
+            }
+            m.mainTexture = poolTexture;
+            return m;
+        }
+
         public static Material Particle()
         {
             var m = Make("Particle", Color.white, 0);
@@ -80,6 +103,54 @@ namespace DearOcean
         public string itemId;
     }
 
+    // Finished models from the art pipeline (tools/blender_finalize.py) live in Resources/Models/<id>.fbx:
+    // "player" for the character, an item's template id for creatures and decor. Without one, code builds a placeholder.
+    public static class ModelLibrary
+    {
+        static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();
+
+        public static GameObject Get(string id)
+        {
+            if (!cache.TryGetValue(id, out var prefab)) cache[id] = prefab = Resources.Load<GameObject>("Models/" + id);
+            return prefab;
+        }
+
+        // Places the model under parent, scaled to `size` (its height, or else its largest half-extent) and either
+        // standing on the parent's origin or centred on it, and starts `clip` if the model has it.
+        public static Animation Attach(GameObject prefab, Transform parent, float size, bool byHeight, bool standOnOrigin, string clip)
+        {
+            var go = Object.Instantiate(prefab);
+            go.name = prefab.name;
+            // measure the mesh in its bind pose: a skinned renderer's own bounds can be off by the FBX unit scale
+            Bounds? box = null;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mesh = r is SkinnedMeshRenderer s ? s.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                if (!mesh) continue;
+                var m = r.transform.localToWorldMatrix;
+                var mb = mesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var p = m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                    if (box is Bounds bb) { bb.Encapsulate(p); box = bb; } else box = new Bounds(p, Vector3.zero);
+                }
+            }
+            var b = box ?? new Bounds(Vector3.zero, Vector3.one);
+            float k = size / Mathf.Max(1e-4f, byHeight ? b.size.y : Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z)));
+            var anchor = standOnOrigin ? new Vector3(b.center.x, b.min.y, b.center.z) : b.center;
+            go.transform.SetParent(parent, false);
+            go.transform.localScale *= k;
+            go.transform.localPosition = -anchor * k;
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+                smr.localBounds = new Bounds(smr.localBounds.center, smr.localBounds.size * 1.5f); // room for the motion, no culling pops
+            var anim = go.GetComponent<Animation>();
+            if (!anim) return null;
+            anim.cullingType = AnimationCullingType.BasedOnRenderers; // off-screen creatures stop skinning: less CPU, less heat
+            if (clip != null && anim.GetClip(clip)) anim.Play(clip);
+            return anim;
+        }
+    }
+
     // Placeholder models built from primitives, about one unit in radius; the root is scaled to the item's real size.
     // Swimmers are centred on their origin, floor items stand on it.
     // shortcut: primitives stand in for art; load a prefab from prefabKey here once real models exist.
@@ -99,7 +170,9 @@ namespace DearOcean
             m.SetParent(root.transform, false);
             Color c1 = Palette.Hex(a.primaryColor), c2 = Palette.Hex(a.secondaryColor);
             float glow = a.effectId == "soft_glow" ? 0.6f : 0f;
-            Shape(t.prefabKey, m, c1, c2, glow, a.pattern);
+            var model = ModelLibrary.Get(t.id);
+            if (model) ModelLibrary.Attach(model, m, 1f, false, !t.IsSwimmer, t.IsSwimmer ? "swim" : "idle");
+            else Shape(t.prefabKey, m, c1, c2, glow, a.pattern);
             var col = root.AddComponent<SphereCollider>();
             col.radius = 1.1f;
             col.center = t.IsSwimmer ? Vector3.zero : V(0, 0.6f, 0);

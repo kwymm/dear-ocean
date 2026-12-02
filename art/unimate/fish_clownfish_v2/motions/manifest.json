@@ -1,0 +1,74 @@
+{
+  "format": "unimate-samples/1",
+  "motions_dir": "motions",
+  "runs": [
+    {
+      "exp_dir": "outputs/unimate_uniml3d_f60_v3",
+      "checkpoint": "outputs/unimate_uniml3d_f60_v3/checkpoints/checkpoint_step_150000.pt",
+      "cfg_scale": 3.0,
+      "seed": null,
+      "mode": "text"
+    }
+  ],
+  "assets": {
+    "fish_clownfish_v2_rigged": {
+      "source": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/fish_clownfish_v2/asset",
+      "dataset": null,
+      "cond_path": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/fish_clownfish_v2/asset/cond.npy",
+      "cond_key": "fish_clownfish_v2_rigged",
+      "canonical_glb": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/fish_clownfish_v2/asset/fish_clownfish_v2_rigged.glb",
+      "stats_dataset": "general",
+      "joint_names": [
+        "bone_0",
+        "bone_1",
+        "bone_13",
+        "bone_11",
+        "bone_12",
+        "bone_9",
+        "bone_10",
+        "bone_2",
+        "bone_7",
+        "bone_8",
+        "bone_3",
+        "bone_4",
+        "bone_5",
+        "bone_6"
+      ],
+      "frame_digest": "d80264c9034799325df26765d5b06ce1e758c978"
+    }
+  },
+  "samples": {
+    "fish_clownfish_v2_rigged-an_object_swims_forward-rep_0-0.npy": {
+      "asset": "fish_clownfish_v2_rigged",
+      "case_id": "fish_clownfish_v2_rigged-an_object_swims_forward",
+      "prompt": "An object swims forward.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "d80264c9034799325df26765d5b06ce1e758c978"
+    },
+    "fish_clownfish_v2_rigged-an_object_swims_and_turns_around-rep_0-1.npy": {
+      "asset": "fish_clownfish_v2_rigged",
+      "case_id": "fish_clownfish_v2_rigged-an_object_swims_and_turns_around",
+      "prompt": "An object swims and turns around.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "d80264c9034799325df26765d5b06ce1e758c978"
+    },
+    "fish_clownfish_v2_rigged-an_object_swims_forward-rep_1-0.npy": {
+      "asset": "fish_clownfish_v2_rigged",
+      "case_id": "fish_clownfish_v2_rigged-an_object_swims_forward",
+      "prompt": "An object swims forward.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "d80264c9034799325df26765d5b06ce1e758c978"
+    },
+    "fish_clownfish_v2_rigged-an_object_swims_and_turns_around-rep_1-1.npy": {
+      "asset": "fish_clownfish_v2_rigged",
+      "case_id": "fish_clownfish_v2_rigged-an_object_swims_and_turns_around",
+      "prompt": "An object swims and turns around.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "d80264c9034799325df26765d5b06ce1e758c978"
+    }
+  }
+}

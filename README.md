@@ -16,6 +16,25 @@
 - **처음 받았거나 설정이 깨졌을 때**: 메뉴 `Dear Ocean > Project Setup` (URP 에셋, 기본 머티리얼, 씬, 세로 화면 설정을 다시 만듭니다. 이미 있는 것은 건드리지 않음)
 - 저장 파일: `Application.persistentDataPath/save.json` (Windows: `%USERPROFILE%\AppData\LocalLow\DearOcean\Dear Ocean\save.json`). 지우면 처음부터 시작합니다.
 
+## 3D 에셋 도구
+
+- **Blender MCP** ([mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)): Claude Code가 열려 있는 Blender를 조작합니다. Blender를 켜 두면 애드온이 `localhost:9876`에서 기다립니다. 이 PC에서는 safe mode를 켜고 통계 전송을 끈 채 이 프로젝트의 로컬 MCP 설정에 등록돼 있습니다.
+- **TRELLIS.2** (이미지 → 3D): 8GB GPU용으로 고친 [andrakis/TRELLIS.2-stableprojectorz](https://github.com/andrakis/TRELLIS.2-stableprojectorz)를 `%USERPROFILE%\ai\TRELLIS.2`에 설치해 이 PC에서 돌립니다. `tools/trellis_server.ps1`로 서버를 켠 뒤 `uv run tools/trellis_generate.py <이미지> <출력.glb>`. 상업용 경로로 설정해 비상업 라이선스 구성요소(nvdiffrast, RMBG-2.0)를 쓰지 않으므로, 이미지는 단색 배경이어야 합니다.
+- **UniRig**(리깅)와 **UniMate**(동작 생성): WSL Ubuntu 24.04의 `/root/ai`에 설치합니다. `wsl -d Ubuntu-24.04 -u root -- bash tools/wsl_ai_setup.sh all`.
+
+### 캐릭터·생물 만드는 순서
+
+`<ART>` = `/mnt/c/.../app01/art`(WSL에서 본 경로), Blender = `%LOCALAPPDATA%\Programs\Blender\blender-5.3.0-windows-x64\blender.exe`
+
+1. **이미지**: Codex 작업자에게 단색 배경, 대상 하나, 캐릭터는 A-포즈로 그리게 합니다 → `art/concepts/`
+2. **3D**: `tools/trellis_server.ps1` 실행 → `uv run tools/trellis_generate.py art/concepts/x.png art/models/x.glb --faces 30` → 서버 종료(RAM 확보)
+3. **리깅**: `bash tools/wsl_rig.sh <ART>/models/x.glb <ART>/rigged/x_rigged.glb` (WSL 안)
+4. **동작**: `bash tools/wsl_unimate.sh prep <ART>/rigged/x_rigged.glb <ART>/unimate/x` → `asset/annotation_preview.png`와 `REVIEW.md`를 보고 `annotation.json`의 이름표·방향 쌍 확인 → `... build ...` → `REPS=2 bash tools/wsl_unimate.sh motion <ART>/unimate/x "An object walks forward."`
+5. **마무리**: `blender -b -P tools/blender_fix_weights.py -- <unimate/x/asset/x_rigged.glb> art/final/x_rig_fixed.glb` → `blender -b -P tools/blender_finalize.py -- art/final/x_rig_fixed.glb Assets/_Game/Resources/Models/<id>.fbx 6000 walk=<동작.glb>:loop ...`
+6. **확인**: `blender -b -P tools/blender_preview.py -- <파일> <출력.png> 35 0,15,30,45 [클립]`
+
+`Resources/Models/<id>.fbx`의 `<id>`가 `player`면 플레이어, 아이템 템플릿 id(예: `fish_clownfish`)면 그 생물에 자동으로 쓰입니다. 없는 종은 기존 도형 모델이 그대로 나옵니다.
+
 ## 테스트
 
 ```

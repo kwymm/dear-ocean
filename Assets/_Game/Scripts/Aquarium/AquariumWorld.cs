@@ -24,9 +24,9 @@ namespace DearOcean
         // Ground positions of tank_a, tank_b, tank_c; fronts face the camera (-z).
         static readonly Dictionary<string, Vector3> TankSpots = new Dictionary<string, Vector3>
         {
-            { "tank_a", new Vector3(-3.7f, 0, 7.2f) },
-            { "tank_b", new Vector3(3.3f, 0, 7.1f) },
-            { "tank_c", new Vector3(-3.4f, 0, 0.6f) },
+            { "tank_a", new Vector3(-3.6f, 0, 7.45f) },
+            { "tank_b", new Vector3(2.5f, 0, 3.2f) },
+            { "tank_c", new Vector3(-3.5f, 0, 1.8f) },
         };
         static readonly Vector3 WalkOffset = new Vector3(0, 11f, -9.5f);
 
@@ -52,7 +52,7 @@ namespace DearOcean
             Cam.tag = "MainCamera";
             Cam.gameObject.AddComponent<AudioListener>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
-            Cam.backgroundColor = Palette.Hex("#F3E6D6");
+            Cam.backgroundColor = Palette.Hex("#211B1A");
             Cam.fieldOfView = 50f;
             Cam.nearClipPlane = 0.1f;
             Cam.farClipPlane = 80f;
@@ -79,83 +79,93 @@ namespace DearOcean
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Palette.Hex("#FFF1DC");
-            sun.intensity = 1.05f;
+            sun.intensity = 0.8f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.55f;
             sun.transform.rotation = Quaternion.Euler(52f, -28f, 0);
             sun.transform.SetParent(transform, true);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.Hex("#F2EBE3");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#D9CFC4");
-            RenderSettings.ambientGroundColor = Palette.Hex("#A8988A");
+            RenderSettings.ambientSkyColor = Palette.Hex("#9A8778");
+            RenderSettings.ambientEquatorColor = Palette.Hex("#746053");
+            RenderSettings.ambientGroundColor = Palette.Hex("#483B33");
         }
 
         void BuildRoom()
         {
             var room = new GameObject("Hall").transform;
             room.SetParent(transform, false);
-            Color woodA = Palette.Hex("#E9D3B0"), woodB = Palette.Hex("#E0C7A0"), trim = Palette.Hex("#B98A5E");
-
-            for (int x = -3; x <= 3; x++)
-                for (int z = -3; z <= 3; z++)
-                    P(room, PrimitiveType.Cube, V(x * 2, -0.05f, z * 2 + 1), V(2f, 0.1f, 2f), (x + z) % 2 == 0 ? woodA : woodB, solid: true);
-            P(room, PrimitiveType.Cube, V(0, -0.16f, -6f), V(60f, 0.1f, 40f), Palette.Hex("#DCC29C")); // apron so the view never ends in a void
-
-            // walls: back mint, sides peach, wainscot in wood; no front wall so the camera can see in
-            P(room, PrimitiveType.Cube, V(0, 1.7f, 8.15f), V(14.6f, 3.4f, 0.3f), Palette.Hex("#CFE7DF"), solid: true);
-            P(room, PrimitiveType.Cube, V(0, 0.5f, 7.98f), V(14.6f, 1f, 0.06f), trim);
-            // Layered painted mouldings and inset panels give the hall a small, handmade scale.
-            var cream = Palette.Hex("#F8EBDD");
-            P(room, PrimitiveType.Cube, V(0, 1.06f, 7.90f), V(14.2f, 0.12f, 0.12f), cream);
-            P(room, PrimitiveType.Cube, V(0, 3.22f, 7.92f), V(14.2f, 0.18f, 0.14f), cream);
-            for (int i = -3; i <= 3; i++)
+            var wall = Palette.Hex("#302725");
+            var dark = Palette.Hex("#211C1B");
+            var wood = Palette.Hex("#50372B");
+            var brass = Palette.Hex("#B28B52");
+            var boards = new[] { Palette.Hex("#50372B"), Palette.Hex("#583C2E"), Palette.Hex("#493229") };
+            // Long parallel boards with narrow seams; the invisible slab provides collision.
+            P(room, PrimitiveType.Cube, V(0, -0.12f, 1), V(14, 0.2f, 14), dark, solid: true);
+            for (int i = 0; i < 28; i++)
+                P(room, PrimitiveType.Cube, V(-6.75f + i * 0.5f, -0.012f, 1), V(0.49f, 0.025f, 14), boards[i % 3]);
+            P(room, PrimitiveType.Cube, V(0, -0.18f, -5), V(60, 0.1f, 40), dark);
+            P(room, PrimitiveType.Cube, V(0, 1.8f, 8.2f), V(14.5f, 3.6f, 0.3f), wall, solid: true);
+            P(room, PrimitiveType.Cube, V(0, 0.22f, 8.02f), V(14.2f, 0.44f, 0.08f), dark);
+            P(room, PrimitiveType.Cube, V(0, 1.05f, 7.99f), V(14.2f, 0.12f, 0.13f), wood);
+            P(room, PrimitiveType.Cube, V(0, 3.42f, 7.75f), V(14.2f, 0.38f, 0.8f), dark);
+            // Repeating warm framed panels and sconces break up the back wall from above.
+            foreach (float x in new[] { -6f, -1.5f, 1.5f, 6f })
             {
-                P(room, PrimitiveType.Cube, V(i * 1.8f, 0.52f, 7.91f), V(1.55f, 0.68f, 0.06f), Palette.Hex("#D3A77D"));
-                P(room, PrimitiveType.Cube, V(i * 1.8f, 0.52f, 7.86f), V(1.36f, 0.50f, 0.04f), trim);
+                P(room, PrimitiveType.Cube, V(x, 2.35f, 8.01f), V(1.15f, 1.2f, 0.07f), wood);
+                P(room, PrimitiveType.Cube, V(x, 2.35f, 7.96f), V(0.98f, 1.03f, 0.04f), dark);
+                P(room, PrimitiveType.Cube, V(x, 2.35f, 7.91f), V(0.12f, 0.5f, 0.05f), brass);
+                P(room, PrimitiveType.Cube, V(x, 2.55f, 7.87f), V(0.22f, 0.18f, 0.04f), Palette.Hex("#FFE0A0"), glow: 1.2f);
             }
-            foreach (var s in new[] { -1f, 1f })
+            P(room, PrimitiveType.Cube, V(0, 1.13f, 7.9f), V(14.1f, 0.025f, 0.025f), brass);
+            foreach (float side in new[] { -1f, 1f })
             {
-                P(room, PrimitiveType.Cube, V(s * 7.15f, 1.7f, 1f), V(0.3f, 3.4f, 14.3f), Palette.Hex("#F3DCCB"), solid: true);
-                P(room, PrimitiveType.Cube, V(s * 6.98f, 0.5f, 1f), V(0.06f, 1f, 14.3f), trim);
-                P(room, PrimitiveType.Cube, V(s * 6.90f, 1.06f, 1f), V(0.12f, 0.12f, 14.1f), cream);
-                P(room, PrimitiveType.Cube, V(s * 6.90f, 3.22f, 1f), V(0.12f, 0.18f, 14.1f), cream);
-                foreach (var z in new[] { 7.7f, 2.5f, -3f })
-                    P(room, PrimitiveType.Cylinder, V(s * 6.75f, 1.7f, z), V(0.4f, 1.7f, 0.4f), Palette.Hex("#C99B6D"), solid: true, shadows: true);
-                // potted plants
-                var pot = V(s * 5.9f, 0, -5.2f);
-                P(room, PrimitiveType.Cylinder, pot + V(0, 0.25f, 0), V(0.6f, 0.25f, 0.6f), Palette.Hex("#D98E6A"), solid: true, shadows: true);
-                P(room, PrimitiveType.Sphere, pot + V(0, 0.85f, 0), V(0.95f, 0.9f, 0.95f), Palette.Hex("#8DBF7A"), shadows: true);
-                P(room, PrimitiveType.Sphere, pot + V(0.15f, 1.25f, 0.05f), V(0.6f, 0.6f, 0.6f), Palette.Hex("#A3D08F"));
-                foreach (var d in new[] { -1f, 1f })
-                    P(room, PrimitiveType.Sphere, pot + V(d * 0.43f, 1.05f, 0), V(0.58f, 0.82f, 0.38f), Palette.Hex("#9ACBA0"), V(0, 0, -d * 35));
+                P(room, PrimitiveType.Cube, V(side * 7.1f, 1.8f, 1), V(0.3f, 3.6f, 14.2f), wall, solid: true);
+                P(room, PrimitiveType.Cube, V(side * 6.92f, 0.22f, 1), V(0.08f, 0.44f, 14), dark);
+                P(room, PrimitiveType.Cube, V(side * 6.89f, 1.05f, 1), V(0.13f, 0.12f, 14), wood);
+                var pot = V(side * 6.15f, 0, -5.1f);
+                P(room, PrimitiveType.Cylinder, pot + V(0, 0.25f, 0), V(0.55f, 0.25f, 0.55f), wood, solid: true);
+                for (int i = 0; i < 5; i++)
+                    P(room, PrimitiveType.Capsule, pot + V((i - 2) * 0.12f, 0.85f + (i % 2) * 0.15f, 0), V(0.17f, 0.42f, 0.09f), Palette.Hex("#405647"), V(0, i * 35, (i - 2) * -15));
             }
-            // invisible front boundary
             var front = new GameObject("FrontBoundary").AddComponent<BoxCollider>();
-            front.transform.SetParent(room, false);
-            front.center = V(0, 1, -6.3f);
-            front.size = V(14f, 2f, 0.4f);
-
-            // bench in the middle of the hall
-            P(room, PrimitiveType.Cube, V(0.2f, 0.45f, 3.6f), V(1.9f, 0.12f, 0.55f), trim, solid: true, shadows: true);
-            foreach (var s in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, V(0.2f + s * 0.75f, 0.2f, 3.6f), V(0.12f, 0.4f, 0.45f), trim);
-
-            // tunnel entrance (PRD §9.2, Phase 2): an arch with a sign, not walkable yet
-            var arch = V(3.6f, 0, 0.9f);
-            foreach (var s in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, arch + V(s * 1.1f, 1.3f, 0), V(0.4f, 2.6f, 0.5f), Palette.Hex("#F6F0E4"), solid: true, shadows: true);
-            P(room, PrimitiveType.Cube, arch + V(0, 2.75f, 0), V(2.7f, 0.4f, 0.55f), Palette.Hex("#F6F0E4"), solid: true);
-            P(room, PrimitiveType.Cube, arch + V(0, 1.3f, 0.1f), V(1.8f, 2.6f, 0.1f), Palette.Hex("#3D7FA6"), glow: 0.25f, solid: true);
-            for (int i = 0; i < 4; i++)
-                P(room, PrimitiveType.Sphere, arch + V(-0.5f + i * 0.33f, 0.6f + (i % 2) * 0.9f, 0.02f), S(0.12f), Palette.Hex("#BFE7FA"), glow: 0.6f);
+            front.transform.SetParent(room, false); front.center = V(0, 1, -6.3f); front.size = V(14, 2, 0.4f);
+            // Bench and ventilation grilles stay away from the central approach.
+            P(room, PrimitiveType.Cube, V(0.1f, 0.45f, 5.7f), V(1.7f, 0.12f, 0.48f), wood, solid: true, shadows: true);
+            foreach (float side in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, V(0.1f + side * 0.65f, 0.22f, 5.7f), V(0.12f, 0.44f, 0.4f), dark);
+            foreach (float x in new[] { -5.6f, 5.6f })
+                for (int i = 0; i < 5; i++) P(room, PrimitiveType.Cube, V(x + i * 0.08f, 0.012f, -2.8f), V(0.035f, 0.01f, 0.6f), dark);
+            // Decorative stair and upper landing, deliberately outside the walking route.
+            for (int i = 0; i < 7; i++)
+                P(room, PrimitiveType.Cube, V(5.9f, 0.12f + i * 0.18f, 5.9f - i * 0.34f), V(1.2f, 0.24f + i * 0.36f, 0.36f), wood);
+            P(room, PrimitiveType.Cube, V(5.9f, 1.48f, 6.9f), V(2, 0.16f, 1.8f), wood);
+            P(room, PrimitiveType.Cube, V(5.2f, 1.65f, 4.9f), V(0.08f, 0.08f, 2.8f), brass, V(27, 0, 0));
+            foreach (float z in new[] { 3.9f, 5.0f, 6.1f }) P(room, PrimitiveType.Cube, V(5.2f, 1.1f + (5.0f - z) * 0.5f, z), V(0.07f, 1.1f, 0.07f), brass);
+            P(room, PrimitiveType.Cube, V(5.9f, 2.25f, 7.25f), V(2, 0.07f, 0.07f), brass);
+            foreach (float x in new[] { 5.1f, 6.7f }) P(room, PrimitiveType.Cube, V(x, 1.85f, 7.25f), V(0.07f, 0.8f, 0.07f), brass);
+            var arch = V(4.3f, 0, -1.2f);
+            foreach (float side in new[] { -1f, 1f }) P(room, PrimitiveType.Cube, arch + V(side * 1.0f, 1.25f, 0), V(0.35f, 2.5f, 0.45f), wood, solid: true);
+            P(room, PrimitiveType.Cube, arch + V(0, 2.6f, 0), V(2.35f, 0.35f, 0.5f), wood, solid: true);
+            P(room, PrimitiveType.Cube, arch + V(0, 1.25f, 0.08f), V(1.7f, 2.5f, 0.1f), Palette.Hex("#123746"), solid: true);
+            AddPlant(room, V(2.75f, 0, -1.2f), wood);
+            AddPlant(room, V(-6.05f, 0, 6.65f), wood);
             var sign = new GameObject("TunnelSign").AddComponent<TextMesh>();
-            sign.transform.SetParent(room, false);
-            sign.transform.localPosition = arch + V(0, 2.75f, -0.3f);
-            sign.font = UIKit.Font;
-            sign.GetComponent<MeshRenderer>().sharedMaterial = UIKit.Font.material;
-            sign.text = "해저 터널 · 준비 중";
-            sign.fontSize = 48;
-            sign.characterSize = 0.035f;
-            sign.anchor = TextAnchor.MiddleCenter;
-            sign.color = UIKit.Ink;
+            sign.transform.SetParent(room, false); sign.transform.localPosition = arch + V(0, 2.6f, -0.27f);
+            sign.font = UIKit.Font; sign.GetComponent<MeshRenderer>().sharedMaterial = UIKit.Font.material;
+            sign.text = "해저 터널 · 준비 중"; sign.fontSize = 48; sign.characterSize = 0.025f;
+            sign.anchor = TextAnchor.MiddleCenter; sign.color = Palette.Hex("#E6CF9B");
+            StaticBatchingUtility.Combine(room.gameObject);
+        }
+
+        static void AddPlant(Transform room, Vector3 pos, Color wood)
+        {
+            P(room, PrimitiveType.Cylinder, pos + V(0, 0.25f, 0), V(0.64f, 0.25f, 0.64f), wood);
+            P(room, PrimitiveType.Cylinder, pos + V(0, 0.58f, 0), V(0.07f, 0.3f, 0.07f), Palette.Hex("#68734A"));
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = i * 72f;
+                Vector3 direction = Quaternion.Euler(0, angle, 0) * Vector3.forward;
+                P(room, PrimitiveType.Cube, pos + V(0, 1.05f, 0) + direction * 0.22f, V(0.21f, 0.8f, 0.07f), Palette.Hex("#667C50"), V(0, angle, (i % 2 == 0 ? 24 : -24)));
+            }
         }
 
         void Update()
@@ -237,6 +247,7 @@ namespace DearOcean
         void Set(Mode m)
         {
             CurrentMode = m;
+            foreach (var view in Tanks) view.SetWalkPresentation(m == Mode.Walk || view != Focus);
             Player.gameObject.SetActive(m == Mode.Walk); // the character stands right in front of the glass, so hide it while looking in
             ModeChanged?.Invoke();
         }
@@ -249,10 +260,12 @@ namespace DearOcean
         public Joystick joystick;
         CharacterController body;
         Transform model, armL, armR;
+        Animation anim;
+        string clip;
         Vector3 velocity;
         float walkPhase;
 
-        // A round 2~3-head-tall placeholder character (PRD §14).
+        // The pipeline character (Resources/Models/player.fbx) when present, else a round 2~3-head-tall placeholder (PRD §14).
         public static PlayerController Create(Transform parent, Vector3 position)
         {
             var go = new GameObject("Player");
@@ -266,6 +279,13 @@ namespace DearOcean
             var m = new GameObject("Model").transform;
             m.SetParent(go.transform, false);
             p.model = m;
+            var prefab = ModelLibrary.Get("player");
+            if (prefab)
+            {
+                p.anim = ModelLibrary.Attach(prefab, m, 1.3f, true, true, "idle");
+                p.clip = "idle";
+                return p;
+            }
             Color skin = Palette.Hex("#F6D7BE"), hair = Palette.Hex("#6B4A3A"), shirt = Palette.Hex("#8CC7E8"), pants = Palette.Hex("#F2E3C9");
             P(m, PrimitiveType.Capsule, V(0, 0.42f, 0), V(0.52f, 0.3f, 0.46f), shirt, shadows: true);
             foreach (var s in new[] { -1f, 1f }) P(m, PrimitiveType.Capsule, V(s * 0.12f, 0.12f, 0), V(0.17f, 0.12f, 0.17f), pants, shadows: true);
@@ -302,7 +322,18 @@ namespace DearOcean
             float speed = velocity.magnitude, amount = Mathf.Clamp01(speed / Speed);
             if (speed > 0.05f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(velocity), 600f * Time.deltaTime);
-            // procedural walk until there is an Animator: bob and arm swing scale with speed
+            if (anim)
+            {
+                var want = amount > 0.15f ? "walk" : "idle";
+                if (want != clip && anim.GetClip(want))
+                {
+                    anim.CrossFade(want, 0.2f);
+                    clip = want;
+                }
+                if (clip == "walk") anim["walk"].speed = Mathf.Lerp(0.6f, 1.15f, amount); // feet keep pace with the actual speed
+                return;
+            }
+            // placeholder: procedural bob and arm swing scale with speed
             walkPhase += Time.deltaTime * (5f + speed * 3f);
             model.localPosition = V(0, Mathf.Abs(Mathf.Sin(walkPhase)) * 0.06f * amount, 0);
             model.localScale = V(1, 1 + Mathf.Sin(Time.time * 2f) * 0.012f * (1 - amount), 1);

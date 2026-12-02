@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace DearOcean
 {
@@ -15,7 +17,19 @@ namespace DearOcean
 
         void Awake()
         {
-            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0; // with vsync on, desktop and web ignore targetFrameRate (a 120 Hz phone browser would render 120 fps)
+            // Phones (and phone browsers): 30 fps, the 3D view at 80% resolution and no HDR buffer keep the GPU cool;
+            // UI canvases still draw at full resolution.
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 30;
+                if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                {
+                    urp.renderScale = 0.8f;
+                    urp.supportsHDR = false;
+                }
+            }
+            else Application.targetFrameRate = 60;
             WebPlatform.Init();
             bool shots = DevShots.Requested(out var shotDir);
             if (shots) SavePathOverride = Path.Combine(shotDir, "save.json");
@@ -24,6 +38,7 @@ namespace DearOcean
             var catalog = ItemCatalog.Parse(Resources.Load<TextAsset>("ItemCatalog").text, config);
             var path = SavePathOverride ?? Path.Combine(Application.persistentDataPath, "save.json");
             Game = new Game(config, catalog, new SaveRepository(path), SeededRandom.FromEntropy(), () => DateTime.UtcNow);
+            PreviewGift.Apply(Game);
             Sfx.Enabled = Game.Data.settings.soundOn;
 
             World = new GameObject("World").AddComponent<AquariumWorld>();

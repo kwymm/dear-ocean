@@ -1,0 +1,44 @@
+{
+  "name": "fish_clownfish_v2_rigged",
+  "profile": "general",
+  "inputs": [
+    "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/rigged/fish_clownfish_v2_rigged.glb"
+  ],
+  "annotate": "file",
+  "profile_auto": true,
+  "annotation": "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/fish_clownfish_v2/asset/annotation.json",
+  "animated": false,
+  "n_joints_export": 14,
+  "rig_glb": null,
+  "stats_dataset": "general",
+  "dropped_translation": {
+    "max_share_of_extent": 0.0,
+    "clip": null,
+    "joint": null
+  },
+  "face_pair": {
+    "r_hip": {
+      "raw": "bone_12",
+      "clean": "Right Pectoral Fin"
+    },
+    "l_hip": {
+      "raw": "bone_11",
+      "clean": "Left Pectoral Fin"
+    },
+    "source": "reviewed"
+  },
+  "annotation_notes": [
+    "annotation from /mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/fish_clownfish_v2/asset/annotation.json"
+  ],
+  "n_joints": 14,
+  "model_joint_limit": {
+    "max_joints": 71,
+    "source": "released UniML3D models",
+    "fits": true
+  },
+  "n_clips": 0,
+  "cond": "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/fish_clownfish_v2/asset/cond.npy",
+  "canonical_glb": "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/fish_clownfish_v2/asset/fish_clownfish_v2_rigged.glb",
+  "notes": [],
+  "preview": "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/fish_clownfish_v2/asset/preview.png"
+}

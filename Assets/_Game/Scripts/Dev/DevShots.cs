@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,6 +38,27 @@ namespace DearOcean
             yield return null;
         }
 
+        // Render cost of the current view over 60 frames, appended to perf.txt to hold against the phone budget.
+        // Desktop frame times say little about phones; batches, triangles and GC per frame carry over.
+        IEnumerator Perf(string name)
+        {
+            using var batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+            using var setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            using var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            float sum = 0, max = 0;
+            long b = 0, s = 0, t = 0, g = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+                sum += Time.unscaledDeltaTime;
+                max = Mathf.Max(max, Time.unscaledDeltaTime);
+                b = Math.Max(b, batches.LastValue); s = Math.Max(s, setPass.LastValue); t = Math.Max(t, tris.LastValue); g = Math.Max(g, gc.LastValue);
+            }
+            File.AppendAllText(Path.Combine(dir, "perf.txt"),
+                $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
+        }
+
         IEnumerator Flow()
         {
             var game = boot.Game;
@@ -44,6 +66,7 @@ namespace DearOcean
             var ui = boot.Ui;
             yield return new WaitForSeconds(1.5f);
             yield return Shot("01_hall");
+            yield return Perf("hall_start");
 
             Click("일기장");
             var fields = FindObjectsOfType<InputField>();
@@ -70,14 +93,27 @@ namespace DearOcean
 
             var cc = world.Player.GetComponent<CharacterController>();
             cc.enabled = false;
-            world.Player.transform.position = new Vector3(-3.4f, 0, -0.6f);
+            var tankC = world.ViewOf("tank_c");
+            var front = tankC.transform.TransformPoint(new Vector3(0, 0, -tankC.inner.z / 2 - 0.8f));
+            world.Player.transform.position = new Vector3(front.x, 0, front.z);
             cc.enabled = true;
             yield return new WaitForSeconds(1.2f);
             yield return Shot("06_near_tank");
+            world.Player.transform.rotation = Quaternion.LookRotation(Vector3.back); // face the camera to check the model's facing
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("06b_player_front");
 
             world.Observe(world.ViewOf("tank_c"));
             world.BeginEdit();
-            foreach (var item in game.Data.items.Take(14)) world.Editor.Add(item);
+            // make sure a species with a finished pipeline model is in the tank
+            var t = game.Catalog.Get("fish_clownfish");
+            for (int k = 0; k < 3; k++)
+                game.Data.items.Add(new ItemInstance
+                {
+                    id = "dev_clownfish_" + k, templateId = t.id, category = t.category, name = t.baseName, description = t.description,
+                    appearance = RewardService.BuildAppearance(t, k), location = ItemLocation.BAG, tankId = "", sourceDiaryId = "",
+                });
+            foreach (var item in game.Data.items.Where(i => i.templateId == "fish_clownfish").Concat(game.Data.items.Take(11))) world.Editor.Add(item);
             yield return new WaitForSeconds(1.2f);
             yield return Shot("07_edit");
             world.Editor.NextTheme();
@@ -89,6 +125,7 @@ namespace DearOcean
             world.EndEdit();
             yield return new WaitForSeconds(2.5f);
             yield return Shot("09_observe");
+            yield return Perf("observe_tank_c");
 
             world.Observe(world.ViewOf("tank_a"));
             world.BeginEdit();
@@ -98,7 +135,41 @@ namespace DearOcean
             world.EndEdit();
             yield return new WaitForSeconds(2.5f);
             yield return Shot("10_winter_tank");
+            world.Observe(world.ViewOf("tank_b"));
+            world.BeginEdit();
+            foreach (var item in game.QueryItems(BagView.BAG, "ALL", BagSort.NEWEST).Take(10)) world.Editor.Add(item);
+            world.Editor.Save();
+            world.EndEdit();
             world.ExitToWalk();
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("10b_hall_full");
+            yield return Perf("hall_full");
+            // Walk from the start point up the middle aisle, then across to each tank front: is every tank reachable?
+            foreach (var view in world.Tanks)
+            {
+                cc.enabled = false;
+                world.Player.transform.position = new Vector3(0, 0, -1.5f);
+                cc.enabled = true;
+                var goal = view.transform.TransformPoint(new Vector3(0, 0, -view.inner.z / 2 - 0.6f));
+                foreach (var target in new[] { new Vector3(0, 0, goal.z), new Vector3(goal.x, 0, goal.z) })
+                    for (int i = 0; i < 600; i++)
+                    {
+                        var d = target - world.Player.transform.position;
+                        d.y = 0;
+                        if (d.magnitude < 0.05f) break;
+                        cc.Move(Vector3.ClampMagnitude(d, 0.04f) + Vector3.down * 0.01f);
+                    }
+                File.AppendAllText(Path.Combine(dir, "perf.txt"), $"walk to {view.tankId}: front distance {view.FrontDistance(world.Player.transform.position):F2} (button shows under 1.6)\n");
+            }
+            world.Observe(world.ViewOf("tank_b"));
+            yield return new WaitForSeconds(2f);
+            yield return Shot("12_observe_b");
+            world.ExitToWalk();
+            cc.enabled = false;
+            world.Player.transform.position = new Vector3(0, 0, 3f);
+            cc.enabled = true;
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("13_hall_back");
 
             Click("도감");
             yield return new WaitForSeconds(0.5f);

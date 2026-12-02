@@ -1,0 +1,97 @@
+{
+  "format": "unimate-samples/1",
+  "motions_dir": "motions",
+  "runs": [
+    {
+      "exp_dir": "outputs/unimate_uniml3d_f60_v3",
+      "checkpoint": "outputs/unimate_uniml3d_f60_v3/checkpoints/checkpoint_step_150000.pt",
+      "cfg_scale": 3.0,
+      "seed": null,
+      "mode": "text"
+    }
+  ],
+  "assets": {
+    "player_character_v2_rigged": {
+      "source": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/player_character_v2/asset",
+      "dataset": null,
+      "cond_path": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/player_character_v2/asset/cond.npy",
+      "cond_key": "player_character_v2_rigged",
+      "canonical_glb": "/mnt/c/Users/woo/Desktop/코딩/app01/art/unimate/player_character_v2/asset/player_character_v2_rigged.glb",
+      "stats_dataset": "general",
+      "joint_names": [
+        "bone_0",
+        "bone_1",
+        "bone_13",
+        "bone_17",
+        "bone_2",
+        "bone_14",
+        "bone_18",
+        "bone_3",
+        "bone_15",
+        "bone_19",
+        "bone_9",
+        "bone_5",
+        "bone_4",
+        "bone_16",
+        "bone_20",
+        "bone_10",
+        "bone_6",
+        "bone_11",
+        "bone_7",
+        "bone_12",
+        "bone_8"
+      ],
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    }
+  },
+  "samples": {
+    "player_character_v2_rigged-an_object_walks_forward-rep_0-0.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_walks_forward",
+      "prompt": "An object walks forward.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    },
+    "player_character_v2_rigged-an_object_stands_idle_and_breathes-rep_0-1.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_stands_idle_and_breathes",
+      "prompt": "An object stands idle and breathes.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    },
+    "player_character_v2_rigged-an_object_waves_its_hand-rep_0-2.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_waves_its_hand",
+      "prompt": "An object waves its hand.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    },
+    "player_character_v2_rigged-an_object_walks_forward-rep_1-0.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_walks_forward",
+      "prompt": "An object walks forward.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    },
+    "player_character_v2_rigged-an_object_stands_idle_and_breathes-rep_1-1.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_stands_idle_and_breathes",
+      "prompt": "An object stands idle and breathes.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    },
+    "player_character_v2_rigged-an_object_waves_its_hand-rep_1-2.npy": {
+      "asset": "player_character_v2_rigged",
+      "case_id": "player_character_v2_rigged-an_object_waves_its_hand",
+      "prompt": "An object waves its hand.",
+      "kind": "sample",
+      "run": 0,
+      "frame_digest": "ceecfb56ffa169b42ebd68363af030ac2e64d1c7"
+    }
+  }
+}

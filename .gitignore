@@ -32,3 +32,9 @@ Thumbs.db
 # Crash reports
 sysinfo.txt
 crashlytics-build.properties
+
+# Art pipeline scratch that the tools can rebuild: preview renders, UniMate videos, tensors and FBX copies of motions
+/art/previews/
+/art/unimate/**/*.mp4
+/art/unimate/**/*.npy
+/art/unimate/**/*.fbx
