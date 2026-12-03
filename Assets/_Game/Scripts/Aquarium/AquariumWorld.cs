@@ -29,9 +29,6 @@ namespace DearOcean
         public const float DefaultCullRadius = 22f;
         public float CullRadius = DefaultCullRadius;
         float nextCull;
-        readonly List<Transform> signs = new List<Transform>();
-        GameObject signRoot;
-        Material signMaterial;
         static readonly (int dr, int dc)[] Around = { (-1, 0), (1, 0), (0, -1), (0, 1) };
         // Walk camera: behind the character at eye level, a little to its right (left joystick moves, a drag on the view turns)
         const float CamDistance = 3.2f, CamHeight = 1.25f, CamShoulder = 0.45f;
@@ -102,7 +99,7 @@ namespace DearOcean
             RenderSettings.ambientGroundColor = Palette.Hex("#483B33");
         }
 
-        // Grey-box floor from Floor1's map: slab, ceiling, walls, stairs, entrance and hall signs (the look comes later)
+        // Grey-box floor from Floor1's map: slab, ceiling, walls, stairs and entrance (the look comes later; no hall signs: the HUD names each place)
         void BuildFloor()
         {
             var room = new GameObject("Floor1").transform;
@@ -113,8 +110,8 @@ namespace DearOcean
             Ceiling = P(room, PrimitiveType.Cube, V(0, Floor1.WallHeight + 0.05f, 0), V(width, 0.1f, depth), dark).GetComponent<Renderer>();
             foreach (var (center, size) in Floor1.Walls()) P(room, PrimitiveType.Cube, center, size, wall, solid: true);
 
-            Vector3 atrium = Vector3.zero, stairsUp = Vector3.zero, entrance = Vector3.zero;
-            int atriumCells = 0, upCells = 0, doorCells = 0;
+            Vector3 atrium = Vector3.zero;
+            int atriumCells = 0;
             for (int r = 0; r < Floor1.Rows; r++)
                 for (int c = 0; c < Floor1.Cols; c++)
                 {
@@ -124,7 +121,6 @@ namespace DearOcean
                     {
                         case '@': atrium += p; atriumCells++; break;
                         case '^': // steps rising to the north, each too tall to climb: closed until 2F is built
-                            stairsUp += p; upCells++;
                             int fromSouth = 0, fromNorth = 0;
                             while (Floor1.At(r + 1 + fromSouth, c) == '^') fromSouth++;
                             while (Floor1.At(r - 1 - fromNorth, c) == '^') fromNorth++;
@@ -146,7 +142,6 @@ namespace DearOcean
                             }
                             break;
                         case '=': // glass doors in the outer wall
-                            entrance += p; doorCells++;
                             P(room, PrimitiveType.Cube, V(p.x, 1.3f, south + 0.2f), V(Floor1.Cell - 0.15f, 2.6f, 0.1f), Palette.Hex("#9FD3E0"));
                             break;
                     }
@@ -169,66 +164,7 @@ namespace DearOcean
                 Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
             }
             StaticBatchingUtility.Combine(room.gameObject);
-
-            var signs = new GameObject("Signs").transform; // apart from the batched floor: signs turn to the camera
-            signs.SetParent(transform, false);
-            signRoot = signs.gameObject;
-            // the font's own material ignores depth in URP and shows through walls; this one is depth-tested
-            signMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = UIKit.Font.material.mainTexture };
-            Font.textureRebuilt += OnFontRebuilt;
-            foreach (var pair in Floor1.Halls)
-            {
-                if (".OL".IndexOf(pair.Key) >= 0) continue; // open areas need none: the HUD names them
-                // over the hall's doorways, hung a little out into the corridor where visitors look for it
-                Vector3 doors = Vector3.zero, inside = Vector3.zero;
-                int doorCount = 0, insideCount = 0;
-                for (int r = 0; r < Floor1.Rows; r++)
-                    for (int c = 0; c < Floor1.Cols; c++)
-                    {
-                        if (Floor1.At(r, c) != '+') continue;
-                        int before = insideCount;
-                        foreach (var (dr, dc) in Around)
-                            if (Floor1.Zone(r + dr, c + dc) == pair.Key) { inside += Floor1.Center(r + dr, c + dc); insideCount++; }
-                        if (insideCount > before) { doors += Floor1.Center(r, c); doorCount++; }
-                    }
-                if (doorCount == 0) continue;
-                doors /= doorCount;
-                Sign(signs, pair.Value.name, pair.Value.note, doors + (doors - inside / insideCount).normalized * 1.2f + V(0, 2.9f, 0));
-            }
-            Sign(signs, "2층 · 열대우림·민물관", "준비 중", stairsUp / Mathf.Max(1, upCells) + V(0, 2.9f, -1.5f));
-            Sign(signs, "입구", "", entrance / Mathf.Max(1, doorCells) + V(0, 2.9f, 0));
-            for (int r = 0; r < Floor1.Rows; r++)
-                for (int c = 0; c < Floor1.Cols; c++)
-                    if (Floor1.At(r, c) == 'v' && Floor1.At(r - 1, c) != 'v' && Floor1.At(r, c - 1) != 'v') // one sign per stairwell
-                        Sign(signs, "B1 · 해저터널·대형해양관", "준비 중", Floor1.Center(r, c) + V(Floor1.Cell / 2, 2.6f, -Floor1.Cell / 2));
         }
-
-        void Sign(Transform parent, string title, string note, Vector3 position)
-        {
-            var root = new GameObject("Sign " + title).transform;
-            root.SetParent(parent, false);
-            root.localPosition = position;
-            int chars = Mathf.Max(title.Length, note.Length);
-            P(root, PrimitiveType.Cube, V(0, 0, 0.03f), V(chars * 0.34f + 0.5f, note.Length > 0 ? 0.95f : 0.6f, 0.04f), Palette.Hex("#F3EBDD"));
-            var text = new GameObject("Text").AddComponent<TextMesh>();
-            text.transform.SetParent(root, false);
-            text.font = UIKit.Font;
-            text.GetComponent<MeshRenderer>().sharedMaterial = signMaterial;
-            text.text = note.Length > 0 ? $"{title}\n<size=32>{note}</size>" : title;
-            text.fontSize = 48;
-            text.characterSize = 0.07f;
-            text.anchor = TextAnchor.MiddleCenter;
-            text.alignment = TextAlignment.Center;
-            text.color = Palette.Hex("#3A3431"); // dark on a light plate: the sprite shader may draw the font atlas's colour as black
-            signs.Add(root);
-        }
-
-        void OnFontRebuilt(Font font)
-        {
-            if (font == UIKit.Font && signMaterial) signMaterial.mainTexture = font.material.mainTexture;
-        }
-
-        void OnDestroy() => Font.textureRebuilt -= OnFontRebuilt;
 
         static void Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)
         {
@@ -347,8 +283,6 @@ namespace DearOcean
 
         void LateUpdate()
         {
-            var facing = Quaternion.Euler(0, Cam.transform.eulerAngles.y, 0);
-            foreach (var sign in signs) sign.rotation = facing;
             if (FreeCamera) return;
             Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
             Vector3 pos;
@@ -428,7 +362,6 @@ namespace DearOcean
         {
             CurrentMode = m;
             foreach (var view in Tanks) view.SetWalkPresentation(m == Mode.Walk || view != Focus);
-            signRoot.SetActive(m == Mode.Walk); // signs float in the way of the close-up cameras
             Player.gameObject.SetActive(m == Mode.Walk); // the character stands right in front of the glass, so hide it while looking in
             ModeChanged?.Invoke();
         }
