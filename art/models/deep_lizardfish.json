@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/deep_lizardfish.png",
+ "image_sha256": "bd5d2f36d57d229e2db8afddd410d22a83c314d143eca34ae6d692571bff491d",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "138de64ecbf9e4d10f63917747aa8e63e3246ec73363b1ff30109d07cc41c55f",
+ "seconds": 21.4,
+ "made": "2026-12-03 18:32:43"
+}

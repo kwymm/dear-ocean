@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_turtle.png",
+ "image_sha256": "82105a3c839d759ac9b61bff609443c4ec2b16de038e365d4317d56e1a7248b0",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "607a7ddfaa547a1966f27b56c950a5889c97e6751f53025c231e69213577e770",
+ "seconds": 29.2,
+ "made": "2026-12-03 18:41:29"
+}

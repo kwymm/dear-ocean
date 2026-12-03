@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_starfish.png",
+ "image_sha256": "1239c67d77c77b6de0c6b47dde879f598ebcd841e6fe957fc798194e07d0d11d",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "51330cf95ed4e89b48dcdb09f2fdf13338152eaa248a61d29b595e070dfefc54",
+ "seconds": 27.5,
+ "made": "2026-12-03 18:41:00"
+}

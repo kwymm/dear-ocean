@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/light_downlight.png",
+ "image_sha256": "aeb2f47cf07de138c45bc2bba47d13e9c3a18d9e29b758f756770155fe23f70a",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "42c89af2e2a32e8c62f43a5e547faf817160bb4dcd5a9441681089cfcdde5289",
+ "seconds": 47.6,
+ "made": "2026-12-03 18:20:18"
+}

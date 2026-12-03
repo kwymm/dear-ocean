@@ -38,7 +38,7 @@ namespace DearOcean
             var catalog = ItemCatalog.Parse(Resources.Load<TextAsset>("ItemCatalog").text, config);
             var path = SavePathOverride ?? Path.Combine(Application.persistentDataPath, "save.json");
             Game = new Game(config, catalog, new SaveRepository(path), SeededRandom.FromEntropy(), () => DateTime.UtcNow);
-            PreviewGift.Apply(Game);
+            PreviewStock.Apply(Game);
             Sfx.Enabled = Game.Data.settings.soundOn;
 
             World = new GameObject("World").AddComponent<AquariumWorld>();

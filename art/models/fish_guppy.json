@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_guppy.png",
+ "image_sha256": "db0639a0308fa67e5c535f64e8b72b283efbbdf62606f89ea9a31141925f270b",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "d57fd200f8a31f20abfd6840ca0ef069260473811561581ce6da8974ac750b90",
+ "seconds": 23.0,
+ "made": "2026-12-03 18:27:30"
+}

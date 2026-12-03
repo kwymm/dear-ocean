@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_goldfish.png",
+ "image_sha256": "b0e0f2a8d0c4d9d4d18d58ca692da3bf412049d72176539d53937c68ddd1aa7f",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "2ac3a12c6ea2c665f8f330dc7ba3aae47cddf9137a1d667b6b857c5b782db95c",
+ "seconds": 46.8,
+ "made": "2026-12-03 18:18:10"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_flower_round.png",
+ "image_sha256": "747846d6e2bb5b391d095c76e9c4db78812429f74cfe822faee61a58d130c3f1",
+ "seed": 3,
+ "settings": {
+  "seed": 3,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "2ac68876a6c47bc74c510cbf3b5e85c2d5c74e001539573dc8750703a94514f0",
+ "seconds": 89.7,
+ "made": "2026-12-03 17:25:06"
+}

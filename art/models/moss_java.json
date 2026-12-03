@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/moss_java.png",
+ "image_sha256": "a0f55c934a3668514efda884607150714f71013c18c089f67136157777230fe0",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "3d3d8637bf4da79f76c7e6cbb48f5ca5a878b9d1af994fe2a2385f1babafbeb0",
+ "seconds": 56.5,
+ "made": "2026-12-03 18:51:38"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_moonjelly.png",
+ "image_sha256": "8e7a8562e8f9c38865257b32180b1e9e2fd9244a7a03f93192d8fd719c04a8c5",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "861b3d054a60acc5264b4fcb768a1e8929791fe6e33bea1f1a0e9a8b9efd206d",
+ "seconds": 47.8,
+ "made": "2026-12-03 18:38:34"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/weed_wakame.png",
+ "image_sha256": "9c4e6cf8230dba7e10ab9c4271642ec88c6052ef6a885f394aebe47960fa1a15",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "dcf5264396d84cd5bc3744df8007cdfa7f99dfac5e4965a5e8e0d0d509da81b5",
+ "seconds": 31.7,
+ "made": "2026-12-03 18:50:41"
+}

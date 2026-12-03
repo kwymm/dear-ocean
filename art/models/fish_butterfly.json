@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_butterfly.png",
+ "image_sha256": "cea5eb7d7c64f9420031adc757ced39e56cfdf552dd496b21091699cf631abf5",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "2f3ca0c914382b01a7052e90ac8af4ec0eb5422ba8ea3c800daf983e3aaf79de",
+ "seconds": 23.6,
+ "made": "2026-12-03 18:26:43"
+}

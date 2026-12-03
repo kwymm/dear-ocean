@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_corydoras.png",
+ "image_sha256": "ce24a8aac3c825791b222506d19e1cf81fba5ddb5dd1811cdc02f11a69ed4c8a",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "398edc785f0a95b2afab7ab04caac523f9ad89527c036f514734f1ebf1d0a15a",
+ "seconds": 22.8,
+ "made": "2026-12-03 18:27:06"
+}

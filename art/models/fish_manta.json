@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_manta.png",
+ "image_sha256": "3349a5ed653dc68c2f8980f480dd7d28087cfe5d36a099ff53929fe10a6194f0",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "6cf5f2105e12005a5dd72371cc97330f1a90b9c401fb5c3efaad9cb23f94f638",
+ "seconds": 21.8,
+ "made": "2026-12-03 18:28:49"
+}

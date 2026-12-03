@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_medaka.png",
+ "image_sha256": "dd9ec18f168991e1c8ee2126c1141f60b3bc4cba9075d7276c27296178d2fe94",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "4c8e4566fc0e5767c6c7e6e2b365a7d4fa21a02075a8aafe0e9e3a4a4234a114",
+ "seconds": 19.3,
+ "made": "2026-12-03 18:29:09"
+}

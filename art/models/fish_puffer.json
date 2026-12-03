@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_puffer.png",
+ "image_sha256": "66e1b4a6b7ff3921fc0e11370c60194c609140caaac1c84bd8e3f3d92cdfeeab",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "c77c3cde43f9d8c73c780c3fa67e698b6f31917af0d42594e02f5ac16aa0b8c5",
+ "seconds": 27.7,
+ "made": "2026-12-03 18:29:57"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_anubias.png",
+ "image_sha256": "5d675a52f0de0642b47369c59330960bd29a30605b829c20101f872f786c9854",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "17781f2d65626edf4b5a64b5dfd85918c4e8e17d17866d51e7e4573fcaf21ee0",
+ "seconds": 35.7,
+ "made": "2026-12-03 18:23:44"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/deep_angler.png",
+ "image_sha256": "78431fc55b12e4744b32122ce4ffa6502a5678388fef73fd7c8d61e43e8c01da",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "699e61d2d3ee31e47f5d6648b2f847f949e24a3485fae161c0c6848133832e08",
+ "seconds": 30.3,
+ "made": "2026-12-03 18:30:51"
+}

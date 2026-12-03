@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/crust_krill.png",
+ "image_sha256": "5e98f8790e8cef2062a013924fe79083f1230588f2266f0700b38689b792bd8e",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "567a54ab54f592469b3c887a9c15e3b18c80d56bdbfd5bc5df726af826d7ca3a",
+ "seconds": 26.0,
+ "made": "2026-12-03 18:35:36"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/weed_agar.png",
+ "image_sha256": "9b3e8ba3d073c8415aa0e5fb159e6d2e0ddd1878f03bdf5fb62ad7bd10d066f1",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "f75e47f8cdfbcb36391e883616c0b2dac7358c87b67f1939ad456bb68b78fbc8",
+ "seconds": 33.8,
+ "made": "2026-12-03 18:48:09"
+}

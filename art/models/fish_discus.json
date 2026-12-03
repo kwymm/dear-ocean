@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_discus.png",
+ "image_sha256": "ecc1716990b20066923a19cbf98a2fcee1d7994a5d34d58990acd871cc09b876",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "3f4afe3a143f2ff1ced7a738b637eb0af8067effa59dfebcf191c9f4e00d75e0",
+ "seconds": 43.8,
+ "made": "2026-12-03 18:17:22"
+}

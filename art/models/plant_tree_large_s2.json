@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_tree_large.png",
+ "image_sha256": "3dedb047ae8495a57842acd469159bc348301ed14ad8e659316b5d3baea8b39d",
+ "seed": 2,
+ "settings": {
+  "seed": 2,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "31327b14f9fe8354df4deba10eb7b7dfb9ba7348c88b6a7137df033e14efdb5f",
+ "seconds": 55.5,
+ "made": "2026-12-03 17:18:13"
+}

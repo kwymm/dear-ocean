@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_lionfish.png",
+ "image_sha256": "38811144b3ffde47523460ad60af4d9f5c16ad1fb7e979a7a2c1539f59851063",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "d954e5d6333bf715bc4493f04331d131b577d161d25c32a33a676acffee74e59",
+ "seconds": 30.1,
+ "made": "2026-12-03 18:28:27"
+}

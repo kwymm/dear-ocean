@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_leafy_pot.png",
+ "image_sha256": "7568b5fae95a908b5baa5c6511d6134dc258d54ad4b4c6028682c79f122a65cb",
+ "seed": 3,
+ "settings": {
+  "seed": 3,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "fd6da1dae943ae1be87893607972ac0e83ed8353c86530e5ba2ce6224a0c1af6",
+ "seconds": 36.3,
+ "made": "2026-12-03 17:21:00"
+}

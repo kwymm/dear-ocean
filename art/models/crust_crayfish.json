@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/crust_crayfish.png",
+ "image_sha256": "2dad5ec5cf18f1543f8960b9e8c17c6cec0591e82e2258f875ee53fae4c433da",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "20c311eb5c8bb0d2ed13a9721d16bb14929a822829e5017452ccafeffe587d5f",
+ "seconds": 25.5,
+ "made": "2026-12-03 18:35:10"
+}

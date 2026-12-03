@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_arowana.png",
+ "image_sha256": "7b166ffa7fd0540fa423b642a1e94d3a4576cb1ff74c60cbe4084db12ae14d1a",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "46d1b77196b883fcb7098b23fce6863c71bdd52a138d61896b5c1f7624ab793b",
+ "seconds": 19.8,
+ "made": "2026-12-03 18:25:56"
+}

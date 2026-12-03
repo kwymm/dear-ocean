@@ -166,8 +166,23 @@ namespace DearOcean
             part.transform.localRotation = Quaternion.Euler(0, 0, rotation);
         }
 
+        static readonly Dictionary<string, string> HudArt = new Dictionary<string, string>
+        {
+            ["일기장"] = "icon_diary", ["가방"] = "icon_bag", ["도감"] = "icon_collection", ["설정"] = "icon_settings",
+        };
+
         static void HudIcon(Transform parent, string label)
         {
+            // the picked icon art (art/mockups/2026-12-03/icons_1.png, cut out by tools/icon_cutout.py); the drawn
+            // marks below stay for an icon that has no picture yet
+            var art = Resources.Load<Texture2D>("UI/" + HudArt[label]);
+            if (art)
+            {
+                var pic = Img(parent, Color.white, Sprite.Create(art, new Rect(0, 0, art.width, art.height), new Vector2(0.5f, 0.5f)), "HudIcon");
+                pic.raycastTarget = false;
+                pic.RT().At(new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(72, 72));
+                return;
+            }
             var r = Rect(parent, "HudIcon").At(new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(62, 62));
             var ink = Palette.Hex("#806758");
             if (label == "설정")

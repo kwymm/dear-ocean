@@ -68,6 +68,7 @@ namespace DearOcean
             Cam.farClipPlane = 80f;
             var cull = new float[32];
             cull[HallLook.DecorLayer] = HallLook.DecorDistance;
+            cull[ItemVisuals.ItemLayer] = 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked 14, not 16: the stocked corridor view was 132k of 125k triangles
             Cam.layerCullDistances = cull;
             Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
             SceneLook.PostProcessing(Cam, transform);
@@ -105,8 +106,8 @@ namespace DearOcean
                 HallLook.WallTrim(room, center, size);
             }
 
-            Vector3 atrium = Vector3.zero;
-            int atriumCells = 0;
+            Vector3 atrium = Vector3.zero, doors = Vector3.zero, stairs = Vector3.zero;
+            int atriumCells = 0, doorCells = 0, stairCells = 0;
             for (int r = 0; r < Floor1.Rows; r++)
                 for (int c = 0; c < Floor1.Cols; c++)
                 {
@@ -120,6 +121,7 @@ namespace DearOcean
                             while (Floor1.At(r + 1 + fromSouth, c) == '^') fromSouth++;
                             while (Floor1.At(r - 1 - fromNorth, c) == '^') fromNorth++;
                             int steps = (fromSouth + fromNorth + 1) * 4;
+                            if (fromSouth == 0) { stairs += V(p.x, 0, south); stairCells++; }
                             for (int k = 0; k < 4; k++)
                             {
                                 float h = 3.4f * (fromSouth * 4 + k + 1) / steps;
@@ -136,11 +138,28 @@ namespace DearOcean
                                 P(room, PrimitiveType.Cube, edge + V(0, 0.55f, 0), dr != 0 ? V(Floor1.Cell, 1.1f, 0.1f) : V(0.1f, 1.1f, Floor1.Cell), rail, solid: true);
                             }
                             break;
-                        case '=': // glass doors in the outer wall
-                            P(room, PrimitiveType.Cube, V(p.x, 1.3f, south + 0.2f), V(Floor1.Cell - 0.15f, 2.6f, 0.1f), Palette.Hex("#9FD3E0"));
+                        case '=': // the entrance in the outer wall
+                            doors += V(p.x, 0, south + 0.2f);
+                            doorCells++;
                             break;
                     }
                 }
+            // the grand doors of the picked signage set (hall_signs_1.png) in the middle of the entrance cells, wall either side;
+            // glass panes if the model is missing
+            if (doorCells > 0)
+            {
+                doors /= doorCells;
+                float span = doorCells * Floor1.Cell, h = 3.3f;
+                var door = Prop(room, "door_grand", doors, h, true, 0, V(2.7f, h, 0.4f));
+                float half = door ? 1.35f : 0;
+                if (door) foreach (int s in new[] { -1, 1 })
+                    P(room, PrimitiveType.Cube, doors + V(s * (half + span / 2) / 2, Floor1.WallHeight / 2, 0), V(span / 2 - half, Floor1.WallHeight, 0.3f), wall, solid: true);
+                else for (int i = 0; i < doorCells; i++)
+                    P(room, PrimitiveType.Cube, doors + V((i - (doorCells - 1) / 2f) * Floor1.Cell, 1.3f, 0), V(Floor1.Cell - 0.15f, 2.6f, 0.1f), Palette.Hex("#9FD3E0"));
+            }
+            // a small standing sign before the closed stairs up (2F is not built yet)
+            if (stairCells > 0) Prop(room, "sign_stand", stairs / stairCells + V(0, 0, -0.7f), 1.0f, true, 180, V(0.6f, 1f, 0.3f));
+
             // the atrium's main tank: a glowing cylinder on a planter, to be made a real tank later; wider than its '@' cells
             // (the user asked for a huge one, 2026-12-03)
             atrium /= Mathf.Max(1, atriumCells);
@@ -159,6 +178,7 @@ namespace DearOcean
                 HallLook.Shade(atrium + dir * (radius + 2.2f), new Vector2(1.05f, 0.45f), a + 180);
             }
             HallLook.Build(room, atrium, radius);
+            HallLook.Surfaces(room);
             // One reflection of the hall from the atrium, rendered once: polished floors and glass pick it up at no cost per frame
             var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
             probe.transform.SetParent(room, false);
@@ -277,6 +297,10 @@ namespace DearOcean
                 float r = view.gameObject.activeSelf ? CullRadius + 2 : CullRadius; // a margin, so a tank at the edge does not flicker
                 bool show = view == Focus || d.sqrMagnitude < r * r;
                 if (show != view.gameObject.activeSelf) view.gameObject.SetActive(show);
+                // the creatures show only through the window: from behind the tank's wall (a corridor, the next hall) they
+                // are draw calls nobody sees. The front is local -Z
+                bool inside = show && (view == Focus || view.transform.InverseTransformPoint(eye).z < 0);
+                if (inside != view.items.gameObject.activeSelf) view.items.gameObject.SetActive(inside);
             }
         }
 

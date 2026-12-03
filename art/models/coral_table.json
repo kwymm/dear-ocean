@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/coral_table.png",
+ "image_sha256": "2115d8bd6a4d42471458651697d61e595968936548d1eeddf8b32a2b85b08a2b",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "07c557ed1ace38c3e9fc5b50dc94e3c9590426b74fc86b418654d1114bbdabce",
+ "seconds": 64.5,
+ "made": "2026-12-03 18:47:35"
+}

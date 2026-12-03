@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/deep_blobfish.png",
+ "image_sha256": "a4663faa17ea579d134786534a61e4d0c8860d8ecee6b1c7c6dc0a265d094b68",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "99fd60270b7dd2333868788f39ba97702010da030014363616cbc8019e76c4a5",
+ "seconds": 36.1,
+ "made": "2026-12-03 18:31:58"
+}

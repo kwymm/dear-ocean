@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_angelfish.png",
+ "image_sha256": "482e118e5716609c5a5c317d2c17f936e575bc5e0b0d7c643e9facc18eecc366",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "3f0690603601783132d9d806d968ecb5fe377fce0293ac63c3533f0ce2bd76b9",
+ "seconds": 26.4,
+ "made": "2026-12-03 18:25:36"
+}

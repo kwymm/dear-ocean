@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/weed_sargassum.png",
+ "image_sha256": "607f88c17160535a4a330cd32fcd2c24c062f49149f9863b9450a31b39a47262",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "23ef5c9459b657716c51000683fe960ff75b97ad43742761b9cfb709259e789b",
+ "seconds": 29.7,
+ "made": "2026-12-03 18:49:11"
+}

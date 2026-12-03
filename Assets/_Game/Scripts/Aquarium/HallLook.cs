@@ -92,10 +92,48 @@ namespace DearOcean
         public static Material Floor(float width, float depth)
         {
             var m = NewMaterial("Lit", Color.white);
-            m.mainTexture = Marble();
+            m.mainTexture = Resources.Load<Texture2D>("Textures/hall_floor") ?? Marble(); // Codex marble (tools/texture_tile.py)
             m.mainTextureScale = new Vector2(width / 2, depth / 2); // two 1 m tiles per 2 m cell, lined up with the cells
             m.SetFloat("_Smoothness", 0.72f); // polished: it picks up the hall's reflection probe (AquariumWorld)
             return m;
+        }
+
+        // Stone texture on the walls, columns and ceilings (Codex pictures made into grey detail maps by
+        // tools/texture_tile.py): each surface keeps its palette colour, the map only adds the stone's mottling. The
+        // map is projected from the world along each face's main axis, so it has the same scale on every box, column
+        // and merged mesh, which have no UVs of their own that fit. Run before static batching.
+        public static void Surfaces(Transform room)
+        {
+            const float mean = 0.9f; // the maps' mean (tools/texture_tile.py DETAIL_MEAN)
+            var maps = new Dictionary<Material, (string id, float metres)>
+            {
+                [Mats.Lit(Wall)] = ("hall_wall", 2f), [Mats.Lit(Ceiling)] = ("hall_ceiling", 2f), [Mats.Lit(Stone)] = ("hall_column", 1f),
+            };
+            foreach (var r in room.GetComponentsInChildren<MeshRenderer>())
+            {
+                var f = r.GetComponent<MeshFilter>();
+                if (!f || !f.sharedMesh || !maps.TryGetValue(r.sharedMaterial, out var map)) continue;
+                var mesh = Object.Instantiate(f.sharedMesh);
+                var v = mesh.vertices;
+                var n = mesh.normals;
+                var uv = new Vector2[v.Length];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    var p = r.transform.TransformPoint(v[i]) / map.metres;
+                    var a = r.transform.TransformDirection(n.Length > 0 ? n[i] : Vector3.up);
+                    a = new Vector3(Mathf.Abs(a.x), Mathf.Abs(a.y), Mathf.Abs(a.z));
+                    uv[i] = a.y >= a.x && a.y >= a.z ? new Vector2(p.x, p.z) : a.x >= a.z ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+                }
+                mesh.uv = uv;
+                f.sharedMesh = mesh;
+            }
+            foreach (var (m, map) in maps.Select(kv => (kv.Key, kv.Value)))
+            {
+                var tex = Resources.Load<Texture2D>("Textures/" + map.id);
+                if (!tex) continue;
+                m.mainTexture = tex;
+                m.color /= mean;
+            }
         }
 
         public static void WallTrim(Transform room, Vector3 center, Vector3 size)
@@ -239,8 +277,13 @@ namespace DearOcean
             if (s.corridor && !narrow) // a lantern hanging from the arch's crown
             {
                 var top = s.center + Vector3.up * apex;
-                Put(room, Cylinder(), top + Vector3.down * 0.2f, V(0.025f, 0.2f, 0.025f), Mats.Lit(Brass), decor: true);
-                Lantern(room, top + Vector3.down * 0.55f, 0.2f);
+                if (LampModel(room, "light_pendant", top + Vector3.down * 0.85f, 0.45f, run))
+                    Put(room, Cylinder(), top + Vector3.down * 0.2f, V(0.025f, 0.2f, 0.025f), Mats.Lit(Brass), decor: true);
+                else
+                {
+                    Put(room, Cylinder(), top + Vector3.down * 0.2f, V(0.025f, 0.2f, 0.025f), Mats.Lit(Brass), decor: true);
+                    Lantern(room, top + Vector3.down * 0.55f, 0.2f);
+                }
             }
         }
 
@@ -254,6 +297,57 @@ namespace DearOcean
             var solid = shaft.gameObject.AddComponent<CapsuleCollider>(); // the shaft's scale makes this its own size
             solid.radius = 0.5f;
             solid.height = 2f;
+        }
+
+        // A lamp model of the picked set (art/mockups/2026-12-03/hall_lights_2.png) standing at `at`, `height` tall, its
+        // front turned to `facing`; its frosted glass glows (tools/emission_mask.py). Null when the model is missing:
+        // the callers then draw the old lantern.
+        static readonly Dictionary<string, Material> lampMaterials = new Dictionary<string, Material>();
+        static Transform LampModel(Transform room, string id, Vector3 at, float height, Vector3 facing)
+        {
+            var lamp = AquariumWorld.Prop(room, id, at, height, true, Quaternion.LookRotation(facing).eulerAngles.y);
+            if (!lamp) return null;
+            SetLayer(lamp, DecorLayer);
+            var mask = Resources.Load<Texture2D>("Models/" + id + "_emission");
+            foreach (var r in lamp.GetComponentsInChildren<Renderer>())
+            {
+                if (!mask || !r.sharedMaterial) continue;
+                if (!lampMaterials.TryGetValue(id, out var m) || !m)
+                {
+                    // a clone of the shipped Lit (Mats), whose emission variant is in the build; the FBX's own material
+                    // with emission switched on at run time stayed dark in the build
+                    m = new Material(Mats.Lit(Color.white)) { mainTexture = r.sharedMaterial.mainTexture };
+                    m.SetFloat("_Smoothness", 0.1f); // like every imported model (ModelImportSettings)
+                    m.SetFloat("_Metallic", 0f);
+                    m.EnableKeyword("_EMISSION");
+                    m.SetTexture("_EmissionMap", mask);
+                    m.SetColor("_EmissionColor", H("#FFD9A0") * 2.4f); // over the bloom threshold, like the old lantern glass
+                    lampMaterials[id] = m;
+                }
+                r.sharedMaterial = m; // one per kind of lamp: they still batch
+            }
+            return lamp;
+        }
+
+        // A tank item's model standing at `at`, `height` tall, as decor of the atrium tank
+        static bool TankModel(Transform room, string id, Vector3 at, float height, float yaw)
+        {
+            var model = AquariumWorld.Prop(room, id, at, height, true, yaw);
+            if (model) SetLayer(model, DecorLayer);
+            return model;
+        }
+
+        // Moves a placed model along `outward` until its back touches the wall plane through `wall`
+        static void AgainstWall(Transform model, Vector3 wall, Vector3 outward)
+        {
+            float back = float.MaxValue;
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                    back = Mathf.Min(back, Vector3.Dot(b.center + Vector3.Scale(b.extents, V((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)) - wall, outward));
+            }
+            if (back < float.MaxValue) model.position -= outward * back;
         }
 
         // A glowing lantern centred at `at`: a warm glass body in a brass frame of four posts, a base, a domed roof and a finial
@@ -288,9 +382,14 @@ namespace DearOcean
         // A lantern on a bracket out of a wall or column at height `y`, `out` the way it faces, with its light on the floor
         static void Sconce(Transform room, Vector3 at, Vector3 outward, float y)
         {
-            var yaw = Quaternion.LookRotation(outward).eulerAngles;
-            P(room, PrimitiveType.Cube, at + outward * 0.12f + Vector3.up * (y + 0.05f), V(0.05f, 0.05f, 0.26f), Brass, yaw).gameObject.layer = DecorLayer;
-            Lantern(room, at + outward * 0.28f + Vector3.up * y, 0.2f);
+            var lamp = LampModel(room, "light_sconce", at + Vector3.up * (y - 0.3f), 0.55f, outward);
+            if (lamp) AgainstWall(lamp, at, outward);
+            else
+            {
+                var yaw = Quaternion.LookRotation(outward).eulerAngles;
+                P(room, PrimitiveType.Cube, at + outward * 0.12f + Vector3.up * (y + 0.05f), V(0.05f, 0.05f, 0.26f), Brass, yaw).gameObject.layer = DecorLayer;
+                Lantern(room, at + outward * 0.28f + Vector3.up * y, 0.2f);
+            }
             shine.Add((at + outward * 0.6f, Vector2.one * 0.6f, 0, LampShine));
         }
 
@@ -298,17 +397,29 @@ namespace DearOcean
         static void Pendant(Transform room, Vector3 at, float y, float top, float size)
         {
             float rodBottom = y + size * 1.15f;
+            if (LampModel(room, "light_pendant", at + Vector3.up * (y - size), size * 2.1f, Vector3.forward)) rodBottom = y + size * 1.1f - 0.02f;
+            else Lantern(room, at + Vector3.up * y, size);
             Put(room, Cylinder(), at + Vector3.up * ((rodBottom + top) / 2), V(0.04f, (top - rodBottom) / 2, 0.04f), Mats.Lit(Brass), decor: true);
             Put(room, Cylinder(), at + Vector3.up * (top - 0.03f), V(0.3f, 0.03f, 0.3f), Mats.Lit(Brass), decor: true);
-            Lantern(room, at + Vector3.up * y, size);
             shine.Add((at, Vector2.one * 1.1f, 0, LampShine));
         }
 
         static void Bollard(Transform room, Vector3 at)
         {
-            var post = P(room, PrimitiveType.Cylinder, at + Vector3.up * 0.33f, V(0.13f, 0.33f, 0.13f), Stone, solid: true);
-            post.gameObject.layer = DecorLayer;
-            Lantern(room, at + Vector3.up * 0.82f, 0.2f);
+            var lamp = LampModel(room, "light_post", at, 1.15f, Vector3.back);
+            if (lamp)
+            {
+                var solid = lamp.gameObject.AddComponent<CapsuleCollider>();
+                solid.radius = 0.16f;
+                solid.height = 1.15f;
+                solid.center = V(0, 0.575f, 0);
+            }
+            else
+            {
+                var post = P(room, PrimitiveType.Cylinder, at + Vector3.up * 0.33f, V(0.13f, 0.33f, 0.13f), Stone, solid: true);
+                post.gameObject.layer = DecorLayer;
+                Lantern(room, at + Vector3.up * 0.82f, 0.2f);
+            }
             shine.Add((at, Vector2.one * 0.55f, 0, LampShine));
             Shade(at, Vector2.one * 0.3f, 0);
         }
@@ -330,8 +441,13 @@ namespace DearOcean
                 {
                     var lamp = wall - back * 0.2f + right * (side * aside);
                     if (!LanternFits(s, lamp, slots)) continue;
-                    P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * aside) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
-                    Lantern(room, lamp + up * 1.9f, 0.22f);
+                    var model = LampModel(room, "light_sconce", wall + right * (side * aside) + up * 1.62f, 0.48f, -back);
+                    if (model) AgainstWall(model, wall + right * (side * aside), -back);
+                    else
+                    {
+                        P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * aside) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
+                        Lantern(room, lamp + up * 1.9f, 0.22f);
+                    }
                     wash.Add((wall - back * 0.03f + right * (side * aside) + up * 2.0f, right * 0.65f, up * 1.1f, WashColor));
                     shine.Add((wall - back * 0.55f + right * (side * aside), new Vector2(0.3f, 0.85f), s.yaw, LampShine)); // a streak, as a reflection
                     RoundPlanter(room, wall - back * 0.5f + right * (side * aside), 0.36f, false, k++);
@@ -472,7 +588,10 @@ namespace DearOcean
                 {
                     var p = Floor1.Center(r, c);
                     if ((r + c) % 2 != 0 || " @^v=".IndexOf(Floor1.At(r, c)) >= 0 || (p - atrium).sqrMagnitude < clear * clear) continue;
-                    Put(room, PrimitiveType.Quad, p + Vector3.up * (CeilingOver(r, c) - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
+                    float ceiling = CeilingOver(r, c);
+                    var lamp = LampModel(room, "light_downlight", p + Vector3.up * (ceiling - 0.01f), 0.15f, Vector3.forward);
+                    if (lamp) lamp.localRotation *= Quaternion.Euler(180, 0, 0); // the model's glass faces up: hang it face down
+                    else Put(room, PrimitiveType.Quad, p + Vector3.up * (ceiling - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
                     shine.Add((p, Vector2.one * 0.55f, 0, DownShine));
                 }
         }
@@ -519,13 +638,24 @@ namespace DearOcean
                 (V(0.2f, 1.0f, 0.4f), V(1.1f, 0.8f, 0.9f)), (V(-0.35f, 1.45f, 0.6f), V(0.75f, 0.6f, 0.7f)), (V(1.7f, 0.3f, 0.9f), V(0.9f, 0.6f, 0.8f)),
                 (V(-1.7f, 0.3f, 0.7f), V(0.8f, 0.55f, 0.7f)),
             };
-            foreach (var (p, sz) in rocks)
-                Put(room, Blob(), at + up * baseTop + p * k, sz * k, Mats.Lit(H("#7C84A4")), decor: true); // decor: out of the blue light's reach
+            // the rocks, corals and weeds are the tank items' models, grown to the big tank (code shapes if one is missing)
+            string[] stones = { "stone_limestone", "stone_basalt", "stone_limestone", "stone_limestone", "stone_basalt", "stone_limestone", "stone_basalt" };
+            for (int i = 0; i < rocks.Length; i++)
+            {
+                var (p, sz) = rocks[i];
+                if (!TankModel(room, stones[i], at + up * baseTop + V(p.x, 0, p.z) * k, (sz.y + p.y) * 1.1f * k, i * 53))
+                    Put(room, Blob(), at + up * baseTop + p * k, sz * k, Mats.Lit(H("#7C84A4")), decor: true); // decor: out of the blue light's reach
+            }
             var corals = new[] { H("#F39BC2"), H("#B48BEA"), H("#F6D36A"), H("#F4A06A"), H("#6FD0C0"), H("#F39BC2"), H("#B48BEA") };
-            for (int i = 0; i < 14; i++)
+            // ten, 1500 triangles each: fourteen put the atrium view over the phone budget (128k of 125k triangles)
+            string[] growing = { "coral_branch", "coral_table", "weed_kelp", "coral_brain", "coral_soft", "coral_fan", "weed_sargassum", "coral_mushroom", "weed_wakame", "coral_fan" };
+            for (int i = 0; i < growing.Length; i++)
             {
                 var c = corals[i % corals.Length];
-                var p = at + Dir(i * 360f / 14 + 20) * (radius * (i % 3 == 0 ? 0.78f : i % 3 == 1 ? 0.62f : 0.45f)) + up * (baseTop + 0.25f);
+                float ring = radius * (i % 3 == 0 ? 0.78f : i % 3 == 1 ? 0.62f : 0.45f);
+                var p = at + Dir(i * 360f / growing.Length + 20) * ring + up * (baseTop + 0.25f);
+                float tall = (growing[i].StartsWith("weed") ? 1.5f : 0.75f) * (i % 3 == 0 ? 1.25f : 1f) * k;
+                if (TankModel(room, growing[i], p - up * 0.25f, tall, i * 71)) continue;
                 Put(room, Blob(), p, V(0.5f, 0.6f, 0.5f) * (i % 3 == 0 ? 1.3f : 1.0f) * k, Mats.Lit(c), decor: true);
                 Put(room, Cylinder(), p + up * 0.4f * k + Dir(i * 70f) * 0.1f, V(0.08f, 0.32f, 0.08f) * k, Mats.Lit(c), Tilt(Dir(i * 70f), 20), decor: true);
             }
@@ -533,15 +663,19 @@ namespace DearOcean
             school.SetParent(swimmers, false);
             school.localPosition = at;
             school.gameObject.AddComponent<Swirl>();
-            var fish = ModelLibrary.Get("fish_clownfish");
-            for (int i = 0; fish && i < 12; i++) // 2000 triangles each
+            // a reef school, and a manta and a turtle gliding round higher up (900-2000 triangles each)
+            string[] kinds = { "fish_clownfish", "fish_bluetang", "fish_butterfly", "fish_angelfish", "fish_lionfish", "fish_puffer", "fish_clownfish", "fish_bluetang", "fish_mandarin", "fish_butterfly", "fish_clownfish", "fish_angelfish", "fish_manta", "other_turtle" };
+            for (int i = 0; i < kinds.Length; i++)
             {
-                float a = i * 30f, r = radius * (i % 3 == 0 ? 0.82f : i % 3 == 1 ? 0.7f : 0.52f);
+                var fish = ModelLibrary.Get(kinds[i]) ?? ModelLibrary.Get("fish_clownfish");
+                if (!fish) break;
+                bool big = i >= 12;
+                float a = i * 360f / 12 + (big ? 90 * i : 0), r = big ? radius * 0.6f : radius * (i % 3 == 0 ? 0.82f : i % 3 == 1 ? 0.7f : 0.52f);
                 var holder = new GameObject("fish").transform;
                 holder.SetParent(school, false);
-                holder.localPosition = Dir(a) * r + up * (1.3f + (glassTop - 2.1f) * (i % 5) / 4f);
+                holder.localPosition = Dir(a) * r + up * (big ? glassTop - 1.3f - (i - 12) * 0.8f : 1.3f + (glassTop - 2.1f) * (i % 5) / 4f);
                 holder.localRotation = Quaternion.Euler(0, a + 90, 0); // along the circle Swirl turns them on
-                ModelLibrary.Attach(fish, holder, 0.2f, false, false, "swim");
+                ModelLibrary.Attach(fish, holder, big ? 0.55f : 0.2f, false, false, "swim");
                 SetLayer(holder, DecorLayer);
             }
             // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
@@ -621,8 +755,13 @@ namespace DearOcean
                 bannerMat.mainTexture = Icon(64, 96, 0.6f, H("#5866D6"), H("#8C96EC"));
             }
             var rot = Quaternion.Euler(0, facing, 0);
-            Put(room, BannerMesh(), at + Vector3.up * (y - 0.04f), Vector3.one, bannerMat, rot.eulerAngles, decor: true);
-            Put(room, Cylinder(), at + Vector3.up * y, V(0.05f, 0.5f, 0.05f), Mats.Lit(Brass), (rot * Quaternion.Euler(0, 0, 90)).eulerAngles, decor: true);
+            var model = AquariumWorld.Prop(room, "sign_banner", at + Vector3.up * (y - 1.3f), 1.38f, true, facing + 180);
+            if (model) SetLayer(model, DecorLayer);
+            else
+            {
+                Put(room, BannerMesh(), at + Vector3.up * (y - 0.04f), Vector3.one, bannerMat, rot.eulerAngles, decor: true);
+                Put(room, Cylinder(), at + Vector3.up * y, V(0.05f, 0.5f, 0.05f), Mats.Lit(Brass), (rot * Quaternion.Euler(0, 0, 90)).eulerAngles, decor: true);
+            }
             foreach (int s in new[] { -1, 1 })
                 Put(room, Cylinder(), at + rot * Vector3.right * (s * 0.38f) + Vector3.up * ((y + hang) / 2), V(0.02f, (hang - y) / 2, 0.02f), Mats.Lit(Brass), decor: true);
         }
@@ -630,6 +769,13 @@ namespace DearOcean
         // Facing south, toward the lobby
         static void Kiosk(Transform room, Vector3 at)
         {
+            var model = AquariumWorld.Prop(room, "sign_kiosk", at, 1.2f, true, 180, V(0.7f, 1.2f, 0.5f));
+            if (model)
+            {
+                SetLayer(model, DecorLayer);
+                Shade(at, new Vector2(0.5f, 0.4f), 0);
+                return;
+            }
             if (!screenMat)
             {
                 screenMat = NewMaterial("Lit", Color.white);

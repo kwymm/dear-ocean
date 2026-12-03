@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_urchin.png",
+ "image_sha256": "0018417599eab5dd7bff5f601edcf862d173cfccb25a5606156516009c6882d3",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "c4d42c8d4d4c6f0e05965dcd9bcd06e2503b1a3d66966f467b57e5ba5043effb",
+ "seconds": 46.7,
+ "made": "2026-12-03 18:42:16"
+}

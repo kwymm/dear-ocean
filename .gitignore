@@ -46,3 +46,22 @@ crashlytics-build.properties
 /art/unimate/player_male_v1/motions/
 # procedural clips: tools/blender_fish_swim.py remakes them from the rig in seconds
 /art/motions/
+# image-to-3D output of the tank items and hall fittings (2026-12-03, ~3 MB each, ~80 of them): the <id>.json beside
+# each keeps the picture hash, seed and settings to rebuild it; the game uses the processed FBX in Resources/Models
+/art/models/fish_*.glb
+/art/models/deep_*.glb
+/art/models/crab_*.glb
+/art/models/crust_*.glb
+/art/models/other_*.glb
+/art/models/coral_*.glb
+/art/models/weed_*.glb
+/art/models/moss_*.glb
+/art/models/stone_*.glb
+/art/models/wood_*.glb
+/art/models/decor_*.glb
+/art/models/light_*.glb
+/art/models/sign_*.glb
+/art/models/door_*.glb
+/art/models/plant_anubias.glb
+/art/models/plant_vallisneria.glb
+/art/models/plant_ludwigia.glb

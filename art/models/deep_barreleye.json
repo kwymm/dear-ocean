@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/deep_barreleye.png",
+ "image_sha256": "51e828e8bb80a5e74d58afb2daac22cc5e169a548135717efbe0c4efc0404fcc",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "f780337ec84f94ae6a60977e05af020eb445463fda97b74185baeb8ed3f75a48",
+ "seconds": 30.2,
+ "made": "2026-12-03 18:31:22"
+}

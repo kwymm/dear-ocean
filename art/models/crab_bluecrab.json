@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/crab_bluecrab.png",
+ "image_sha256": "dfd864c545f8b1e85ba16996c40b75127b8d34c21402bb01ac8529731b599f12",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "8f623abdb7b426dd95f51b29ee56362291872ab76261e3615467efd1bbcb0226",
+ "seconds": 27.8,
+ "made": "2026-12-03 18:33:32"
+}

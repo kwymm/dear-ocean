@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/light_pendant.png",
+ "image_sha256": "266dc94e5d23eec2123b3b8d7c0dc11f62c11e5907fd0e4c7a71c673d20680ca",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "9bee8d3fa44673d9fae9cfa0f6856144ec48bd5e14201e017eb4b62e59d95ce1",
+ "seconds": 40.9,
+ "made": "2026-12-03 18:21:00"
+}

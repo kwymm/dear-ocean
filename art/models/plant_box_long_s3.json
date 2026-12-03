@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_box_long.png",
+ "image_sha256": "c67786e0785a9bb64b0f91c94b6024413d6594544960c59f84cf43a5ff5ea654",
+ "seed": 3,
+ "settings": {
+  "seed": 3,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "b18abaa3449d5c8df3f9aadd61bf3f3ee80149522b8ee1166a9d348107fa29a3",
+ "seconds": 50.1,
+ "made": "2026-12-03 17:27:37"
+}

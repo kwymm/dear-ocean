@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/weed_sealettuce.png",
+ "image_sha256": "c297441e0c008cd9673396937ae532a3acbbca609c53e3fa8331c2ee759752d4",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "e05f54e43065c3960d85456189f2a0b57ac449410566f72147d59e3a2a2e2d32",
+ "seconds": 58.0,
+ "made": "2026-12-03 18:50:09"
+}

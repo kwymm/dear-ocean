@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_seahorse.png",
+ "image_sha256": "666661c7b3bbe10544d245ef6784a191de6cdb3bbe302e0aedf3fe503807d5c3",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "162128c51475cd9d855750af1b21c874efaf0013bce05cf86b198fba578e7706",
+ "seconds": 23.4,
+ "made": "2026-12-03 18:40:32"
+}

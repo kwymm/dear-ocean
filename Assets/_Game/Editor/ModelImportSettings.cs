@@ -25,21 +25,30 @@ namespace DearOcean.EditorTools
                 // tools/blender_static.py writes normals smoothed by angle: keep them so block edges stay crisp
                 importer.importNormals = ModelImporterNormals.Import;
                 importer.animationType = ModelImporterAnimationType.None;
+                importer.isReadable = true; // StaticBatchingUtility.Combine merges only readable meshes (the ~150 hall lamps)
             }
         }
 
-        static bool IsStatic(string path) => path.StartsWith(Folder + "tank_") || path.StartsWith(Folder + "prop_");
+        // models with no rig (tools/blender_static.py); swimmers and the player are rigged
+        static readonly string[] StaticKinds = { "tank_", "prop_", "plant_", "coral_", "weed_", "moss_", "stone_", "wood_", "decor_", "light_", "sign_", "door_", "crab_", "other_", "crust_lobster", "crust_crayfish", "fish_manta" };
+        static bool IsStatic(string path) => System.Array.Exists(StaticKinds, k => path.StartsWith(Folder + k));
 
-        // Creatures and props fill at most a few hundred pixels on a phone; the player and the tank shells
-        // (which fill the screen when looking into a tank) are seen up close.
+        // Hall props fill at most a few hundred pixels on a phone, tank items 20-40 px; the player and the tank shells
+        // (which fill the screen when looking into a tank) are seen up close. The ~60 tank items at 512 took the web
+        // download from 8 to 23 MB (2026-12-03).
+        static readonly string[] TankItems = { "fish_", "deep_", "crab_", "crust_", "other_", "coral_", "weed_", "moss_", "stone_", "wood_", "decor_", "plant_anubias", "plant_vallisneria", "plant_ludwigia" };
+        public override uint GetVersion() => 2; // 2: tank items at 256 without alpha (reimports what was imported before)
+
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Folder)) return;
             bool close = assetPath.StartsWith(Folder + "player") || assetPath.StartsWith(Folder + "tank_");
+            bool item = System.Array.Exists(TankItems, k => assetPath.StartsWith(Folder + k));
             var importer = (TextureImporter)assetImporter;
-            importer.maxTextureSize = close ? 1024 : 512;
+            importer.maxTextureSize = close ? 1024 : item ? 256 : 512;
             // the surface detail tools/blender_retopo.py bakes; the FBX material links it as its normal map
             if (assetPath.EndsWith("_normal.png")) importer.textureType = TextureImporterType.NormalMap;
+            else importer.alphaSource = TextureImporterAlphaSource.None; // the models are opaque: the alpha only doubled the size
         }
 
         // TRELLIS bakes a matte surface (roughness ~0.98); the FBX carries no roughness Unity reads, so set it here.

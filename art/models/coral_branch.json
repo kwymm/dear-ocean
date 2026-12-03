@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/coral_branch.png",
+ "image_sha256": "22737068d5d69c369de7bc9c185337bca89ad4119e92d1e5637204b0086600bc",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "380f822b0edbeaaa689c96283d37ad274824223dd4c50c7b07341c5b37504404",
+ "seconds": 39.1,
+ "made": "2026-12-03 18:44:18"
+}

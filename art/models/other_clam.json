@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_clam.png",
+ "image_sha256": "bb62f197ace6aadb6ac7b703a6c11daa262fee81df7eaf9b8fccdd891906aac8",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "06f256b10e0d4d47f7dec19863167c1085529fd80248ecf2e3f4c3c88410c430",
+ "seconds": 66.8,
+ "made": "2026-12-03 18:37:45"
+}

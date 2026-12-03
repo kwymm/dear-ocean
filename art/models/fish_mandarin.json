@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_mandarin.png",
+ "image_sha256": "f9f83c6e61d07600b97328ffc8803739ff167338559faa8b11ac0620f98d6e81",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "5decaf66d92c3a67366b30b94cefe432f118bb8302303f23b2e254e248b5e1b6",
+ "seconds": 43.4,
+ "made": "2026-12-03 18:19:30"
+}

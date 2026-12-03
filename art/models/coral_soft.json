@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/coral_soft.png",
+ "image_sha256": "e7650c95fe8334e08df6f0468dc252500925f1d20b9ceb414dac09f2b01f5293",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "73f1bd4c949068006141f99ddf61db64b85898e2e25da23ae696d2ea3247b2de",
+ "seconds": 51.1,
+ "made": "2026-12-03 18:46:30"
+}

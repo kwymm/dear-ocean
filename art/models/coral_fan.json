@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/coral_fan.png",
+ "image_sha256": "094bcb947d45705c1364d4742055026f75f59762acbfc19c020d3161cf626dec",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "23846e49ea54c8465c8831785b809d6291765805f7b4837d61775055680fd90b",
+ "seconds": 36.5,
+ "made": "2026-12-03 18:44:55"
+}

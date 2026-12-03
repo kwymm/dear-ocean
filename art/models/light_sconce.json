@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/light_sconce.png",
+ "image_sha256": "a8c9447ae0791028a1f2055b1c162f41f6b5a0359442849d8bf412288dbcc9d8",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "8a14f5e60b7b73a735b0f5cd459e645c8ceb5dfe37a0811357e9796f624ab8f2",
+ "seconds": 38.2,
+ "made": "2026-12-03 18:22:06"
+}

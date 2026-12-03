@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/deep_viperfish.png",
+ "image_sha256": "28631ed06765b7405e8cca477a1655cf5101617b446c418237213c01cf572d97",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "d92fb23a2a6bb72388679a5e20bb58acd0fd369b0e334756a1f8d4ba2cd0c36f",
+ "seconds": 21.0,
+ "made": "2026-12-03 18:33:04"
+}

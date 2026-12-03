@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/weed_kelp.png",
+ "image_sha256": "b7c84be9edffed517d6db76537a438e9c3a2afae03958ba0fe5e7ab2f8cf2f13",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "941e39fa082bd90abe53bbf6b8b5d9c8e558473957f9c9b11a50e834e8c6bfe3",
+ "seconds": 31.3,
+ "made": "2026-12-03 18:48:41"
+}

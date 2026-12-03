@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/other_seacucumber.png",
+ "image_sha256": "ca9f40c4dfe5b9dda05263031ca179a159ac512caf4177944e769416b83b4866",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "5c7fd715885845f28cc9f6b76c192403ba01d98fd18c5b6b45471efcf65f3448",
+ "seconds": 26.2,
+ "made": "2026-12-03 18:40:08"
+}

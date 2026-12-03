@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/plant_topiary_small.png",
+ "image_sha256": "de93dca271159abcbac93f8f96096b628735c9faca580a1ed2db3b68890c2606",
+ "seed": 2,
+ "settings": {
+  "seed": 2,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "2ab5510513c677daace0811915988a9d35b2a1f50f7c500ff64f306d4fc5cfab",
+ "seconds": 47.3,
+ "made": "2026-12-03 17:29:06"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/fish_koi.png",
+ "image_sha256": "ba982d9e8737c84147560eaf50367e97142036e4fd5e40191ebef5dfd1d73916",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "7b6ac12e5bcb954cad6779d00316f83e9dee1cb7011218d41a1a0ec8df524df3",
+ "seconds": 36.6,
+ "made": "2026-12-03 18:18:47"
+}
