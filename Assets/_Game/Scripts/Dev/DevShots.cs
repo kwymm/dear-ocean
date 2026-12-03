@@ -132,6 +132,11 @@ namespace DearOcean
             urp.supportsHDR = true;
             urp.renderScale = 1;
             SceneLook.MatchBuffer();
+            // the tall hall: the tank, its crown and the ring of ceiling, looked up at from the plaza's south side
+            world.Cam.transform.SetPositionAndRotation(new Vector3(0, 1.5f, -13.5f), Quaternion.Euler(-14, 0, 0));
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("01j_rotunda_up");
+            yield return Perf("rotunda_up");
             world.FreeCamera = false;
             // the walk camera turns round: the side and the front of the hall must be closed too
             foreach (var turn in new[] { 90f, 180f })

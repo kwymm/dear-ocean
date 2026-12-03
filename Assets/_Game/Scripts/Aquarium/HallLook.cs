@@ -18,7 +18,57 @@ namespace DearOcean
     public static class HallLook
     {
         public const int DecorLayer = 6;
-        public const float DecorDistance = 26f;
+        public const float DecorDistance = 22f; // 26: the long corridor drew ~15 more lanterns and bushes too small to see
+
+        // The lobby, the atrium and the plaza round it are one tall hall; the halls and corridors keep Floor1.WallHeight
+        public const float HighCeiling = 7f;
+        public static bool Grand(int r, int c) => "O@Lv=".IndexOf(Floor1.At(r, c)) >= 0;
+        public static float CeilingOver(int r, int c) => Grand(r, c) ? HighCeiling : Floor1.WallHeight;
+
+        // Every cell's ceiling at its height, as one mesh (DevShots switches it off for the map)
+        public static Renderer Ceilings(Transform room)
+        {
+            var b = new MeshBuild();
+            float h = Floor1.Cell / 2;
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    if (Floor1.At(r, c) == ' ') continue;
+                    var p = Floor1.Center(r, c) + Vector3.up * CeilingOver(r, c);
+                    b.Quad(p + V(-h, 0, -h), p + V(h, 0, -h), p + V(h, 0, h), p + V(-h, 0, h), Vector3.down);
+                }
+            return Put(room, b.Done("Ceiling"), Vector3.zero, Vector3.one, Mats.Lit(Ceiling, 0.5f)).GetComponent<Renderer>(); // lit from below only by the dim ground ambient
+        }
+
+        // The tall hall's walls above Floor1.WallHeight, on every edge it shares with a lower room or the outside: over
+        // walls and over openings alike, with a moulding where the low ceiling meets them and a cornice at the top
+        public static void UpperWalls(Transform room)
+        {
+            float y0 = Floor1.WallHeight, y1 = HighCeiling, t = Floor1.WallThickness, h = Floor1.Cell / 2;
+            MeshBuild walls = new MeshBuild(), trim = new MeshBuild(), lights = new MeshBuild(); // one mesh each: ~100 edges
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    if (!Grand(r, c)) continue;
+                    foreach (var (dr, dc) in Steps)
+                    {
+                        if (Grand(r + dr, c + dc)) continue;
+                        var edge = Floor1.Center(r, c) + V(dc, 0, -dr) * h;
+                        float along = Floor1.Cell + t;
+                        Vector3 Size(float y, float grow) => dr != 0 ? V(along + grow, y, t + grow) : V(t + grow, y, along + grow);
+                        walls.Box(edge + Vector3.up * ((y0 + y1) / 2), Size(y1 - y0, 0));
+                        trim.Box(edge + Vector3.up * (y0 + 0.07f), Size(0.14f, 0.1f));
+                        trim.Box(edge + Vector3.up * (y1 - 0.1f), Size(0.14f, 0.1f));
+                        // a warm light line on the moulding washing the wall above it (cove lighting)
+                        var inward = V(-dc, 0, dr);
+                        lights.Box(edge + inward * (t / 2 + 0.07f) + Vector3.up * (y0 + 0.16f), dr != 0 ? V(along, 0.04f, 0.04f) : V(0.04f, 0.04f, along));
+                        wash.Add((edge + inward * (t / 2 + 0.02f) + Vector3.up * (y0 + 1.0f), (dr != 0 ? Vector3.right : Vector3.forward) * (h + 0.6f), Vector3.up * 1.0f, CoveColor));
+                    }
+                }
+            Put(room, walls.Done("Upper walls"), Vector3.zero, Vector3.one, Mats.Lit(Wall));
+            Put(room, trim.Done("Upper mouldings"), Vector3.zero, Vector3.one, Mats.Lit(Trim));
+            Put(room, lights.Done("Cove lights"), Vector3.zero, Vector3.one, Mats.Lit(Lamp, 1.6f));
+        }
 
         static Color H(string hex) => Palette.Hex(hex);
         public static readonly Color Wall = H("#ECE2D7"), Ceiling = H("#E2DCEC");
@@ -54,11 +104,12 @@ namespace DearOcean
             P(room, PrimitiveType.Cube, V(center.x, Floor1.WallHeight - 0.1f, center.z), V(size.x + 0.1f, 0.14f, size.z + 0.1f), Trim);
         }
 
-        // Everything but the atrium (built before it); `atrium` and `clear` keep the downlights out of its ring of light
-        public static void Build(Transform room, Vector3 atrium, float clear)
+        // Everything but the atrium (built before it, `radius` its tank): no downlights under the atrium's ring of ceiling
+        public static void Build(Transform room, Vector3 atrium, float radius)
         {
-            shine.Add((atrium, Vector2.one * (clear - 1.4f) * 2, 0, Palette.A(H("#7CC4F4"), 0.5f))); // the atrium tank's glow, beyond its planter
-            Downlights(room, atrium, clear);
+            shine.Add((atrium, Vector2.one * (radius + 0.8f) * 2, 0, Palette.A(H("#7CC4F4"), 0.5f))); // the atrium tank's glow, beyond its planter
+            Downlights(room, atrium, radius + 4f);
+            WallShade();
             foreach (var s in Doorways()) Arch(room, s);
             foreach (var s in CorridorArches()) Arch(room, s);
             Alcoves(room);
@@ -66,15 +117,37 @@ namespace DearOcean
             foreach (int c in new[] { 16, 19 }) // flower planters either side of the entrance doors
                 Planterbox(room, Floor1.Center(Floor1.Rows - 1, c) + V(c < 18 ? 0.5f : -0.5f, 0, -0.35f));
             WaterLook.FloorShine(room, shade.Concat(shine).ToList());
+            WaterLook.WallGlow(room, wash);
             shade.Clear();
+            wash.Clear();
+        }
+
+        // A soft dark band on the floor along both faces of every wall, as light bounced round a room leaves its edges
+        // darker (the level is built at run time, so no baked light can do it)
+        static void WallShade()
+        {
+            foreach (var (center, size) in Floor1.Walls())
+            {
+                bool alongX = size.x > size.z;
+                float length = (alongX ? size.x : size.z) / 2, off = (alongX ? size.z : size.x) / 2 + 0.22f;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var at = V(center.x, 0, center.z) + (alongX ? V(0, 0, side * off) : V(side * off, 0, 0));
+                    shade.Add((at, alongX ? new Vector2(length, 0.42f) : new Vector2(0.42f, length), 0, WallShadeColor));
+                }
+            }
         }
 
         // light pools for the polished floor, gathered while the lamps and tanks are placed, and contact shadows (drawn first)
         static readonly List<(Vector3 at, Vector2 half, float yaw, Color c)> shine = new List<(Vector3, Vector2, float, Color)>();
         static readonly List<(Vector3 at, Vector2 half, float yaw, Color c)> shade = new List<(Vector3, Vector2, float, Color)>();
-        static readonly Color ShadeColor = Palette.A(H("#3A3050"), 0.38f);
+        static readonly Color ShadeColor = Palette.A(H("#3A3050"), 0.38f), WallShadeColor = Palette.A(H("#3A3050"), 0.2f);
+        // warm light the lamps spread on the wall round them
+        static readonly List<(Vector3 at, Vector3 right, Vector3 up, Color c)> wash = new List<(Vector3, Vector3, Vector3, Color)>();
+        static readonly Color WashColor = Palette.A(H("#FFC98A"), 0.42f), CoveColor = Palette.A(H("#FFD6A0"), 0.3f);
         public static void Shade(Vector3 at, Vector2 half, float yaw) => shade.Add((at, half, yaw, ShadeColor));
-        static readonly Color LampShine = Palette.A(H("#FFC98A"), 0.4f), TankShine = Palette.A(H("#7CC4F4"), 0.45f);
+        static readonly Color LampShine = Palette.A(H("#FFC98A"), 0.5f), TankShine = Palette.A(H("#7CC4F4"), 0.45f),
+            DownShine = Palette.A(H("#FFE2B8"), 0.38f);
 
         // ---- layout (plain data, so tests can check it) ----
 
@@ -171,9 +244,8 @@ namespace DearOcean
             }
         }
 
-        public static void Column(Transform room, Vector3 at, float radius)
+        public static void Column(Transform room, Vector3 at, float radius, float h = Floor1.WallHeight)
         {
-            float h = Floor1.WallHeight;
             Put(room, Cylinder(), at + V(0, 0.12f, 0), V(radius * 2.7f, 0.12f, radius * 2.7f), Mats.Lit(StoneTrim));
             var shaft = Put(room, Cylinder(), at + V(0, h / 2, 0), V(radius * 2, h / 2, radius * 2), Mats.Lit(Stone));
             Put(room, Cylinder(), at + V(0, h - 0.3f, 0), V(radius * 2.5f, 0.07f, radius * 2.5f), Mats.Lit(StoneTrim));
@@ -184,12 +256,52 @@ namespace DearOcean
             solid.height = 2f;
         }
 
-        // A glowing lantern: a warm cylinder between two brass caps, centred at `at`
+        // A glowing lantern centred at `at`: a warm glass body in a brass frame of four posts, a base, a domed roof and a finial
         static void Lantern(Transform room, Vector3 at, float size)
         {
             Put(room, Cylinder(), at, V(size * 0.8f, size * 0.65f, size * 0.8f), Mats.Lit(Lamp, 2.2f), decor: true); // over the bloom threshold
-            foreach (int s in new[] { -1, 1 })
-                Put(room, Cylinder(), at + Vector3.up * (s * size * 0.7f), V(size, size * 0.08f, size), Mats.Lit(Brass), decor: true);
+            Put(room, LanternFrame(), at, S(size), Mats.Lit(Brass), decor: true);
+        }
+
+        // The brass of a lantern 1 wide, as one mesh: in pieces, the ~150 lanterns split the static batches into many more draws
+        static Mesh lanternFrame;
+        static Mesh LanternFrame()
+        {
+            if (lanternFrame) return lanternFrame;
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var cube = probe.GetComponent<MeshFilter>().sharedMesh;
+            Kill(probe);
+            Vector3 up = Vector3.up;
+            var parts = new List<(Mesh mesh, Vector3 at, Vector3 scale, float yaw)>
+            {
+                (Cylinder(), -up * 0.7f, V(1, 0.08f, 1), 0), (Cylinder(), up * 0.68f, V(1.05f, 0.06f, 1.05f), 0),
+                (Blob(), up * 0.82f, V(1, 0.42f, 1), 0), (Blob(), up * 1.1f, S(0.22f), 0),
+            };
+            for (int i = 0; i < 4; i++)
+                parts.Add((cube, Quaternion.Euler(0, 45 + 90 * i, 0) * Vector3.forward * 0.42f, V(0.08f, 1.36f, 0.08f), 45 + 90 * i));
+            var combine = parts.Select(p => new CombineInstance { mesh = p.mesh, transform = Matrix4x4.TRS(p.at, Quaternion.Euler(0, p.yaw, 0), p.scale) }).ToArray();
+            lanternFrame = new Mesh { name = "Lantern frame" };
+            lanternFrame.CombineMeshes(combine, true, true);
+            return lanternFrame;
+        }
+
+        // A lantern on a bracket out of a wall or column at height `y`, `out` the way it faces, with its light on the floor
+        static void Sconce(Transform room, Vector3 at, Vector3 outward, float y)
+        {
+            var yaw = Quaternion.LookRotation(outward).eulerAngles;
+            P(room, PrimitiveType.Cube, at + outward * 0.12f + Vector3.up * (y + 0.05f), V(0.05f, 0.05f, 0.26f), Brass, yaw).gameObject.layer = DecorLayer;
+            Lantern(room, at + outward * 0.28f + Vector3.up * y, 0.2f);
+            shine.Add((at + outward * 0.6f, Vector2.one * 0.6f, 0, LampShine));
+        }
+
+        // A big lantern hanging at `y` from the ceiling at `top` on a brass rod, with its light on the floor
+        static void Pendant(Transform room, Vector3 at, float y, float top, float size)
+        {
+            float rodBottom = y + size * 1.15f;
+            Put(room, Cylinder(), at + Vector3.up * ((rodBottom + top) / 2), V(0.04f, (top - rodBottom) / 2, 0.04f), Mats.Lit(Brass), decor: true);
+            Put(room, Cylinder(), at + Vector3.up * (top - 0.03f), V(0.3f, 0.03f, 0.3f), Mats.Lit(Brass), decor: true);
+            Lantern(room, at + Vector3.up * y, size);
+            shine.Add((at, Vector2.one * 1.1f, 0, LampShine));
         }
 
         static void Bollard(Transform room, Vector3 at)
@@ -220,6 +332,7 @@ namespace DearOcean
                     if (!LanternFits(s, lamp, slots)) continue;
                     P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * aside) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
                     Lantern(room, lamp + up * 1.9f, 0.22f);
+                    wash.Add((wall - back * 0.03f + right * (side * aside) + up * 2.0f, right * 0.65f, up * 1.1f, WashColor));
                     shine.Add((wall - back * 0.55f + right * (side * aside), new Vector2(0.3f, 0.85f), s.yaw, LampShine)); // a streak, as a reflection
                     RoundPlanter(room, wall - back * 0.5f + right * (side * aside), 0.36f, false, k++);
                 }
@@ -320,6 +433,8 @@ namespace DearOcean
                 foreach (float z in new[] { 3.5f, -2.5f })
                     RoundPlanter(room, Floor1.Start + V(x * 5f, 0, z), 0.5f, true, x + (int)z);
                 RoundPlanter(room, Floor1.Start + V(x * 3f, 0, -4.2f), 0.4f, false, x);
+                foreach (float z in new[] { 1.5f, -3.5f })
+                    Pendant(room, Floor1.Start + V(x * 3.6f, 0, z), 4.4f, HighCeiling, 0.45f);
             }
         }
 
@@ -383,92 +498,132 @@ namespace DearOcean
                 {
                     var p = Floor1.Center(r, c);
                     if ((r + c) % 2 != 0 || " @^v=".IndexOf(Floor1.At(r, c)) >= 0 || (p - atrium).sqrMagnitude < clear * clear) continue;
-                    Put(room, PrimitiveType.Quad, p + Vector3.up * (Floor1.WallHeight - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
-                    shine.Add((p, Vector2.one * 0.5f, 0, Palette.A(H("#FFF1DA"), 0.3f)));
+                    Put(room, PrimitiveType.Quad, p + Vector3.up * (CeilingOver(r, c) - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
+                    shine.Add((p, Vector2.one * 0.55f, 0, DownShine));
                 }
         }
 
         // ---- the atrium ----
 
-        // `swimmers` is a parent outside the static-batched room, for the circling fish
+        // `swimmers` is a parent outside the static-batched room, for the circling fish. The tank runs from its planter to
+        // the tall hall's ceiling (HighCeiling): glass, a glowing crown, a stone collar. Round it the ceiling hangs lower in
+        // a ring, lit warm along both edges and set with downlights, with spokes from the collar; full-height columns with
+        // lamps stand round that (map mockup 2-1's rotunda; the user asked for a huge tank, 2026-12-03)
         public static void Atrium(Transform room, Transform swimmers, Vector3 at, float radius)
         {
-            const float baseTop = 0.6f, glassTop = 3.05f;
+            const float baseTop = 0.6f, glassTop = 5.2f, crownTop = 6.0f, top = HighCeiling;
+            float k = radius / 3.4f; // the rocks and corals were laid out for a 3.4 m tank
             Vector3 up = Vector3.up;
             Vector3 Dir(float deg) => Quaternion.Euler(0, deg, 0) * Vector3.forward;
             Vector3 Ring(float r, float y) => V(2 * r, y, 2 * r);
+            var round = Cylinder(48); // 12 sides would show as flat panels at this size
             shine.Clear(); // the atrium is built first: the pools and shadows of the floor start here
             shade.Clear();
             Shade(at, Vector2.one * (radius + 1.15f), 0);
             // the planter, with bushes and flowers round its top
-            Put(room, Cylinder(), at + up * 0.3f, Ring(radius + 0.8f, 0.3f), Mats.Lit(Planter));
-            Put(room, Cylinder(), at + up * baseTop, Ring(radius + 0.9f, 0.035f), Mats.Lit(Trim));
-            Put(room, Cylinder(), at + up * (baseTop + 0.03f), Ring(radius + 0.7f, 0.02f), Mats.Lit(H("#6B5A48")));
-            for (int i = 0; i < 16; i++)
-                Put(room, Blob(), at + Dir(i * 22.5f + 6) * (radius + 0.42f) + up * 0.78f, V(0.62f, 0.44f, 0.5f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 22.5f, 0), decor: true);
-            for (int i = 0; i < 8; i++)
-                for (int k = 0; k < 3; k++)
-                    Put(room, Blob(), at + Dir(i * 45f + 17 + k * 5) * (radius + 0.45f + 0.08f * k) + up * (0.98f + 0.04f * k), S(0.17f), Mats.Lit(k == 1 ? Bloom2 : Bloom), decor: true);
+            Put(room, round, at + up * 0.3f, Ring(radius + 0.8f, 0.3f), Mats.Lit(Planter));
+            Put(room, round, at + up * baseTop, Ring(radius + 0.9f, 0.035f), Mats.Lit(Trim));
+            Put(room, round, at + up * (baseTop + 0.03f), Ring(radius + 0.7f, 0.02f), Mats.Lit(Soil));
+            for (int i = 0; i < 24; i++)
+                Put(room, Blob(), at + Dir(i * 15f + 6) * (radius + 0.42f) + up * 0.78f, V(0.62f, 0.44f, 0.5f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 15f, 0), decor: true);
+            for (int i = 0; i < 12; i++)
+                for (int j = 0; j < 3; j++)
+                    Put(room, Blob(), at + Dir(i * 30f + 17 + j * 4) * (radius + 0.45f + 0.08f * j) + up * (0.98f + 0.04f * j), S(0.17f), Mats.Lit(j == 1 ? Bloom2 : Bloom), decor: true);
             // the water: the inside of the far wall glows (front faces culled); sand, rocks, corals and fish in front of it
             var water = NewMaterial("Lit", H("#3C86E0"));
             water.SetFloat("_Cull", (float)CullMode.Front);
             water.EnableKeyword("_EMISSION");
-            water.SetTexture("_EmissionMap", Gradient(H("#1B4FB8"), H("#2E8EE0"), H("#9BE6F8")));
-            water.SetColor("_EmissionColor", Color.white * 1.25f); // the top just over the bloom threshold, as the mockup's glow
-            Put(room, Cylinder(), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2), water);
-            Put(room, Cylinder(), at + up * (baseTop + 0.05f), Ring(radius - 0.08f, 0.05f), Mats.Lit(H("#E8D6A8")));
-            var rocks = new[] { (V(0, 0.4f, 0.3f), V(1.7f, 1.1f, 1.4f)), (V(-0.9f, 0.25f, -0.2f), V(1.0f, 0.65f, 0.9f)), (V(0.9f, 0.3f, -0.4f), V(1.1f, 0.75f, 0.8f)), (V(0.2f, 1.0f, 0.4f), V(0.8f, 0.7f, 0.7f)) };
-            foreach (var (p, s) in rocks)
-                Put(room, Blob(), at + up * baseTop + p, s, Mats.Lit(H("#7C84A4")));
-            var corals = new[] { H("#F39BC2"), H("#B48BEA"), H("#F6D36A"), H("#F4A06A"), H("#6FD0C0"), H("#F39BC2"), H("#B48BEA"), H("#F6D36A") };
-            for (int i = 0; i < corals.Length; i++)
+            water.SetTexture("_EmissionMap", Gradient(H("#1B4FB8"), H("#2E8EE0"), H("#7ED2F4")));
+            water.SetColor("_EmissionColor", Color.white * 1.0f); // brighter, the 5 m tank's upper half blew out to white
+            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2), water);
+            // the surface seen from below: its own light blue (as the tube's lid, lit from above, it read as a white disc)
+            Put(room, Annulus(0, radius - 0.05f, 0.01f, 48), at + up * (glassTop - 0.05f), Vector3.one, Mats.Lit(H("#5DB8EC"), 0.85f));
+            Put(room, round, at + up * (baseTop + 0.05f), Ring(radius - 0.08f, 0.05f), Mats.Lit(H("#E8D6A8")));
+            var rocks = new[]
             {
-                var p = at + Dir(i * 45f + 20) * (radius * (i % 2 == 0 ? 0.62f : 0.45f)) + up * (baseTop + 0.25f);
-                Put(room, Blob(), p, V(0.5f, 0.6f, 0.5f) * (i % 3 == 0 ? 1.2f : 0.9f), Mats.Lit(corals[i]));
-                Put(room, Cylinder(), p + up * 0.35f + Dir(i * 70f) * 0.1f, V(0.07f, 0.28f, 0.07f), Mats.Lit(corals[i]), Tilt(Dir(i * 70f), 20));
+                (V(0, 0.4f, 0.3f), V(1.7f, 1.1f, 1.4f)), (V(-0.9f, 0.25f, -0.2f), V(1.0f, 0.65f, 0.9f)), (V(0.9f, 0.3f, -0.4f), V(1.1f, 0.75f, 0.8f)),
+                (V(0.2f, 1.0f, 0.4f), V(1.1f, 0.8f, 0.9f)), (V(-0.35f, 1.45f, 0.6f), V(0.75f, 0.6f, 0.7f)), (V(1.7f, 0.3f, 0.9f), V(0.9f, 0.6f, 0.8f)),
+                (V(-1.7f, 0.3f, 0.7f), V(0.8f, 0.55f, 0.7f)),
+            };
+            foreach (var (p, sz) in rocks)
+                Put(room, Blob(), at + up * baseTop + p * k, sz * k, Mats.Lit(H("#7C84A4")), decor: true); // decor: out of the blue light's reach
+            var corals = new[] { H("#F39BC2"), H("#B48BEA"), H("#F6D36A"), H("#F4A06A"), H("#6FD0C0"), H("#F39BC2"), H("#B48BEA") };
+            for (int i = 0; i < 14; i++)
+            {
+                var c = corals[i % corals.Length];
+                var p = at + Dir(i * 360f / 14 + 20) * (radius * (i % 3 == 0 ? 0.78f : i % 3 == 1 ? 0.62f : 0.45f)) + up * (baseTop + 0.25f);
+                Put(room, Blob(), p, V(0.5f, 0.6f, 0.5f) * (i % 3 == 0 ? 1.3f : 1.0f) * k, Mats.Lit(c), decor: true);
+                Put(room, Cylinder(), p + up * 0.4f * k + Dir(i * 70f) * 0.1f, V(0.08f, 0.32f, 0.08f) * k, Mats.Lit(c), Tilt(Dir(i * 70f), 20), decor: true);
             }
             var school = new GameObject("Atrium fish").transform;
             school.SetParent(swimmers, false);
             school.localPosition = at;
             school.gameObject.AddComponent<Swirl>();
             var fish = ModelLibrary.Get("fish_clownfish");
-            for (int i = 0; fish && i < 9; i++)
+            for (int i = 0; fish && i < 12; i++) // 2000 triangles each
             {
-                float a = i * 40f, r = radius * (i % 2 == 0 ? 0.72f : 0.52f);
+                float a = i * 30f, r = radius * (i % 3 == 0 ? 0.82f : i % 3 == 1 ? 0.7f : 0.52f);
                 var holder = new GameObject("fish").transform;
                 holder.SetParent(school, false);
-                holder.localPosition = Dir(a) * r + up * (1.3f + 0.4f * (i % 4));
+                holder.localPosition = Dir(a) * r + up * (1.3f + (glassTop - 2.1f) * (i % 5) / 4f);
                 holder.localRotation = Quaternion.Euler(0, a + 90, 0); // along the circle Swirl turns them on
                 ModelLibrary.Attach(fish, holder, 0.2f, false, false, "swim");
                 SetLayer(holder, DecorLayer);
             }
-            // glass, the stone rims and a glowing band under the top
-            Put(room, Cylinder(), at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.Glass(Palette.A(H("#CFEFFF"), 0.14f)));
-            Put(room, Cylinder(), at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
-            Put(room, Cylinder(), at + up * (glassTop + 0.12f), Ring(radius + 0.18f, 0.12f), Mats.Lit(Stone));
-            Put(room, Cylinder(), at + up * (glassTop - 0.03f), Ring(radius + 0.1f, 0.035f), Mats.Lit(H("#B9C6FF"), 2.2f));
-            // the lit crown from the tank's top rim to the ceiling, light rays down through the water, rising bubbles
-            float crown = glassTop + 0.24f;
-            Put(room, Cylinder(), at + up * ((crown + Floor1.WallHeight) / 2), Ring(radius + 0.2f, (Floor1.WallHeight - crown) / 2), Mats.Lit(H("#D8D2FA"), 0.3f)); // a faint glow: at 1.3 it and the water top blew out to one white block
+            // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
+            Put(room, round, at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.TankGlass(Palette.A(H("#CFEFFF"), 0.08f)));
+            Put(room, round, at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
+            Put(room, round, at + up * (glassTop + 0.12f), Ring(radius + 0.18f, 0.12f), Mats.Lit(Stone));
+            // open: as a capped cylinder it was a whole disc at glow 2.2 over the tank, the white blot seen from below
+            Put(room, Cylinder(48, false), at + up * (glassTop - 0.03f), Ring(radius + 0.1f, 0.035f), Mats.Lit(H("#B9C6FF"), 2.2f));
+            // the crown: lit panels between brass mullions, a stone rim, then a collar up to the ceiling
+            float c0 = glassTop + 0.24f, ch = (crownTop - c0) / 2;
+            Put(room, round, at + up * (c0 + ch), Ring(radius + 0.2f, ch), Mats.Lit(H("#C9D2FF"), 0.55f)); // 0.9 burned to flat white
+            for (int i = 0; i < 16; i++)
+                P(room, PrimitiveType.Cube, at + Dir(i * 22.5f) * (radius + 0.24f) + up * (c0 + ch), V(0.08f, ch * 2, 0.08f), Brass, V(0, i * 22.5f, 0));
+            Put(room, round, at + up * (crownTop + 0.06f), Ring(radius + 0.32f, 0.08f), Mats.Lit(Stone));
+            Put(room, round, at + up * ((crownTop + top) / 2), Ring(radius + 0.24f, (top - crownTop) / 2), Mats.Lit(StoneTrim));
             WaterLook.Shafts(room, at + up * baseTop, radius * 0.85f, glassTop - baseTop);
             var bubbles = new GameObject("Atrium bubbles").transform;
             bubbles.SetParent(swimmers, false);
             bubbles.localPosition = at + up * baseTop;
             WaterLook.Bubbles(bubbles, radius * 1.2f, glassTop - baseTop, radius * 0.8f);
             // its blue light on the planter, the benches and whoever stands by it (the only point light: SceneLook)
-            SceneLook.Point(swimmers, at + up * 1.9f, H("#5FB0FF"), radius + 3f, 2.0f); // low and short: higher or farther it touches more batches (2.7 m: +15 draws); stronger, a hot spot on the rocks
-            // the ring of light in the ceiling above it
-            Put(room, Band(radius + 0.5f, radius + 0.5f, 1.1f, 0.1f, true), at + up * (Floor1.WallHeight - 0.06f), Vector3.one, Mats.Lit(H("#CBC6F4"), 1.6f), V(90, 0, 0));
-            for (int k = 0; k < 12; k++) // recessed downlights round the ring
+            // low and short, and not on decor (lamps, bushes, the tank's rocks): each object it reaches splits the static batches
+            SceneLook.Point(swimmers, at + up * 1.9f, H("#5FB0FF"), radius + 2f, 2.0f).cullingMask = ~(1 << DecorLayer);
+            // the lowered ring of ceiling, its warm cove lines, downlights and the spokes from the collar
+            float ri = radius + 2.0f, ro = radius + 3.8f, drop = 0.8f, under = top - drop;
+            Put(room, Annulus(ri, ro, drop, 48), at + up * under, Vector3.one, Mats.Lit(Ceiling, 0.5f)); // as the ceiling: lit from below
+            foreach (float r in new[] { ri - 0.03f, ro + 0.03f })
+                Put(room, round, at + up * (under + 0.12f), Ring(r, 0.05f), Mats.Lit(Lamp, 1.8f));
+            foreach (float r in new[] { ri, ro })
+                Put(room, round, at + up * (under + 0.02f), Ring(r + (r == ri ? -0.04f : 0.04f), 0.03f), Mats.Lit(Trim));
+            for (int i = 0; i < 20; i++)
             {
-                var p = at + Dir(15 + 30 * k) * (radius + 1.95f);
-                Put(room, PrimitiveType.Quad, p + up * (Floor1.WallHeight - 0.01f), S(0.42f), DownlightMaterial(), V(-90, 0, 0), decor: true);
-                shine.Add((p, Vector2.one * 0.45f, 0, Palette.A(H("#FFF1DA"), 0.28f)));
+                var p = at + Dir(i * 18f + 9) * ((ri + ro) / 2);
+                Put(room, PrimitiveType.Quad, p + up * (under - 0.01f), S(0.42f), DownlightMaterial(), V(-90, 0, 0), decor: true);
+                shine.Add((p, Vector2.one * 0.6f, 0, DownShine));
             }
-            Put(room, Band(radius + 1.6f, radius + 1.6f, 0.18f, 0.22f, true), at + up * (Floor1.WallHeight - 0.11f), Vector3.one, Mats.Lit(Trim), V(90, 0, 0));
-            for (int k = 0; k < 8; k++) Column(room, at + Dir(22.5f + 45 * k) * (radius + 4.2f), 0.3f);
-            foreach (float a in new[] { 140f, 220f, 40f, 320f }) Banner(room, at + Dir(a) * (radius + 2.9f), a);
+            for (int i = 0; i < 12; i++)
+            {
+                float r0 = radius + 0.24f, len = ri - r0;
+                P(room, PrimitiveType.Cube, at + Dir(i * 30f) * (r0 + len / 2) + up * (top - 0.22f), V(0.26f, 0.44f, len), StoneTrim, V(0, i * 30f, 0));
+            }
+            // full-height columns, each with a lamp toward the tank and one away from it
+            for (int i = 0; i < 8; i++)
+            {
+                float a = 22.5f + 45 * i;
+                var col = at + Dir(a) * (radius + 4.4f);
+                Column(room, col, 0.32f, top);
+                foreach (int side in new[] { -1, 1 })
+                    Sconce(room, col + Dir(a) * (side * 0.33f), Dir(a) * side, 2.4f);
+            }
+            foreach (float a in new[] { 140f, 220f, 40f, 320f }) Banner(room, at + Dir(a) * (radius + 2.9f), a, 4.7f, under);
             foreach (int x in new[] { -1, 1 }) Kiosk(room, at + V(x * 4.6f, 0, -(radius + 2.6f)));
+            // pendant lamps over the plaza's corners
+            foreach (int x in new[] { -1, 1 })
+                foreach (float z in new[] { -6.4f, 6.4f })
+                    Pendant(room, at + V(x * 9.8f, 0, z), 4.6f, top, 0.42f);
         }
 
         static Material bannerMat, screenMat, downlight;
@@ -483,7 +638,8 @@ namespace DearOcean
             return downlight;
         }
 
-        static void Banner(Transform room, Vector3 at, float facing)
+        // A banner `y` up (its rod), hung on cords from the ceiling at `hang`
+        static void Banner(Transform room, Vector3 at, float facing, float y, float hang)
         {
             if (!bannerMat)
             {
@@ -491,10 +647,10 @@ namespace DearOcean
                 bannerMat.mainTexture = Icon(64, 96, 0.6f, H("#5866D6"), H("#8C96EC"));
             }
             var rot = Quaternion.Euler(0, facing, 0);
-            Put(room, BannerMesh(), at + Vector3.up * 3.3f, Vector3.one, bannerMat, rot.eulerAngles, decor: true);
-            Put(room, Cylinder(), at + Vector3.up * 3.34f, V(0.05f, 0.5f, 0.05f), Mats.Lit(Brass), (rot * Quaternion.Euler(0, 0, 90)).eulerAngles, decor: true);
+            Put(room, BannerMesh(), at + Vector3.up * (y - 0.04f), Vector3.one, bannerMat, rot.eulerAngles, decor: true);
+            Put(room, Cylinder(), at + Vector3.up * y, V(0.05f, 0.5f, 0.05f), Mats.Lit(Brass), (rot * Quaternion.Euler(0, 0, 90)).eulerAngles, decor: true);
             foreach (int s in new[] { -1, 1 })
-                Put(room, Cylinder(), at + rot * Vector3.right * (s * 0.38f) + Vector3.up * 3.47f, V(0.02f, 0.13f, 0.02f), Mats.Lit(Brass), decor: true);
+                Put(room, Cylinder(), at + rot * Vector3.right * (s * 0.38f) + Vector3.up * ((y + hang) / 2), V(0.02f, (hang - y) / 2, 0.02f), Mats.Lit(Brass), decor: true);
         }
 
         // Facing south, toward the lobby
@@ -575,6 +731,18 @@ namespace DearOcean
                 Tri(a, c, d, outward);
             }
 
+            public void Box(Vector3 center, Vector3 size)
+            {
+                var e = size / 2;
+                Vector3 C(float x, float y, float z) => center + V(x * e.x, y * e.y, z * e.z);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Quad(C(s, -1, -1), C(s, 1, -1), C(s, 1, 1), C(s, -1, 1), V(s, 0, 0));
+                    Quad(C(-1, s, -1), C(1, s, -1), C(1, s, 1), C(-1, s, 1), V(0, s, 0));
+                    Quad(C(-1, -1, s), C(1, -1, s), C(1, 1, s), C(-1, 1, s), V(0, 0, s));
+                }
+            }
+
             public Mesh Done(string name)
             {
                 var m = new Mesh { name = name };
@@ -641,13 +809,32 @@ namespace DearOcean
             return bands[key] = b.Done("Arch band");
         }
 
-        static Mesh cylinder, blob, banner;
+        static Mesh blob, banner;
+        static readonly Dictionary<int, Mesh> cylinders = new Dictionary<int, Mesh>();
+        static readonly Dictionary<(float, float, float, int), Mesh> annuli = new Dictionary<(float, float, float, int), Mesh>();
 
-        // 12 sides, the size of Unity's cylinder (1 wide, 2 tall, centred) with half its triangles; v runs up the side
-        static Mesh Cylinder()
+        // A flat ring from radius ri to ro, `h` thick from y=0 up, seen from below and from both sides (not from above)
+        static Mesh Annulus(float ri, float ro, float h, int n)
         {
-            if (cylinder) return cylinder;
-            const int n = 12;
+            var key = (ri, ro, h, n);
+            if (annuli.TryGetValue(key, out var mesh) && mesh) return mesh;
+            var b = new MeshBuild();
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * 2 * Mathf.PI / n, a1 = (i + 1) * 2 * Mathf.PI / n, am = (a0 + a1) / 2;
+                Vector3 d0 = V(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = V(Mathf.Cos(a1), 0, Mathf.Sin(a1)), dm = V(Mathf.Cos(am), 0, Mathf.Sin(am)), y = V(0, h, 0);
+                b.Quad(d0 * ri, d1 * ri, d1 * ro, d0 * ro, Vector3.down);
+                b.Quad(d0 * ri, d1 * ri, d1 * ri + y, d0 * ri + y, -dm);
+                b.Quad(d0 * ro, d1 * ro, d1 * ro + y, d0 * ro + y, dm);
+            }
+            return annuli[key] = b.Done("Ring of ceiling");
+        }
+
+        // n sides (12 by default), the size of Unity's cylinder (1 wide, 2 tall, centred) with half its triangles; v runs up the side
+        static Mesh Cylinder(int n = 12, bool caps = true)
+        {
+            int key = caps ? n : -n;
+            if (cylinders.TryGetValue(key, out var cylinder) && cylinder) return cylinder;
             var v = new List<Vector3>();
             var nr = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -665,7 +852,7 @@ namespace DearOcean
                 int a = 2 * i;
                 t.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
             }
-            foreach (float y in new[] { -1f, 1f })
+            foreach (float y in caps ? new[] { -1f, 1f } : new float[0])
             {
                 int c = v.Count;
                 for (int i = -1; i < n; i++)
@@ -681,7 +868,7 @@ namespace DearOcean
                     t.AddRange(y > 0 ? new[] { c, q, p } : new[] { c, p, q });
                 }
             }
-            cylinder = new Mesh { name = "Cylinder" };
+            cylinder = cylinders[key] = new Mesh { name = "Cylinder" };
             cylinder.SetVertices(v);
             cylinder.SetNormals(nr);
             cylinder.SetUVs(0, uv);

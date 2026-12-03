@@ -42,6 +42,8 @@ namespace DearOcean
 
         public static Material Lit(Color c, float glow = 0) => Make("Lit", c, glow);
         public static Material Glass(Color c) => Make("Glass", c, 0);
+        // Tank fronts: clear face-on, brighter and reflecting the hall toward the edges (Shaders/TankGlass.shader)
+        public static Material TankGlass(Color c) => Make("TankGlass", c, 0);
 
         // Each tiling has its own cached material, so one surface cannot change another.
         static readonly Dictionary<(string, Vector2), Material> textured = new Dictionary<(string, Vector2), Material>();

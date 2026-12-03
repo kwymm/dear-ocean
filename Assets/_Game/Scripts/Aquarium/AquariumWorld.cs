@@ -97,7 +97,8 @@ namespace DearOcean
             Color wall = HallLook.Wall, dark = Palette.Hex("#4A413B"), rail = Palette.Hex("#8A7A6A");
             float width = Floor1.Cols * Floor1.Cell, depth = Floor1.Rows * Floor1.Cell;
             P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(width, 0.2f, depth), Color.white, solid: true).GetComponent<Renderer>().sharedMaterial = HallLook.Floor(width, depth);
-            Ceiling = P(room, PrimitiveType.Cube, V(0, Floor1.WallHeight + 0.05f, 0), V(width, 0.1f, depth), HallLook.Ceiling, glow: 0.5f).GetComponent<Renderer>(); // lit from below only by the dim ground ambient
+            Ceiling = HallLook.Ceilings(room);
+            HallLook.UpperWalls(room);
             foreach (var (center, size) in Floor1.Walls())
             {
                 P(room, PrimitiveType.Cube, center, size, wall, solid: true);
@@ -140,9 +141,10 @@ namespace DearOcean
                             break;
                     }
                 }
-            // the atrium's main tank: a glowing cylinder on a planter, to be made a real tank later
+            // the atrium's main tank: a glowing cylinder on a planter, to be made a real tank later; wider than its '@' cells
+            // (the user asked for a huge one, 2026-12-03)
             atrium /= Mathf.Max(1, atriumCells);
-            float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 - 0.6f;
+            float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 + 0.4f;
             // a capsule much taller than the room is a plain cylinder wherever anyone walks (named here, so web stripping keeps it)
             var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
             solid.transform.SetParent(room, false);
@@ -156,7 +158,7 @@ namespace DearOcean
                 Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
                 HallLook.Shade(atrium + dir * (radius + 2.2f), new Vector2(1.05f, 0.45f), a + 180);
             }
-            HallLook.Build(room, atrium, radius + 2.2f);
+            HallLook.Build(room, atrium, radius);
             // One reflection of the hall from the atrium, rendered once: polished floors and glass pick it up at no cost per frame
             var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
             probe.transform.SetParent(room, false);
@@ -167,7 +169,7 @@ namespace DearOcean
             probe.resolution = 128;
             probe.hdr = false;
             probe.intensity = 0.55f; // a sheen: at full strength the pale ceiling washed the floor out
-            probe.size = V(width + 2, Floor1.WallHeight * 2 + 2, depth + 2);
+            probe.size = V(width + 2, HallLook.HighCeiling * 2 + 2, depth + 2);
             probe.farClipPlane = 60f;
             probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
             probe.RenderProbe();

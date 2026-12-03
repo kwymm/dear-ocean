@@ -77,6 +77,15 @@ namespace DearOcean
             Renderer(room, "Floor shine", q.Done("Floor shine"), shine);
         }
 
+        // Soft warm light spread on walls round their lamps: quads along the wall, in the floor pools' material
+        public static void WallGlow(Transform room, List<(Vector3 at, Vector3 right, Vector3 up, Color c)> spots)
+        {
+            var q = new Quads();
+            foreach (var (at, right, up, c) in spots) q.Add(at, right, up, c, Vector2.zero, Vector2.one);
+            if (!shine) shine = Unlit(Glow(), "Floor shine");
+            Renderer(room, "Wall glow", q.Done("Wall glow"), shine);
+        }
+
         // ---- pieces ----
 
         // Light slanting down through a round tank from its top: crossed quads round its axis, both sides drawn
