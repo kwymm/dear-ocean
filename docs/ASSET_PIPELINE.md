@@ -77,6 +77,11 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
 - 검수 시트는 앞·옆·뒤·위·게임 카메라 각도·와이어프레임을 한 줄씩 나란히 보여 줍니다.
 - 뒷면은 AI가 상상해서 만드는 부분이라 결과마다 차이가 큽니다. 캐릭터는 턴어라운드와 비교해 고릅니다.
 - **기록**: 모델마다 `<이름>.json`이 같이 생깁니다. 이미지 해시, 시드, 설정, 서버 코드 버전, 걸린 시간이 들어 있어서 같은 모델을 다시 만들 수 있습니다.
+- **색이 크게 틀어질 때**: TRELLIS는 그림의 빛을 빼면서 색을 옮깁니다. `base_body_v1`은 모든 시드에서 살구색 피부가 주황, 갈색 머리가 거의 검정이 되었습니다(배경·투명·밝기를 바꿔도 같음). 그림 색으로 되돌립니다.
+  ```
+  B -b -P tools/blender_recolor.py -- art/models/x.glb art/concepts/x_alpha.png art/models/x_recolor.glb
+  ```
+  - 앞에서 보이는 면은 그림 픽셀을 그대로 투영해 굽고, 나머지는 텍스처 색 16개를 각각 그 색이 앞에서 보이는 그림 색으로 바꿉니다. 그림은 모델을 만든 정면 그림이어야 합니다.
 - 고른 파일을 `art/models/x.glb`로 이름을 바꾸고, 다 쓰면 서버를 끕니다.
   - RAM을 확보하려는 것입니다.
   - GPU에는 무거운 모델을 하나씩만 올립니다. TRELLIS 서버를 끄고 나서 WSL의 UniRig를 돌립니다.
@@ -105,6 +110,14 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
   - 안쪽 겹이 사라지므로 리깅 뒤 `blender_fix_weights.py`가 필요 없습니다.
   - **바닥 그림자 판**: 그림의 발밑 그림자가 얇은 판으로 3D에 붙어 두 발을 잇고, 걸을 때 흰 조각처럼 늘어납니다. 끝에 `floor=1`을 붙이면 높이의 1% 아래를 잘라 냅니다. 높이별 단면에서 신발보다 넓고 정점이 몰린 층이 판입니다(`player_male_v2`: 0~0.5%).
     이 판이 있으면 UniRig가 머리 뼈에 가중치를 하나도 주지 않기도 했습니다. 판을 자르니 목·머리·손·발끝 뼈까지 제대로 나왔습니다.
+- **옷 갈아입기용 머리 조각**: 공용 기본 몸(짧은 머리 모자) 그림을 고쳐 머리만 바꾼 그림으로 3D를 따로 만들고, 거기서 머리를 오려 기본 몸에 맞춥니다.
+  ```
+  B -b -P tools/blender_hair_piece.py -- art/rigged/<기본몸>_rigged.glb art/models/<머리버전>_recolor.glb art/hair/<머리>.glb [삼각형 수=3000]
+  ```
+  - 맞추기: 머리가 아닌 몸끼리 손끝 폭으로 크기, 발바닥과 몸 중심으로 위치를 잡고 ICP로 다듬습니다.
+  - 오리기: 갈색(따뜻한 색, 채도 있음, 밝지 않음) 면 중 꼭대기와 이어진 덩어리만. 기본 몸 안쪽 면과, 머리 모자 아래에서 몸에 붙은 갈색 얼룩은 뺍니다.
+  - 한 번 세분화해 둥글게 하고, 안쪽으로 두께를 준 뒤 줄입니다. 재질은 단색 `Hair` 하나이고 게임이 은은한 광택을 줍니다.
+  - 마무리에서 `hair=`로 몸에 합치면 머리 뼈 하나가 통째로 움직입니다.
 - **물고기와 얇은 판이 있는 것에는 리토폴로지를 쓰지 않습니다.**
   - 복셀이 얇은 지느러미를 지웁니다. 흰동가리는 등지느러미가 사라졌습니다.
   - 정점을 합친 뒤 면을 줄이는 방법도 소용없었습니다. 지느러미 앞뒷면이 붙어 면이 줄지 않았습니다.
@@ -200,7 +213,7 @@ B -b -P tools/blender_review.py -- strip_x.png Assets/_Game/Resources/Models/x.f
 ## 5. 마무리 (Blender): 게임 카메라 각도와 색 맞추기
 
 ```
-B -b -P tools/blender_finalize.py -- <rigged.glb> Assets/_Game/Resources/Models/<id>.fbx <삼각형 수> walk=<동작.glb>:loop idle=<동작.glb>:loop sockets=<annotation>
+B -b -P tools/blender_finalize.py -- <rigged.glb> Assets/_Game/Resources/Models/<id>.fbx <삼각형 수> walk=<동작.glb>:loop idle=<동작.glb>:loop sockets=<annotation> [hair=art/hair/<머리>.glb]
 B -b -P tools/blender_review.py -- final_x.png Assets/_Game/Resources/Models/<id>.fbx
 B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.png <채도 배율> <밝기 배율>
 ```
@@ -234,6 +247,8 @@ B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.p
 - **텍스처 아틀라스, LOD, GPU 인스턴싱, 물고기 꼬리 셰이더**: 아래 부하 시험에서 필요해지는 수량이 나오면 그때 합니다.
 
 ## 지금까지 확인한 것
+
+**2026-12-03: 공용 기본 몸과 머리 두 개** (`base_body_v1`, 옷 갈아입기용): 기본 몸 시드 3, 남자 머리 시드 3, 여자 머리 시드 1. 세 모델 모두 색이 틀어져 `blender_recolor.py`로 되돌림. 기본 몸 → 5666 삼각형, UniRig 기본 시드로 뼈 28개(이름표 자동), 동작 3개. 머리 조각은 각 3000 삼각형. `player` = 기본 몸 + 여자 머리, `player_male` = 기본 몸 + 남자 머리(8.7천 삼각형).
 
 **2026-12-03: 남자 캐릭터 세 번째 그림** (`player_male_v4`, 사용자 그림): 시드 3(시드 1은 볼에 갈색 얼룩, 2는 등에 없던 무늬, 7은 머리가 어두움), `floor=1` → 5426 삼각형, UniRig 기본 시드로 뼈 22개(이름표 자동). 동작 3개(`walk`·`run`·`idle`)를 팔 내린 기본 자세로 만듦.
 

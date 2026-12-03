@@ -43,10 +43,11 @@ namespace DearOcean.EditorTools
         }
 
         // TRELLIS bakes a matte surface (roughness ~0.98); the FBX carries no roughness Unity reads, so set it here.
+        // Look 2: hair pieces (tools/blender_hair_piece.py, material "Hair") get a soft gloss, the rest stays matte.
         void OnPostprocessMaterial(Material material)
         {
             if (!assetPath.StartsWith(Folder)) return;
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.1f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", material.name.StartsWith("Hair") ? 0.45f : 0.1f);
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
         }
 

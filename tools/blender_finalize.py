@@ -1,6 +1,6 @@
 """Assemble a game-ready FBX: one rigged mesh, several motion clips, fewer faces.
 
-    blender -b -P tools/blender_finalize.py -- <rigged.glb> <out.fbx> <target_tris> <name=motion.glb[:loop]> ... [sockets=annotation.json]
+    blender -b -P tools/blender_finalize.py -- <rigged.glb> <out.fbx> <target_tris> <name=motion.glb[:loop]> ... [sockets=annotation.json] [hair=hair.glb]
 
 rigged.glb  the UniMate canonical asset after tools/blender_fix_weights.py (its bones match the motions)
 motion.glb  UniMate animated outputs; each becomes one clip named <name>
@@ -8,6 +8,8 @@ motion.glb  UniMate animated outputs; each becomes one clip named <name>
             (the game moves the character, the clip animates in place)
 sockets     the rig's UniMate annotation.json: adds empty bones where dress-up items attach later
             (Socket_HeadTop, Socket_Face, Socket_Back, Socket_HandL, Socket_HandR; they follow the motions)
+hair        a hairstyle from tools/blender_hair_piece.py: joined into the body after the face reduction, moved
+            wholly by the head bone (needs sockets= for the labels), with its own flat-colour material "Hair"
 """
 import json
 import os
@@ -19,11 +21,14 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 base, out, target_tris = os.path.abspath(argv[0]), os.path.abspath(argv[1]), int(argv[2])
-takes, sockets = [], None
+takes, sockets, hair = [], None, None
 for spec in argv[3:]:
     name, path = spec.split("=", 1)
     if name == "sockets":
         sockets = json.load(open(path, encoding="utf-8"))
+        continue
+    if name == "hair":
+        hair = os.path.abspath(path)
         continue
     loop = path.endswith(":loop")
     takes.append((name, os.path.abspath(path[:-5] if loop else path), loop))
@@ -181,6 +186,22 @@ def add_sockets(ann):
 
 if sockets:
     add_sockets(sockets)
+
+if hair:  # after the sockets, so the head sockets sit on the head and not on this hairstyle
+    head = next(j["raw"] for j in sockets["joints"] if j["label"] == "Head")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=hair)
+    pieces = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+    for p in pieces:
+        p.vertex_groups.new(name=head).add(range(len(p.data.vertices)), 1.0, "REPLACE")
+    bpy.ops.object.select_all(action="DESELECT")
+    for p in pieces:
+        p.select_set(True)
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.join()
+    new_tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+    print(f"HAIR {os.path.basename(hair)} on {head}")
 
 arm.animation_data_create()
 if takes:

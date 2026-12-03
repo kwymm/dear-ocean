@@ -24,6 +24,6 @@
 - TRELLIS 서버는 `tools/trellis_server.ps1`로만 켭니다. 이 스크립트가 비상업 부품(RMBG-2.0, nvdiffrast)을 끄는 환경변수를 넣습니다.
 - **UniMate 동작은 시제품과 참고용**입니다. 상업 최종 에셋의 동작은 Blender 스크립트(절차형)나 손으로 잡은 키프레임으로 만듭니다.
   - 물고기: `tools/blender_fish_swim.py`
-  - 캐릭터: `tools/blender_character_motion.py`. 2026-12-03부터 UniMate 동작 생성은 쓰지 않습니다. 남자 캐릭터는 교체했고, 여자 캐릭터는 남았습니다([에셋 현황](ASSET_STATUS.md)).
+  - 캐릭터: `tools/blender_character_motion.py`. 2026-12-03부터 UniMate 동작 생성은 쓰지 않습니다. 남자·여자 캐릭터 모두 공용 기본 몸으로 바꿔서 UniMate 동작이 남은 캐릭터는 없습니다([에셋 현황](ASSET_STATUS.md)).
 - 설치를 지우거나 바꾸지는 않았습니다. 비상업 부품은 설정으로 꺼 둔 상태입니다.
 - 참고 이미지 폴더(`참고이미지`)는 스타일 참고용입니다. 기존 게임의 캐릭터, 건물, 아이콘, 텍스처는 따라 그리지 않습니다([아트 바이블](ART_BIBLE.md)).
