@@ -27,8 +27,18 @@ namespace DearOcean
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", c * glow);
             }
+            else if (baseName == "Lit" && finishes.TryGetValue(c, out var f))
+            {
+                m.SetFloat("_Smoothness", f.smooth);
+                m.SetFloat("_Metallic", f.metal);
+            }
             return cache[key] = m;
         }
+
+        // The material library: a palette colour has one finish wherever it is used (HallLook.Finishes sets them before
+        // the floor is built), so stone, brass, leaves and walls read as different materials under the same light
+        static readonly Dictionary<Color, (float smooth, float metal)> finishes = new Dictionary<Color, (float, float)>();
+        public static void Finish(Color c, float smooth, float metal = 0) => finishes[c] = (smooth, metal);
 
         public static Material Lit(Color c, float glow = 0) => Make("Lit", c, glow);
         public static Material Glass(Color c) => Make("Glass", c, 0);

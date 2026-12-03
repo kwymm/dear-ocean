@@ -79,7 +79,20 @@ namespace DearOcean
 
         // ---- pieces ----
 
-        static ParticleSystem Bubbles(Transform root, float w, float h, float d)
+        // Light slanting down through a round tank from its top: crossed quads round its axis, both sides drawn
+        public static void Shafts(Transform parent, Vector3 bottom, float radius, float height)
+        {
+            var q = new Quads();
+            for (int i = 0; i < 5; i++)
+            {
+                var turn = Quaternion.Euler(0, i * 36f, 0) * Quaternion.Euler(0, 0, (i - 2) * 6f);
+                var at = bottom + Vector3.up * (height * 0.55f) + Quaternion.Euler(0, i * 72f, 0) * Vector3.right * (radius * 0.3f);
+                q.Add(at, turn * Vector3.right * (radius * 0.14f), turn * Vector3.up * (height * 0.45f), new Color(1, 1, 1, 0.22f), Vector2.zero, Vector2.one);
+            }
+            Renderer(parent, "Tank light", q.Done("Tank light"), Rays());
+        }
+
+        internal static ParticleSystem Bubbles(Transform root, float w, float h, float d)
         {
             var go = new GameObject("Bubbles");
             go.transform.SetParent(root, false);

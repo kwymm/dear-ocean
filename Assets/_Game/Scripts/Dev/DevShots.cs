@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace DearOcean
@@ -47,16 +49,21 @@ namespace DearOcean
             using var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             float sum = 0, max = 0;
+            double gpu = 0;
+            int gpuFrames = 0;
+            var timing = new FrameTiming[1];
             long b = 0, s = 0, t = 0, g = 0;
             for (int i = 0; i < 60; i++)
             {
                 yield return null;
+                FrameTimingManager.CaptureFrameTimings(); // GPU time where the platform reports it (Player Settings: frame timing stats)
+                if (FrameTimingManager.GetLatestTimings(1, timing) > 0 && timing[0].gpuFrameTime > 0) { gpu += timing[0].gpuFrameTime; gpuFrames++; }
                 sum += Time.unscaledDeltaTime;
                 max = Mathf.Max(max, Time.unscaledDeltaTime);
                 b = Math.Max(b, batches.LastValue); s = Math.Max(s, setPass.LastValue); t = Math.Max(t, tris.LastValue); g = Math.Max(g, gc.LastValue);
             }
             File.AppendAllText(Path.Combine(dir, "perf.txt"),
-                $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
+                $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, gpu {(gpuFrames > 0 ? (gpu / gpuFrames).ToString("F2") + " ms" : "n/a")}, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
         }
 
         void Teleport(Vector3 ground)
@@ -97,6 +104,35 @@ namespace DearOcean
             yield return new WaitForSeconds(0.8f);
             yield return Shot("01_hall");
             yield return Perf("hall_start");
+            // the golden scene (lobby and atrium tank) from a fixed camera: the walk camera's pose here before the look
+            // pass of 2026-12-03, so looks can be compared at the same pose; then its cost without the look's extras
+            world.FreeCamera = true;
+            var fixedRot = Quaternion.Euler(12, 0, 0);
+            world.Cam.fieldOfView = 48;
+            world.Cam.transform.SetPositionAndRotation(Floor1.Start + Vector3.up * 1.25f + fixedRot * new Vector3(0.45f, 0, -3.2f), fixedRot);
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("01g_golden_fixed");
+            yield return Perf("golden_fixed");
+            var extras = FindObjectsOfType<Light>().Where(l => l.type == LightType.Point).ToList();
+            SceneLook.Volume.SetActive(false);
+            extras.ForEach(l => l.enabled = false);
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("01h_golden_fixed_plain");
+            yield return Perf("golden_fixed_without_post_and_point_lights");
+            SceneLook.Volume.SetActive(true);
+            extras.ForEach(l => l.enabled = true);
+            // as a phone draws it (GameBootstrap): no HDR buffer, 80% resolution
+            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            urp.supportsHDR = false;
+            urp.renderScale = 0.8f;
+            SceneLook.MatchBuffer();
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("01i_golden_fixed_phone");
+            yield return Perf("golden_fixed_phone_buffer");
+            urp.supportsHDR = true;
+            urp.renderScale = 1;
+            SceneLook.MatchBuffer();
+            world.FreeCamera = false;
             // the walk camera turns round: the side and the front of the hall must be closed too
             foreach (var turn in new[] { 90f, 180f })
             {
@@ -116,6 +152,18 @@ namespace DearOcean
                 yield return new WaitForSeconds(1.2f);
                 yield return Shot(name);
                 yield return Perf("floor_" + name.Substring(4));
+                SceneLook.Volume.SetActive(false); // what the post-processing costs in this view
+                yield return Perf("floor_" + name.Substring(4) + "_without_post");
+                SceneLook.Volume.SetActive(true);
+                if (name != "01d_corridor") continue;
+                var points = FindObjectsOfType<Light>().Where(l => l.type == LightType.Point).ToList();
+                points.ForEach(l => l.enabled = false);
+                yield return Perf("floor_corridor_without_point_lights");
+                points.ForEach(l => l.enabled = true);
+                world.Pitch = 12;
+                yield return new WaitForSeconds(0.6f);
+                yield return Perf("floor_corridor_pitch12");
+                world.Pitch = 7;
             }
             Teleport(Floor1.Start);
             world.ViewYaw = 0;

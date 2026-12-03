@@ -31,10 +31,10 @@ namespace DearOcean
         float nextCull;
         static readonly (int dr, int dc)[] Around = { (-1, 0), (1, 0), (0, -1), (0, 1) };
         // Walk camera: behind the character at eye level, a little to its right (left joystick moves, a drag on the view turns)
-        const float CamDistance = 3.2f, CamHeight = 1.25f, CamShoulder = 0.45f;
+        const float CamDistance = 3.3f, CamHeight = 1.2f, CamShoulder = 0.45f;
         const int NoDrag = -2, MouseDrag = -1;
         public float ViewYaw; // camera heading, degrees about the vertical
-        float pitch = 12f;
+        public float Pitch = 7f; // nearly level, as in the mockup: the tanks, columns and ceiling lights in view, not mostly floor
         int dragFinger = NoDrag;
         Vector2 dragStart, dragLast;
 
@@ -44,7 +44,8 @@ namespace DearOcean
         public void Init(Game game)
         {
             this.game = game;
-            BuildLighting();
+            HallLook.Finishes();
+            SceneLook.Lighting(transform);
             BuildFloor();
             int extra = 0;
             foreach (var tank in game.Data.tanks)
@@ -69,6 +70,7 @@ namespace DearOcean
             cull[HallLook.DecorLayer] = HallLook.DecorDistance;
             Cam.layerCullDistances = cull;
             Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
+            SceneLook.PostProcessing(Cam, transform);
             WalkPose(out var camPos, out var camRot);
             Cam.transform.SetPositionAndRotation(camPos, camRot);
 
@@ -85,23 +87,6 @@ namespace DearOcean
                 var t = game.FindTank(view.tankId);
                 if (t != view.tank || t.revision != view.shownRevision) view.ShowSaved(game);
             }
-        }
-
-        void BuildLighting()
-        {
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = Palette.Hex("#FFF0E0");
-            sun.intensity = 0.85f;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.55f;
-            sun.transform.rotation = Quaternion.Euler(52f, -28f, 0);
-            sun.transform.SetParent(transform, true);
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            // lavender, after the chosen map mockup (2-1): the lamps' warmth is in their own glow
-            RenderSettings.ambientSkyColor = Palette.Hex("#C0B8D4");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#9E96B4");
-            RenderSettings.ambientGroundColor = Palette.Hex("#625A74");
         }
 
         // Floor1's map: slab, ceiling, walls, stairs and entrance, dressed by HallLook (no hall signs: the HUD names each place)
@@ -165,6 +150,12 @@ namespace DearOcean
             solid.radius = radius + 0.9f; // the planter
             solid.height = 20f;
             HallLook.Atrium(room, transform, atrium, radius);
+            foreach (float a in new[] { 45f, 135f, 225f, 315f })
+            {
+                var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
+                Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
+                HallLook.Shade(atrium + dir * (radius + 2.2f), new Vector2(1.05f, 0.45f), a + 180);
+            }
             HallLook.Build(room, atrium, radius + 2.2f);
             // One reflection of the hall from the atrium, rendered once: polished floors and glass pick it up at no cost per frame
             var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
@@ -180,11 +171,6 @@ namespace DearOcean
             probe.farClipPlane = 60f;
             probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
             probe.RenderProbe();
-            foreach (float a in new[] { 45f, 135f, 225f, 315f })
-            {
-                var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
-            }
             StaticBatchingUtility.Combine(room.gameObject);
         }
 
@@ -265,7 +251,7 @@ namespace DearOcean
             var d = (p - dragLast) / Mathf.Max(1, Screen.height);
             dragLast = p;
             ViewYaw += d.x * 180f;
-            pitch = Mathf.Clamp(pitch - d.y * 90f, 2f, 35f);
+            Pitch = Mathf.Clamp(Pitch - d.y * 90f, 2f, 35f);
         }
 
         void Release(Vector2 p)
@@ -325,7 +311,7 @@ namespace DearOcean
         // Behind the character's head, pulled in front of any wall between them
         void WalkPose(out Vector3 pos, out Quaternion rot)
         {
-            rot = Quaternion.Euler(pitch, ViewYaw, 0);
+            rot = Quaternion.Euler(Pitch, ViewYaw, 0);
             var pivot = Player.transform.position + Vector3.up * CamHeight;
             var back = rot * V(CamShoulder, 0, -CamDistance);
             float d = back.magnitude;
