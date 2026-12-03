@@ -384,6 +384,33 @@ namespace DearOcean.Tests
             Assert.AreEqual("메인 로비", Floor1.PlaceAt(Floor1.Start));
         }
 
+        // HallLook's arches: every doorway cell opens under exactly one arch, on the hall's wall line, and the corridor
+        // arches stand on corridor floor
+        [Test]
+        public void HallArchesCoverEveryDoorwayAndStayInCorridors()
+        {
+            int doorCells = 0;
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                    if (Floor1.At(r, c) == '+') doorCells++;
+            var doors = HallLook.Doorways();
+            Assert.AreEqual(doorCells, doors.Sum(d => Mathf.RoundToInt(d.width / Floor1.Cell)));
+            foreach (var d in doors)
+            {
+                var across = d.alongX ? Vector3.forward : Vector3.right;
+                Assert.IsTrue(Floor1.CellAt(d.center + across * 0.5f, out int r1, out int c1));
+                Assert.IsTrue(Floor1.CellAt(d.center - across * 0.5f, out int r2, out int c2));
+                Assert.AreNotEqual(Floor1.At(r1, c1) == '+', Floor1.At(r2, c2) == '+', $"the opening at {d.center} is not on a doorway's wall line");
+            }
+            var arches = HallLook.CorridorArches();
+            Assert.Greater(arches.Count, 10);
+            foreach (var a in arches)
+            {
+                Assert.IsTrue(Floor1.CellAt(a.center, out int r, out int c));
+                Assert.AreEqual('.', Floor1.At(r, c), $"corridor arch at {a.center}");
+            }
+        }
+
         [Test]
         public void OldSavesGetTheFloorTanksAndKeepTheirOwn()
         {

@@ -1,0 +1,690 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static DearOcean.Shapes;
+
+namespace DearOcean
+{
+    // The 1F interior from the user's pick, map mockup 2-1 (art/mockups/2026-12-03/map2_1.png):
+    // - a lavender and cream marble checker floor, cream stone walls with a skirting and a cornice, a light ceiling with downlights
+    // - grey-blue stone columns, and arches over every doorway and across the corridors
+    // - a stone arch with two lanterns around each wall tank, potted plants in the corners
+    // - the atrium: a glowing cylinder tank on a planter under a ring of light, with banners, kiosks and a ring of columns
+    // Lamps glow by emission only (no real-time lights). Small decor sits on DecorLayer, which the walk camera stops drawing
+    // beyond DecorDistance: nothing hides the halls behind a wall, so they would all be drawn.
+    public static class HallLook
+    {
+        public const int DecorLayer = 6;
+        public const float DecorDistance = 26f;
+
+        static Color H(string hex) => Palette.Hex(hex);
+        public static readonly Color Wall = H("#ECE2D7"), Ceiling = H("#E2DCEC");
+        static readonly Color Lavender = H("#C9C1E3"), Pale = H("#F1EDF5"), Grout = H("#F8F6FB"),
+            Trim = H("#F6F0E8"), Skirting = H("#B8B1C9"), Stone = H("#9BA1BB"), Frame = H("#E2D4C3"), StoneTrim = H("#D8D2E2"),
+            Brass = H("#A9834F"), Lamp = H("#FFC072"), Leaf = H("#5F9F4F"), Leaf2 = H("#86BC5E"),
+            Bloom = H("#A98BE2"), Bloom2 = H("#CDB9F3"), Planter = H("#E6DDD2"), Wood = H("#B98C63");
+        static readonly (int dr, int dc)[] Steps = { (-1, 0), (1, 0), (0, -1), (0, 1) };
+
+        public static Material Floor(float width, float depth)
+        {
+            var m = NewMaterial("Lit", Color.white);
+            m.mainTexture = Marble();
+            m.mainTextureScale = new Vector2(width / 2, depth / 2); // two 1 m tiles per 2 m cell, lined up with the cells
+            m.SetFloat("_Smoothness", 0.6f);
+            return m;
+        }
+
+        public static void WallTrim(Transform room, Vector3 center, Vector3 size)
+        {
+            P(room, PrimitiveType.Cube, V(center.x, 0.14f, center.z), V(size.x + 0.06f, 0.28f, size.z + 0.06f), Skirting);
+            P(room, PrimitiveType.Cube, V(center.x, Floor1.WallHeight - 0.1f, center.z), V(size.x + 0.1f, 0.14f, size.z + 0.1f), Trim);
+        }
+
+        // Everything but the atrium; `atrium` and `clear` keep the downlights out of its ring of light
+        public static void Build(Transform room, Vector3 atrium, float clear)
+        {
+            Downlights(room, atrium, clear);
+            foreach (var s in Doorways()) Arch(room, s);
+            foreach (var s in CorridorArches()) Arch(room, s);
+            Alcoves(room);
+            Plants(room);
+            foreach (int c in new[] { 16, 19 }) // flower planters either side of the entrance doors
+                Planterbox(room, Floor1.Center(Floor1.Rows - 1, c) + V(c < 18 ? 0.5f : -0.5f, 0, -0.35f));
+        }
+
+        // ---- layout (plain data, so tests can check it) ----
+
+        public struct Span
+        {
+            public Vector3 center; // on the wall line (doorways) or across the corridor (arches), at floor level
+            public bool alongX;    // the opening runs along x
+            public float width;    // between the cell lines; the wall ends or faces stand WallThickness/2 inside
+            public bool corridor;
+        }
+
+        static bool ClosedHall(char ch) => ch != '.' && ch != 'O' && ch != 'L' && Floor1.Halls.ContainsKey(ch);
+
+        static char HallOf(int r, int c)
+        {
+            foreach (var (dr, dc) in Steps)
+                if (ClosedHall(Floor1.At(r + dr, c + dc))) return Floor1.At(r + dr, c + dc);
+            return '?';
+        }
+
+        // The '+' cell's edge toward (dr, dc) leads out of its hall
+        static bool Leads(int r, int c, int dr, int dc)
+        {
+            if (Floor1.At(r, c) != '+') return false;
+            char n = Floor1.At(r + dr, c + dc);
+            return n != '+' && n != ' ' && Floor1.Zone(r + dr, c + dc) != HallOf(r, c);
+        }
+
+        // Each run of '+' cells along a hall's wall line, as one opening on that line
+        public static List<Span> Doorways()
+        {
+            var list = new List<Span>();
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                    foreach (var (dr, dc) in Steps)
+                    {
+                        int sr = dc != 0 ? 1 : 0, sc = dr != 0 ? 1 : 0; // along the wall line
+                        if (!Leads(r, c, dr, dc) || Leads(r - sr, c - sc, dr, dc)) continue; // only from a run's first cell
+                        int k = 1;
+                        while (Leads(r + k * sr, c + k * sc, dr, dc)) k++;
+                        var first = (Floor1.Center(r, c) + Floor1.Center(r + dr, c + dc)) / 2;
+                        int lr = r + (k - 1) * sr, lc = c + (k - 1) * sc;
+                        var last = (Floor1.Center(lr, lc) + Floor1.Center(lr + dr, lc + dc)) / 2;
+                        list.Add(new Span { center = (first + last) / 2, alongX = dr != 0, width = k * Floor1.Cell });
+                    }
+            return list;
+        }
+
+        // Across each straight corridor (1 or 2 cells wide, walls on both sides), every third cell
+        public static List<Span> CorridorArches()
+        {
+            var list = new List<Span>();
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    if (Floor1.At(r, c) != '.') continue;
+                    for (int across = 0; across < 2; across++) // 0: the arch spans north-south, 1: west-east
+                    {
+                        int dr = across == 0 ? 1 : 0, dc = 1 - dr;
+                        if ((across == 0 ? c : r) % 3 != 1 || !Floor1.Walled(r - dr, c - dc, r, c)) continue;
+                        int k = 1;
+                        while (Floor1.At(r + k * dr, c + k * dc) == '.' && k < 3) k++;
+                        int lr = r + (k - 1) * dr, lc = c + (k - 1) * dc;
+                        if (k > 2 || !Floor1.Walled(lr, lc, lr + dr, lc + dc)) continue;
+                        list.Add(new Span { center = (Floor1.Center(r, c) + Floor1.Center(lr, lc)) / 2, alongX = across == 1, width = k * Floor1.Cell, corridor = true });
+                    }
+                }
+            return list;
+        }
+
+        // ---- pieces ----
+
+        static void Arch(Transform room, Span s)
+        {
+            float clear = s.width - Floor1.WallThickness;
+            float rise = Mathf.Min(clear / 2, 0.8f), apex = Floor1.WallHeight - 0.3f, spring = apex - rise;
+            var rot = Quaternion.Euler(0, s.alongX ? 0 : 90, 0);
+            Vector3 along = rot * Vector3.right, run = rot * Vector3.forward;
+            float depth = s.corridor ? 0.4f : Floor1.WallThickness + 0.12f;
+            Put(room, ArchPanel(clear, rise, Floor1.WallHeight - spring, depth), s.center + Vector3.up * spring, Vector3.one, Mats.Lit(Trim), rot.eulerAngles);
+            bool narrow = s.corridor && s.width <= Floor1.Cell;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var end = s.center + along * (side * clear / 2);
+                if (narrow) P(room, PrimitiveType.Cube, end - along * (side * 0.08f) + Vector3.up * (Floor1.WallHeight / 2), V(0.16f, Floor1.WallHeight, 0.5f), Stone, rot.eulerAngles);
+                else Column(room, end - along * (side * (s.corridor ? 0.22f : 0)), 0.26f);
+                if (s.corridor && (!narrow || side > 0)) Bollard(room, end - along * (side * 0.32f) + run * 1f);
+            }
+            if (s.corridor && !narrow) // a lantern hanging from the arch's crown
+            {
+                var top = s.center + Vector3.up * apex;
+                Put(room, Cylinder(), top + Vector3.down * 0.2f, V(0.025f, 0.2f, 0.025f), Mats.Lit(Brass), decor: true);
+                Lantern(room, top + Vector3.down * 0.55f, 0.2f);
+            }
+        }
+
+        public static void Column(Transform room, Vector3 at, float radius)
+        {
+            float h = Floor1.WallHeight;
+            Put(room, Cylinder(), at + V(0, 0.12f, 0), V(radius * 2.7f, 0.12f, radius * 2.7f), Mats.Lit(StoneTrim));
+            var shaft = Put(room, Cylinder(), at + V(0, h / 2, 0), V(radius * 2, h / 2, radius * 2), Mats.Lit(Stone));
+            Put(room, Cylinder(), at + V(0, h - 0.3f, 0), V(radius * 2.5f, 0.07f, radius * 2.5f), Mats.Lit(StoneTrim));
+            P(room, PrimitiveType.Cube, at + V(0, h - 0.12f, 0), V(radius * 2.8f, 0.24f, radius * 2.8f), StoneTrim);
+            var solid = shaft.gameObject.AddComponent<CapsuleCollider>(); // the shaft's scale makes this its own size
+            solid.radius = 0.5f;
+            solid.height = 2f;
+        }
+
+        // A glowing lantern: a warm cylinder between two brass caps, centred at `at`
+        static void Lantern(Transform room, Vector3 at, float size)
+        {
+            Put(room, Cylinder(), at, V(size * 0.8f, size * 0.65f, size * 0.8f), Mats.Lit(Lamp, 0.85f), decor: true);
+            foreach (int s in new[] { -1, 1 })
+                Put(room, Cylinder(), at + Vector3.up * (s * size * 0.7f), V(size, size * 0.08f, size), Mats.Lit(Brass), decor: true);
+        }
+
+        static void Bollard(Transform room, Vector3 at)
+        {
+            var post = P(room, PrimitiveType.Cylinder, at + Vector3.up * 0.33f, V(0.13f, 0.33f, 0.13f), Stone, solid: true);
+            post.gameObject.layer = DecorLayer;
+            Lantern(room, at + Vector3.up * 0.82f, 0.2f);
+        }
+
+        static void Alcoves(Transform room)
+        {
+            const float thick = 0.26f, depth = 0.18f, rise = 0.45f;
+            var slots = Floor1.Slots;
+            foreach (var s in slots)
+            {
+                var inner = TankSpecs.Inner(s.sizeId);
+                var rot = Quaternion.Euler(0, s.yaw, 0);
+                Vector3 back = rot * Vector3.forward, right = rot * Vector3.right, up = Vector3.up;
+                var wall = WallOf(s); // the wall's face (FloorLayout puts the tank this far from it)
+                float ax = inner.x / 2 + 0.5f, spring = TankView.StandHeight + inner.y + 0.45f;
+                var face = wall - back * (depth / 2);
+                Put(room, Band(ax, rise, thick, depth, false), face + up * spring, Vector3.one, Mats.Lit(Frame), rot.eulerAngles);
+                // the tank's light on the wall behind it
+                P(room, PrimitiveType.Cube, wall - back * 0.006f + up * (spring / 2 + 0.15f), V(2 * ax, spring - 0.3f, 0.01f), H("#93A0E2"), rot.eulerAngles, glow: 0.2f);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    P(room, PrimitiveType.Cube, face + right * (side * (ax + thick / 2)) + up * (spring / 2), V(thick, spring, depth), Frame, rot.eulerAngles);
+                    var lamp = wall - back * 0.2f + right * (side * (ax + thick + 0.35f));
+                    if (!LanternFits(s, lamp, slots)) continue;
+                    P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * (ax + thick + 0.35f)) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
+                    Lantern(room, lamp + up * 1.9f, 0.22f);
+                }
+            }
+        }
+
+        static Vector3 WallOf(Floor1.Slot s) => s.ground + Quaternion.Euler(0, s.yaw, 0) * Vector3.forward * (TankSpecs.Inner(s.sizeId).z / 2 + 0.35f);
+
+        // A lantern goes beside an alcove only inside the same hall and clear of a neighbouring alcove on the same wall
+        static bool LanternFits(Floor1.Slot s, Vector3 lamp, IReadOnlyList<Floor1.Slot> slots)
+        {
+            var rot = Quaternion.Euler(0, s.yaw, 0);
+            if (!Floor1.CellAt(lamp + rot * Vector3.back * 0.6f, out int r, out int c) || "f1_" + Floor1.Zone(r, c) != s.roomId) return false;
+            var wall = WallOf(s);
+            foreach (var o in slots)
+            {
+                if (o == s || o.yaw != s.yaw) continue;
+                float reach = TankSpecs.Inner(o.sizeId).x / 2 + 0.7f + 0.3f; // its arch and pilaster, and room for the lamp
+                if (Mathf.Abs(Vector3.Dot(WallOf(o) - wall, rot * Vector3.forward)) < 0.1f && Mathf.Abs(Vector3.Dot(WallOf(o) - lamp, rot * Vector3.right)) < reach)
+                    return false;
+            }
+            return true;
+        }
+
+        // A potted plant in each corner of the halls and the lobby, away from the tanks
+        static void Plants(Transform room)
+        {
+            const float inset = Floor1.Cell / 2 - Floor1.WallThickness / 2 - 0.45f;
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    char ch = Floor1.At(r, c);
+                    if (!ClosedHall(ch) && ch != 'L') continue;
+                    int ns = Floor1.Walled(r - 1, c, r, c) ? -1 : Floor1.Walled(r + 1, c, r, c) ? 1 : 0;
+                    int we = Floor1.Walled(r, c - 1, r, c) ? -1 : Floor1.Walled(r, c + 1, r, c) ? 1 : 0;
+                    if (ns == 0 || we == 0) continue;
+                    var p = Floor1.Center(r, c) + V(we * inset, 0, -ns * inset);
+                    bool near = false;
+                    foreach (var s in Floor1.Slots)
+                        near |= (s.ground - p).magnitude < TankSpecs.Inner(s.sizeId).x / 2 + 1.4f;
+                    foreach (var (dr, dc) in Steps)
+                        near |= Floor1.At(r + dr, c + dc) == '+';
+                    if (near) continue;
+                    var plant = AquariumWorld.Prop(room, "prop_plant", p, 1.1f, true, (r * 7 + c * 13) % 360, V(0.6f, 1f, 0.6f));
+                    if (plant) SetLayer(plant, DecorLayer);
+                }
+        }
+
+        static void Planterbox(Transform room, Vector3 at)
+        {
+            var box = P(room, PrimitiveType.Cube, at + Vector3.up * 0.28f, V(1.2f, 0.56f, 0.6f), Planter, solid: true);
+            box.gameObject.layer = DecorLayer;
+            P(room, PrimitiveType.Cube, at + Vector3.up * 0.57f, V(1.28f, 0.05f, 0.68f), Trim).gameObject.layer = DecorLayer;
+            for (int i = 0; i < 4; i++)
+                Put(room, Blob(), at + V(-0.42f + i * 0.28f, 0.72f, 0), V(0.42f, 0.36f, 0.42f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 50, 0), decor: true);
+            for (int i = 0; i < 5; i++)
+                Put(room, Blob(), at + V(-0.45f + i * 0.22f, 0.9f + (i % 2) * 0.05f, (i % 2 - 0.5f) * 0.12f), S(0.17f), Mats.Lit(i % 2 == 0 ? Bloom : Bloom2), decor: true);
+        }
+
+        static void Downlights(Transform room, Vector3 atrium, float clear)
+        {
+            var m = NewMaterial("Particle", H("#FFF3D8"));
+            m.mainTexture = SoftDot();
+            for (int r = 0; r < Floor1.Rows; r++)
+                for (int c = 0; c < Floor1.Cols; c++)
+                {
+                    var p = Floor1.Center(r, c);
+                    if ((r + c) % 2 != 0 || " @^v=".IndexOf(Floor1.At(r, c)) >= 0 || (p - atrium).sqrMagnitude < clear * clear) continue;
+                    Put(room, PrimitiveType.Quad, p + Vector3.up * (Floor1.WallHeight - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
+                }
+        }
+
+        // ---- the atrium ----
+
+        // `swimmers` is a parent outside the static-batched room, for the circling fish
+        public static void Atrium(Transform room, Transform swimmers, Vector3 at, float radius)
+        {
+            const float baseTop = 0.6f, glassTop = 3.05f;
+            Vector3 up = Vector3.up;
+            Vector3 Dir(float deg) => Quaternion.Euler(0, deg, 0) * Vector3.forward;
+            Vector3 Ring(float r, float y) => V(2 * r, y, 2 * r);
+            // the planter, with bushes and flowers round its top
+            Put(room, Cylinder(), at + up * 0.3f, Ring(radius + 0.8f, 0.3f), Mats.Lit(Planter));
+            Put(room, Cylinder(), at + up * baseTop, Ring(radius + 0.9f, 0.035f), Mats.Lit(Trim));
+            Put(room, Cylinder(), at + up * (baseTop + 0.03f), Ring(radius + 0.7f, 0.02f), Mats.Lit(H("#6B5A48")));
+            for (int i = 0; i < 16; i++)
+                Put(room, Blob(), at + Dir(i * 22.5f + 6) * (radius + 0.42f) + up * 0.78f, V(0.62f, 0.44f, 0.5f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 22.5f, 0), decor: true);
+            for (int i = 0; i < 8; i++)
+                for (int k = 0; k < 3; k++)
+                    Put(room, Blob(), at + Dir(i * 45f + 17 + k * 5) * (radius + 0.45f + 0.08f * k) + up * (0.98f + 0.04f * k), S(0.17f), Mats.Lit(k == 1 ? Bloom2 : Bloom), decor: true);
+            // the water: the inside of the far wall glows (front faces culled); sand, rocks, corals and fish in front of it
+            var water = NewMaterial("Lit", H("#3C86E0"));
+            water.SetFloat("_Cull", (float)CullMode.Front);
+            water.EnableKeyword("_EMISSION");
+            water.SetTexture("_EmissionMap", Gradient(H("#1B4FB8"), H("#2E8EE0"), H("#9BE6F8")));
+            water.SetColor("_EmissionColor", Color.white * 1.1f);
+            Put(room, Cylinder(), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2), water);
+            Put(room, Cylinder(), at + up * (baseTop + 0.05f), Ring(radius - 0.08f, 0.05f), Mats.Lit(H("#E8D6A8")));
+            var rocks = new[] { (V(0, 0.4f, 0.3f), V(1.7f, 1.1f, 1.4f)), (V(-0.9f, 0.25f, -0.2f), V(1.0f, 0.65f, 0.9f)), (V(0.9f, 0.3f, -0.4f), V(1.1f, 0.75f, 0.8f)), (V(0.2f, 1.0f, 0.4f), V(0.8f, 0.7f, 0.7f)) };
+            foreach (var (p, s) in rocks)
+                Put(room, Blob(), at + up * baseTop + p, s, Mats.Lit(H("#7C84A4")));
+            var corals = new[] { H("#F39BC2"), H("#B48BEA"), H("#F6D36A"), H("#F4A06A"), H("#6FD0C0"), H("#F39BC2"), H("#B48BEA"), H("#F6D36A") };
+            for (int i = 0; i < corals.Length; i++)
+            {
+                var p = at + Dir(i * 45f + 20) * (radius * (i % 2 == 0 ? 0.62f : 0.45f)) + up * (baseTop + 0.25f);
+                Put(room, Blob(), p, V(0.5f, 0.6f, 0.5f) * (i % 3 == 0 ? 1.2f : 0.9f), Mats.Lit(corals[i]));
+                Put(room, Cylinder(), p + up * 0.35f + Dir(i * 70f) * 0.1f, V(0.07f, 0.28f, 0.07f), Mats.Lit(corals[i]), Tilt(Dir(i * 70f), 20));
+            }
+            var school = new GameObject("Atrium fish").transform;
+            school.SetParent(swimmers, false);
+            school.localPosition = at;
+            school.gameObject.AddComponent<Swirl>();
+            var fish = ModelLibrary.Get("fish_clownfish");
+            for (int i = 0; fish && i < 9; i++)
+            {
+                float a = i * 40f, r = radius * (i % 2 == 0 ? 0.72f : 0.52f);
+                var holder = new GameObject("fish").transform;
+                holder.SetParent(school, false);
+                holder.localPosition = Dir(a) * r + up * (1.3f + 0.4f * (i % 4));
+                holder.localRotation = Quaternion.Euler(0, a + 90, 0); // along the circle Swirl turns them on
+                ModelLibrary.Attach(fish, holder, 0.2f, false, false, "swim");
+                SetLayer(holder, DecorLayer);
+            }
+            // glass, the stone rims and a glowing band under the top
+            Put(room, Cylinder(), at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.Glass(Palette.A(H("#CFEFFF"), 0.14f)));
+            Put(room, Cylinder(), at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
+            Put(room, Cylinder(), at + up * (glassTop + 0.12f), Ring(radius + 0.18f, 0.12f), Mats.Lit(Stone));
+            Put(room, Cylinder(), at + up * (glassTop - 0.03f), Ring(radius + 0.1f, 0.035f), Mats.Lit(H("#B9C6FF"), 1.2f));
+            // the ring of light in the ceiling above it
+            Put(room, Band(radius + 0.5f, radius + 0.5f, 1.1f, 0.1f, true), at + up * (Floor1.WallHeight - 0.06f), Vector3.one, Mats.Lit(H("#CBC6F4"), 0.9f), V(90, 0, 0));
+            Put(room, Band(radius + 1.6f, radius + 1.6f, 0.18f, 0.22f, true), at + up * (Floor1.WallHeight - 0.11f), Vector3.one, Mats.Lit(Trim), V(90, 0, 0));
+            for (int k = 0; k < 8; k++) Column(room, at + Dir(22.5f + 45 * k) * (radius + 4.2f), 0.3f);
+            foreach (float a in new[] { 140f, 220f, 40f, 320f }) Banner(room, at + Dir(a) * (radius + 2.9f), a);
+            foreach (int x in new[] { -1, 1 }) Kiosk(room, at + V(x * 4.6f, 0, -(radius + 2.6f)));
+        }
+
+        static Material bannerMat, screenMat;
+
+        static void Banner(Transform room, Vector3 at, float facing)
+        {
+            if (!bannerMat)
+            {
+                bannerMat = NewMaterial("Lit", Color.white);
+                bannerMat.mainTexture = Icon(64, 96, 0.6f, H("#5866D6"), H("#8C96EC"));
+            }
+            var rot = Quaternion.Euler(0, facing, 0);
+            Put(room, BannerMesh(), at + Vector3.up * 3.3f, Vector3.one, bannerMat, rot.eulerAngles, decor: true);
+            Put(room, Cylinder(), at + Vector3.up * 3.34f, V(0.05f, 0.5f, 0.05f), Mats.Lit(Brass), (rot * Quaternion.Euler(0, 0, 90)).eulerAngles, decor: true);
+            foreach (int s in new[] { -1, 1 })
+                Put(room, Cylinder(), at + rot * Vector3.right * (s * 0.38f) + Vector3.up * 3.47f, V(0.02f, 0.13f, 0.02f), Mats.Lit(Brass), decor: true);
+        }
+
+        // Facing south, toward the lobby
+        static void Kiosk(Transform room, Vector3 at)
+        {
+            if (!screenMat)
+            {
+                screenMat = NewMaterial("Lit", Color.white);
+                screenMat.mainTexture = Icon(64, 40, 0.5f, H("#3F8FE0"), H("#2D6CB8"));
+                screenMat.EnableKeyword("_EMISSION");
+                screenMat.SetTexture("_EmissionMap", screenMat.mainTexture);
+                screenMat.SetColor("_EmissionColor", Color.white * 0.7f);
+            }
+            P(room, PrimitiveType.Cube, at + Vector3.up * 0.45f, V(0.6f, 0.9f, 0.42f), Wood, solid: true).gameObject.layer = DecorLayer;
+            P(room, PrimitiveType.Cube, at + Vector3.up * 0.92f, V(0.66f, 0.05f, 0.48f), StoneTrim).gameObject.layer = DecorLayer;
+            var tilt = V(28, 0, 0); // leans back, its face turned up toward a standing child
+            var frame = at + V(0, 1.2f, -0.02f);
+            P(room, PrimitiveType.Cube, frame, V(0.62f, 0.42f, 0.06f), H("#3E4458"), tilt).gameObject.layer = DecorLayer;
+            Put(room, PrimitiveType.Quad, frame + Quaternion.Euler(tilt) * Vector3.back * 0.032f, V(0.54f, 0.34f, 1), screenMat, tilt, decor: true);
+        }
+
+        // ---- meshes, textures, materials ----
+
+        static Material NewMaterial(string baseName, Color c)
+        {
+            var src = Resources.Load<Material>("Materials/" + baseName);
+            var m = src ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.color = c;
+            return m;
+        }
+
+        static Transform Put(Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default, bool decor = false)
+        {
+            var t = P(parent, type, pos, scale, Color.white, euler);
+            t.GetComponent<Renderer>().sharedMaterial = m;
+            if (decor) t.gameObject.layer = DecorLayer;
+            return t;
+        }
+
+        static Transform Put(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default, bool decor = false)
+        {
+            var go = new GameObject(mesh.name);
+            var t = go.transform;
+            t.SetParent(parent, false);
+            t.localPosition = pos;
+            t.localEulerAngles = euler;
+            t.localScale = scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            if (decor) go.layer = DecorLayer;
+            return t;
+        }
+
+        static void SetLayer(Transform t, int layer)
+        {
+            t.gameObject.layer = layer;
+            foreach (Transform child in t) SetLayer(child, layer);
+        }
+
+        // Faces built one triangle at a time, each turned to face `outward` (flat-shaded)
+        sealed class MeshBuild
+        {
+            readonly List<Vector3> v = new List<Vector3>();
+            readonly List<int> t = new List<int>();
+
+            public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0) (b, c) = (c, b);
+                foreach (var p in new[] { a, b, c }) { t.Add(v.Count); v.Add(p); }
+            }
+
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+            {
+                Tri(a, b, c, outward);
+                Tri(a, c, d, outward);
+            }
+
+            public Mesh Done(string name)
+            {
+                var m = new Mesh { name = name };
+                m.SetVertices(v);
+                m.SetTriangles(t, 0);
+                m.RecalculateNormals();
+                m.RecalculateBounds();
+                return m;
+            }
+        }
+
+        static readonly Dictionary<(float, float, float, float), Mesh> panels = new Dictionary<(float, float, float, float), Mesh>();
+
+        // The wall over an opening `width` wide: its underside is half an ellipse rising `rise` above the springing line
+        // (y=0), its top flat at `height`; `depth` through the wall along z
+        static Mesh ArchPanel(float width, float rise, float height, float depth)
+        {
+            var key = (width, rise, height, depth);
+            if (panels.TryGetValue(key, out var mesh) && mesh) return mesh;
+            const int n = 12;
+            float hw = width / 2;
+            Vector3 f = V(0, 0, -depth / 2), k = V(0, 0, depth / 2);
+            var b = new MeshBuild();
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = Mathf.PI * i / n, a1 = Mathf.PI * (i + 1) / n, am = (a0 + a1) / 2;
+                Vector3 p0 = V(Mathf.Cos(a0) * hw, Mathf.Sin(a0) * rise, 0), p1 = V(Mathf.Cos(a1) * hw, Mathf.Sin(a1) * rise, 0);
+                Vector3 t0 = V(p0.x, height, 0), t1 = V(p1.x, height, 0);
+                b.Quad(p0 + f, p1 + f, t1 + f, t0 + f, Vector3.back);
+                b.Quad(p0 + k, p1 + k, t1 + k, t0 + k, Vector3.forward);
+                b.Quad(p0 + f, p1 + f, p1 + k, p0 + k, -V(Mathf.Cos(am) / hw, Mathf.Sin(am) / rise, 0)); // the underside
+            }
+            b.Quad(V(hw, height, 0) + f, V(-hw, height, 0) + f, V(-hw, height, 0) + k, V(hw, height, 0) + k, Vector3.up);
+            foreach (int s in new[] { -1, 1 })
+                b.Quad(V(s * hw, 0, 0) + f, V(s * hw, height, 0) + f, V(s * hw, height, 0) + k, V(s * hw, 0, 0) + k, V(s, 0, 0));
+            return panels[key] = b.Done("Arch panel");
+        }
+
+        static readonly Dictionary<(float, float, float, float, bool), Mesh> bands = new Dictionary<(float, float, float, float, bool), Mesh>();
+
+        // A band `thick` wide outside half (or all) of an ellipse with half-axes ax, ay, `depth` deep along z
+        static Mesh Band(float ax, float ay, float thick, float depth, bool full)
+        {
+            var key = (ax, ay, thick, depth, full);
+            if (bands.TryGetValue(key, out var mesh) && mesh) return mesh;
+            int n = full ? 36 : 12;
+            float span = full ? 2 * Mathf.PI : Mathf.PI;
+            Vector3 f = V(0, 0, -depth / 2), k = V(0, 0, depth / 2);
+            Vector3 In(float a) => V(Mathf.Cos(a) * ax, Mathf.Sin(a) * ay, 0);
+            Vector3 Out(float a) => V(Mathf.Cos(a) * (ax + thick), Mathf.Sin(a) * (ay + thick), 0);
+            var b = new MeshBuild();
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = span * i / n, a1 = span * (i + 1) / n, am = (a0 + a1) / 2;
+                var radial = V(Mathf.Cos(am), Mathf.Sin(am), 0);
+                b.Quad(In(a0) + f, Out(a0) + f, Out(a1) + f, In(a1) + f, Vector3.back);
+                b.Quad(In(a0) + k, Out(a0) + k, Out(a1) + k, In(a1) + k, Vector3.forward);
+                b.Quad(Out(a0) + f, Out(a1) + f, Out(a1) + k, Out(a0) + k, radial);
+                b.Quad(In(a0) + f, In(a1) + f, In(a1) + k, In(a0) + k, -radial);
+            }
+            if (!full)
+                foreach (float a in new[] { 0f, Mathf.PI })
+                    b.Quad(In(a) + f, Out(a) + f, Out(a) + k, In(a) + k, Vector3.down);
+            return bands[key] = b.Done("Arch band");
+        }
+
+        static Mesh cylinder, blob, banner;
+
+        // 12 sides, the size of Unity's cylinder (1 wide, 2 tall, centred) with half its triangles; v runs up the side
+        static Mesh Cylinder()
+        {
+            if (cylinder) return cylinder;
+            const int n = 12;
+            var v = new List<Vector3>();
+            var nr = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var t = new List<int>();
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i * 2 * Mathf.PI / n;
+                var d = V(Mathf.Cos(a), 0, Mathf.Sin(a));
+                v.Add(d * 0.5f + Vector3.down); v.Add(d * 0.5f + Vector3.up);
+                nr.Add(d); nr.Add(d);
+                uv.Add(new Vector2((float)i / n, 0)); uv.Add(new Vector2((float)i / n, 1));
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int a = 2 * i;
+                t.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
+            }
+            foreach (float y in new[] { -1f, 1f })
+            {
+                int c = v.Count;
+                for (int i = -1; i < n; i++)
+                {
+                    float a = i * 2 * Mathf.PI / n;
+                    v.Add(i < 0 ? V(0, y, 0) : V(Mathf.Cos(a) * 0.5f, y, Mathf.Sin(a) * 0.5f));
+                    nr.Add(V(0, y, 0));
+                    uv.Add(new Vector2(0.5f, y > 0 ? 1 : 0));
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    int p = c + 1 + i, q = c + 1 + (i + 1) % n;
+                    t.AddRange(y > 0 ? new[] { c, q, p } : new[] { c, p, q });
+                }
+            }
+            cylinder = new Mesh { name = "Cylinder" };
+            cylinder.SetVertices(v);
+            cylinder.SetNormals(nr);
+            cylinder.SetUVs(0, uv);
+            cylinder.SetTriangles(t, 0);
+            cylinder.RecalculateBounds();
+            return cylinder;
+        }
+
+        // A soft low-poly ball, 1 wide (an octahedron split twice: 128 triangles)
+        static Mesh Blob()
+        {
+            if (blob) return blob;
+            var tris = new List<(Vector3, Vector3, Vector3)>();
+            foreach (var x in new[] { Vector3.right, Vector3.left })
+                foreach (var y in new[] { Vector3.up, Vector3.down })
+                    foreach (var z in new[] { Vector3.forward, Vector3.back })
+                        tris.Add((x, y, z));
+            for (int level = 0; level < 2; level++)
+            {
+                var next = new List<(Vector3, Vector3, Vector3)>();
+                foreach (var (a, b, c) in tris)
+                {
+                    Vector3 ab = (a + b).normalized, bc = (b + c).normalized, ca = (c + a).normalized;
+                    next.Add((a, ab, ca)); next.Add((b, bc, ab)); next.Add((c, ca, bc)); next.Add((ab, bc, ca));
+                }
+                tris = next;
+            }
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            foreach (var (a, b0, c0) in tris)
+            {
+                var (b, c) = Vector3.Dot(Vector3.Cross(b0 - a, c0 - a), a + b0 + c0) < 0 ? (c0, b0) : (b0, c0);
+                foreach (var p in new[] { a, b, c }) { t.Add(v.Count); v.Add(p); }
+            }
+            blob = new Mesh { name = "Blob" };
+            blob.SetVertices(v.ConvertAll(p => p * 0.5f));
+            blob.SetNormals(v);
+            blob.SetTriangles(t, 0);
+            blob.RecalculateBounds();
+            return blob;
+        }
+
+        // 0.85 x 1.4 m, hanging down from its origin, with a notched tail; both sides
+        static Mesh BannerMesh()
+        {
+            if (banner) return banner;
+            const float w = 0.425f, h = 1.4f, notch = 0.22f;
+            var corners = new[] { V(-w, 0, 0), V(w, 0, 0), V(w, -h, 0), V(0, -h + notch, 0), V(-w, -h, 0) };
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var t = new List<int>();
+            foreach (var side in new[] { Vector3.back, Vector3.forward })
+                foreach (var (i, j) in new[] { (1, 2), (2, 3), (3, 4) }) // a fan from the top-left corner
+                {
+                    Vector3 a = corners[0], b = corners[i], c = corners[j];
+                    if (Vector3.Dot(Vector3.Cross(b - a, c - a), side) < 0) (b, c) = (c, b);
+                    foreach (var p in new[] { a, b, c })
+                    {
+                        t.Add(v.Count);
+                        v.Add(p + side * 0.004f);
+                        uv.Add(new Vector2(p.x / (2 * w) + 0.5f, 1 + p.y / h));
+                    }
+                }
+            banner = new Mesh { name = "Banner" };
+            banner.SetVertices(v);
+            banner.SetUVs(0, uv);
+            banner.SetTriangles(t, 0);
+            banner.RecalculateNormals();
+            banner.RecalculateBounds();
+            return banner;
+        }
+
+        static Texture2D marble;
+
+        static Texture2D Marble()
+        {
+            if (marble) return marble;
+            const int n = 256, tile = n / 2;
+            marble = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Marble checker", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    bool lav = (x / tile + y / tile) % 2 == 0;
+                    int ex = x % tile, ey = y % tile;
+                    Color c = Grout; // the texture's edges are grout lines, so the veins need not tile
+                    if (ex > 0 && ey > 0 && ex < tile - 1 && ey < tile - 1)
+                    {
+                        float vein = Mathf.Sin(x * 0.045f + y * 0.03f + 2.2f * Mathf.Sin(y * 0.031f + x * 0.012f + (lav ? 0 : 1.7f)));
+                        c = (lav ? Lavender : Pale) * (1 + vein * (lav ? 0.035f : 0.025f));
+                    }
+                    c.a = 1;
+                    px[y * n + x] = c;
+                }
+            marble.SetPixels(px);
+            marble.Apply(true, true);
+            return marble;
+        }
+
+        static Texture2D SoftDot()
+        {
+            const int n = 32;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "Soft dot", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float r = new Vector2((x + 0.5f) / n * 2 - 1, (y + 0.5f) / n * 2 - 1).magnitude;
+                    float a = r < 0.4f ? 1 : Mathf.Clamp01(1 - (r - 0.4f) / 0.6f) * 0.45f; // a bright disc in a faint halo
+                    px[y * n + x] = new Color(1, 1, 1, a);
+                }
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        static Texture2D Gradient(Color bottom, Color mid, Color top)
+        {
+            const int n = 64;
+            var t = new Texture2D(2, n, TextureFormat.RGBA32, false) { name = "Water glow", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[2 * n];
+            for (int y = 0; y < n; y++)
+            {
+                float v = (float)y / (n - 1);
+                px[2 * y] = px[2 * y + 1] = v < 0.5f ? Color.Lerp(bottom, mid, v * 2) : Color.Lerp(mid, top, v * 2 - 1);
+            }
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        // A white fish facing right on a coloured card with a border; the fish sits at height `fy` (0..1)
+        static Texture2D Icon(int w, int h, float fy, Color bg, Color edge)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "Fish icon", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f - 0.5f * w) / w, dy = (y + 0.5f - fy * h) / w; // in widths
+                    bool body = (dx / 0.26f) * (dx / 0.26f) + (dy / 0.15f) * (dy / 0.15f) < 1;
+                    bool tail = dx < -0.2f && dx > -0.42f && Mathf.Abs(dy) < (-0.2f - dx) * 0.85f;
+                    bool eye = (dx - 0.12f) * (dx - 0.12f) + (dy - 0.03f) * (dy - 0.03f) < 0.035f * 0.035f;
+                    bool border = x < 3 || y < 3 || x >= w - 3 || y >= h - 3;
+                    px[y * w + x] = border ? edge : (body || tail) && !eye ? Color.white : bg;
+                }
+            t.SetPixels(px);
+            t.Apply(true, true);
+            return t;
+        }
+    }
+
+    // Turns the atrium's fish round the cylinder
+    sealed class Swirl : MonoBehaviour
+    {
+        void Update() => transform.Rotate(0, 14f * Time.deltaTime, 0);
+    }
+}

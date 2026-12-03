@@ -65,6 +65,10 @@ namespace DearOcean
             Cam.backgroundColor = Palette.Hex("#211B1A");
             Cam.nearClipPlane = 0.1f;
             Cam.farClipPlane = 80f;
+            var cull = new float[32];
+            cull[HallLook.DecorLayer] = HallLook.DecorDistance;
+            Cam.layerCullDistances = cull;
+            Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
             WalkPose(out var camPos, out var camRot);
             Cam.transform.SetPositionAndRotation(camPos, camRot);
 
@@ -87,28 +91,33 @@ namespace DearOcean
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Palette.Hex("#FFF1DC");
-            sun.intensity = 0.8f;
+            sun.color = Palette.Hex("#FFF0E0");
+            sun.intensity = 0.85f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.55f;
             sun.transform.rotation = Quaternion.Euler(52f, -28f, 0);
             sun.transform.SetParent(transform, true);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.Hex("#9A8778");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#746053");
-            RenderSettings.ambientGroundColor = Palette.Hex("#483B33");
+            // lavender, after the chosen map mockup (2-1): the lamps' warmth is in their own glow
+            RenderSettings.ambientSkyColor = Palette.Hex("#C0B8D4");
+            RenderSettings.ambientEquatorColor = Palette.Hex("#9E96B4");
+            RenderSettings.ambientGroundColor = Palette.Hex("#625A74");
         }
 
-        // Grey-box floor from Floor1's map: slab, ceiling, walls, stairs and entrance (the look comes later; no hall signs: the HUD names each place)
+        // Floor1's map: slab, ceiling, walls, stairs and entrance, dressed by HallLook (no hall signs: the HUD names each place)
         void BuildFloor()
         {
             var room = new GameObject("Floor1").transform;
             room.SetParent(transform, false);
-            Color wall = Palette.Hex("#CDBFAF"), floor = Palette.Hex("#E9E1D5"), dark = Palette.Hex("#4A413B"), rail = Palette.Hex("#8A7A6A");
+            Color wall = HallLook.Wall, dark = Palette.Hex("#4A413B"), rail = Palette.Hex("#8A7A6A");
             float width = Floor1.Cols * Floor1.Cell, depth = Floor1.Rows * Floor1.Cell;
-            P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(width, 0.2f, depth), floor, solid: true);
-            Ceiling = P(room, PrimitiveType.Cube, V(0, Floor1.WallHeight + 0.05f, 0), V(width, 0.1f, depth), dark).GetComponent<Renderer>();
-            foreach (var (center, size) in Floor1.Walls()) P(room, PrimitiveType.Cube, center, size, wall, solid: true);
+            P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(width, 0.2f, depth), Color.white, solid: true).GetComponent<Renderer>().sharedMaterial = HallLook.Floor(width, depth);
+            Ceiling = P(room, PrimitiveType.Cube, V(0, Floor1.WallHeight + 0.05f, 0), V(width, 0.1f, depth), HallLook.Ceiling, glow: 0.5f).GetComponent<Renderer>(); // lit from below only by the dim ground ambient
+            foreach (var (center, size) in Floor1.Walls())
+            {
+                P(room, PrimitiveType.Cube, center, size, wall, solid: true);
+                HallLook.WallTrim(room, center, size);
+            }
 
             Vector3 atrium = Vector3.zero;
             int atriumCells = 0;
@@ -146,18 +155,17 @@ namespace DearOcean
                             break;
                     }
                 }
-            // the atrium's main tank: a glass cylinder on a plinth, to be made a real tank later
+            // the atrium's main tank: a glowing cylinder on a planter, to be made a real tank later
             atrium /= Mathf.Max(1, atriumCells);
             float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 - 0.6f;
-            P(room, PrimitiveType.Cylinder, atrium + V(0, 0.3f, 0), V(radius * 2 + 0.4f, 0.3f, radius * 2 + 0.4f), rail);
             // a capsule much taller than the room is a plain cylinder wherever anyone walks (named here, so web stripping keeps it)
             var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
             solid.transform.SetParent(room, false);
             solid.center = atrium;
-            solid.radius = radius + 0.2f;
+            solid.radius = radius + 0.9f; // the planter
             solid.height = 20f;
-            P(room, PrimitiveType.Cylinder, atrium + V(0, 1.95f, 0), V(radius * 2, 1.35f, radius * 2), Palette.A(Palette.Hex("#5FB8D6"), 0.55f), glass: true);
-            P(room, PrimitiveType.Cylinder, atrium + V(0, 3.35f, 0), V(radius * 2 + 0.3f, 0.06f, radius * 2 + 0.3f), rail);
+            HallLook.Atrium(room, transform, atrium, radius);
+            HallLook.Build(room, atrium, radius + 2.2f);
             foreach (float a in new[] { 45f, 135f, 225f, 315f })
             {
                 var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
@@ -166,10 +174,10 @@ namespace DearOcean
             StaticBatchingUtility.Combine(room.gameObject);
         }
 
-        static void Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)
+        internal static Transform Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)
         {
             var prefab = ModelLibrary.Get(id);
-            if (!prefab) { Debug.LogWarning("Missing hall model: " + id); return; }
+            if (!prefab) { Debug.LogWarning("Missing hall model: " + id); return null; }
             var root = new GameObject(id).transform;
             root.SetParent(room, false);
             root.localPosition = position;
@@ -185,6 +193,7 @@ namespace DearOcean
                 box.size = colliderSize;
                 box.center = V(0, colliderSize.y * 0.5f, 0);
             }
+            return root;
         }
 
         void Update()
@@ -249,7 +258,7 @@ namespace DearOcean
         {
             dragFinger = NoDrag;
             if ((p - dragStart).magnitude < Screen.height * 0.02f && Nearby
-                && Physics.Raycast(Cam.ScreenPointToRay(p), out var hit, 100f, ~(1 << ItemVisuals.ItemLayer))
+                && Physics.Raycast(Cam.ScreenPointToRay(p), out var hit, 100f, ~(1 << ItemVisuals.ItemLayer | 1 << HallLook.DecorLayer))
                 && hit.collider.GetComponent<TankView>() == Nearby)
                 Observe(Nearby);
         }
@@ -307,7 +316,7 @@ namespace DearOcean
             var back = rot * V(CamShoulder, 0, -CamDistance);
             float d = back.magnitude;
             // the cast starts inside the character's own capsule, which casts ignore
-            if (Physics.SphereCast(pivot, 0.2f, back / d, out var hit, d, ~(1 << ItemVisuals.ItemLayer), QueryTriggerInteraction.Ignore))
+            if (Physics.SphereCast(pivot, 0.2f, back / d, out var hit, d, ~(1 << ItemVisuals.ItemLayer | 1 << HallLook.DecorLayer), QueryTriggerInteraction.Ignore))
                 d = hit.distance;
             pos = pivot + back.normalized * d;
         }

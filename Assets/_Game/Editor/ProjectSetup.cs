@@ -36,6 +36,7 @@ namespace DearOcean.EditorTools
             MakeMaterial("Lit", "Universal Render Pipeline/Lit", false);
             MakeMaterial("Glass", "Universal Render Pipeline/Lit", true);
             MakeMaterial("Particle", "Universal Render Pipeline/Particles/Unlit", true);
+            MakeMaterial("LitGlow", "Universal Render Pipeline/Lit", false, glow: true);
 
             if (!File.Exists(ScenePath))
             {
@@ -64,7 +65,8 @@ namespace DearOcean.EditorTools
             Debug.Log("[DearOcean] project setup done");
         }
 
-        static void MakeMaterial(string name, string shader, bool transparent)
+        // glow: emission on, so builds keep the Lit variant that Mats.Lit(colour, glow) switches on at run time
+        static void MakeMaterial(string name, string shader, bool transparent, bool glow = false)
         {
             var path = $"{Root}/Resources/Materials/{name}.mat";
             if (File.Exists(path)) return;
@@ -76,6 +78,13 @@ namespace DearOcean.EditorTools
                 m.SetFloat("_Blend", 0f);
             }
             BaseShaderGUI.SetupMaterialBlendMode(m);
+            if (glow)
+            {
+                // a new material says "emission is black", and URP's import check would switch the keyword back off
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", Color.white);
+            }
             AssetDatabase.CreateAsset(m, path);
         }
 
