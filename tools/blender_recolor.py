@@ -1,6 +1,6 @@
 """Put the concept image's own colours back on a TRELLIS model.
 
-    blender -b -P tools/blender_recolor.py -- <model.glb> <image.png> <out.glb>
+    blender -b -P tools/blender_recolor.py -- <model.glb> <image.png> <out.glb> [k=16]
 
 TRELLIS de-lights the image when it bakes the texture, and can shift the colours a long way: on base_body_v1 the
 peach skin came out orange and the brown hair cap near black, on every seed. The image is the design, so its colours win.
@@ -18,7 +18,7 @@ from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, image_path, out = (os.path.abspath(a) for a in argv[:3])
-K = 16
+K = int(next((a[2:] for a in argv[3:] if a.startswith("k=")), 16))  # more clusters keep close colours apart (cream cardigan vs skin)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)

@@ -15,9 +15,9 @@ namespace DearOcean
         public int shownRevision = -1;
         public readonly Dictionary<string, GameObject> visuals = new Dictionary<string, GameObject>();
 
-        Renderer backTop, backBottom, floor, water;
+        Renderer back, floor, water;
         GameObject winterDecor, oceanDecor;
-        ParticleSystem snow;
+        ParticleSystem snow, bubbles;
         TextMesh label;
         GameObject canopy, styleShell;
         string shownStyle, shownTheme;
@@ -44,9 +44,9 @@ namespace DearOcean
             ApplyStyle(tank.styleId);
 
             floor = P(root, PrimitiveType.Cube, V(0, -0.06f, 0), V(w, 0.12f, d), Color.white).GetComponent<Renderer>();
-            backBottom = P(root, PrimitiveType.Cube, V(0, h * 0.3f, d / 2 + 0.03f), V(w, h * 0.6f, 0.04f), Color.white).GetComponent<Renderer>();
-            backTop = P(root, PrimitiveType.Cube, V(0, h * 0.8f, d / 2 + 0.03f), V(w, h * 0.4f, 0.04f), Color.white).GetComponent<Renderer>();
+            back = P(root, PrimitiveType.Cube, V(0, h / 2, d / 2 + 0.03f), V(w, h, 0.04f), Color.white).GetComponent<Renderer>();
             water = P(root, PrimitiveType.Quad, V(0, h / 2, -d / 2 - 0.01f), V(w, h, 1), Color.white, glass: true).GetComponent<Renderer>();
+            bubbles = WaterLook.Build(root, w, h, d);
 
             items = new GameObject("Items").transform;
             items.SetParent(root, false);
@@ -105,7 +105,7 @@ namespace DearOcean
             canopy = null;
             TankShell.Build(styleShell.transform, inner, TankSpecs.SizeRank(tank.sizeId), styleId);
             StaticBatchingUtility.Combine(styleShell);
-            if (backTop) ApplyTheme(shownTheme);
+            if (back) ApplyTheme(shownTheme);
         }
 
         void RefreshFontTexture(Font font)
@@ -118,6 +118,8 @@ namespace DearOcean
             Font.textureRebuilt -= RefreshFontTexture;
             if (labelMaterial) Kill(labelMaterial);
         }
+
+        void Update() => WaterLook.Tick();
 
         public void SetWalkPresentation(bool walking)
         {
@@ -159,14 +161,18 @@ namespace DearOcean
         {
             shownTheme = themeId;
             bool winter = themeId == "winter";
-            backTop.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#075A9B" : tankId == "tank_b" ? "#4FB3D3" : "#26C9C3"), 0.8f);
-            backBottom.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#098AC4" : tankId == "tank_b" ? "#8ED3E6" : "#65E5CF"), 0.8f);
+            // pale at the surface, deep at the bottom (map mockup 2-1)
+            back.sharedMaterial = WaterLook.Back(
+                Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#46A6EC" : tankId == "tank_b" ? "#BDF0F5" : "#8FE3F7"),
+                Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#0B4F9E" : tankId == "tank_b" ? "#4FB3D3" : "#2F8FDB"));
             floor.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#FAFCFE" : "#EBD8B0"));
             water.sharedMaterial = Mats.Glass(new Color(0.93f, 0.98f, 1f, 0.05f)); // clear glass: no tint over the water
             winterDecor.SetActive(winter);
             oceanDecor.SetActive(!winter);
             if (winter && !snow.isPlaying) snow.Play();
             if (!winter && snow.isPlaying) snow.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (!winter && !bubbles.isPlaying) bubbles.Play();
+            if (winter && bubbles.isPlaying) bubbles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         public void ShowSaved(Game game)

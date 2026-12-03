@@ -44,7 +44,6 @@ if floor:
     bm.transform(body.matrix_world)
     zs = [v.co.z for v in bm.verts]
     cut = min(zs) + floor / 100 * (max(zs) - min(zs))
-    # left open: a cap has no UVs and would bake a stray colour into the soles; the voxel copy is capped below
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, cut),
                            plane_no=(0, 0, 1), clear_inner=True)
     bm.transform(body.matrix_world.inverted())
@@ -60,6 +59,26 @@ def only(*objs):
     bpy.context.view_layer.objects.active = objs[-1]
 
 
+# 0. close the source's holes (the floor cut's, and image-to-3D's own: char5_girl_v1 had 48 open edges on the hair).
+# Left open, the voxel pass sinks a pit into each and the bakes see through them to the dark inside. Seam copies are
+# merged first so seams stay shut; each new face corner takes its UV from a neighbouring face, so it bakes the colour
+# around it. A floor cut is closed too: the soles then bake their own colour, not a stray one.
+bm = bmesh.new()
+bm.from_mesh(body.data)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+made = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=200)["faces"]  # sides: the most a hole may have
+uv_layer = bm.loops.layers.uv.active
+if uv_layer:
+    for f in made:
+        for loop in f.loops:
+            near = next((x for x in loop.vert.link_loops if x.face not in made), None)
+            if near:
+                loop[uv_layer].uv = near[uv_layer].uv
+bm.to_mesh(body.data)
+bm.free()
+if made:
+    print(f"SOURCE HOLES {len(made)} filled")
+
 # 1. a watertight copy, then clean quads
 new = body.copy()
 new.data = body.data.copy()
@@ -69,12 +88,6 @@ for m in list(new.modifiers):
     new.modifiers.remove(m)
 new.vertex_groups.clear()
 new.data.materials.clear()
-if floor:
-    bm = bmesh.new()
-    bm.from_mesh(new.data)
-    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
-    bm.to_mesh(new.data)
-    bm.free()
 size = max(body.dimensions)
 only(new)
 new.data.remesh_voxel_size = size / 300
@@ -97,6 +110,17 @@ for seed in range(5):  # QuadriFlow fails now and then on a given seed
 if len(new.data.polygons) == before:
     sys.exit("QuadriFlow did not run (non-manifold input?)")
 new.data.transform(Matrix.Scale(0.01, 4))
+# QuadriFlow can leave a few tiny holes (char5_girl_v1: three on the back of the hair, at every quad count); closed
+# before the bake, they get the colour of the surface around them instead of dark dots. A fill face can come out
+# facing inward, and a game draws front faces only, so it showed as a hole: turn every face outward
+bm = bmesh.new()
+bm.from_mesh(new.data)
+filled = bmesh.ops.holes_fill(bm, edges=bm.edges, sides=200)["faces"]
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+bm.to_mesh(new.data)
+bm.free()
+if filled:
+    print(f"HOLES {len(filled)} filled")
 bpy.ops.object.shade_smooth()
 
 # 2. fresh UVs

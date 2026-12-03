@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/char5_boy_v1.png",
+ "image_sha256": "3ece0353181d1d467c5af288c3c56ca9134cba3253fc09027a1247b4c6118239",
+ "seed": 3,
+ "settings": {
+  "seed": 3,
+  "resolution": 512,
+  "mesh_simplify": 60,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "8fccc061e4ce567e881ba7ec3077fdbd1041df58ec36f27f4358ca72e4df91dc",
+ "seconds": 52.0,
+ "made": "2026-12-03 13:34:59"
+}

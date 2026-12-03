@@ -30,7 +30,7 @@ namespace DearOcean
             var m = NewMaterial("Lit", Color.white);
             m.mainTexture = Marble();
             m.mainTextureScale = new Vector2(width / 2, depth / 2); // two 1 m tiles per 2 m cell, lined up with the cells
-            m.SetFloat("_Smoothness", 0.6f);
+            m.SetFloat("_Smoothness", 0.72f); // polished: it picks up the hall's reflection probe (AquariumWorld)
             return m;
         }
 
@@ -43,6 +43,8 @@ namespace DearOcean
         // Everything but the atrium; `atrium` and `clear` keep the downlights out of its ring of light
         public static void Build(Transform room, Vector3 atrium, float clear)
         {
+            shine.Clear();
+            shine.Add((atrium, Vector2.one * (clear - 1.4f) * 2, 0, Palette.A(H("#7CC4F4"), 0.5f))); // the atrium tank's glow, beyond its planter
             Downlights(room, atrium, clear);
             foreach (var s in Doorways()) Arch(room, s);
             foreach (var s in CorridorArches()) Arch(room, s);
@@ -50,7 +52,12 @@ namespace DearOcean
             Plants(room);
             foreach (int c in new[] { 16, 19 }) // flower planters either side of the entrance doors
                 Planterbox(room, Floor1.Center(Floor1.Rows - 1, c) + V(c < 18 ? 0.5f : -0.5f, 0, -0.35f));
+            WaterLook.FloorShine(room, shine);
         }
+
+        // light pools for the polished floor, gathered while the lamps and tanks are placed
+        static readonly List<(Vector3 at, Vector2 half, float yaw, Color c)> shine = new List<(Vector3, Vector2, float, Color)>();
+        static readonly Color LampShine = Palette.A(H("#FFC98A"), 0.4f), TankShine = Palette.A(H("#7CC4F4"), 0.45f);
 
         // ---- layout (plain data, so tests can check it) ----
 
@@ -172,6 +179,7 @@ namespace DearOcean
             var post = P(room, PrimitiveType.Cylinder, at + Vector3.up * 0.33f, V(0.13f, 0.33f, 0.13f), Stone, solid: true);
             post.gameObject.layer = DecorLayer;
             Lantern(room, at + Vector3.up * 0.82f, 0.2f);
+            shine.Add((at, Vector2.one * 0.55f, 0, LampShine));
         }
 
         static void Alcoves(Transform room)
@@ -186,6 +194,7 @@ namespace DearOcean
                 var wall = WallOf(s); // the wall's face (FloorLayout puts the tank this far from it)
                 float ax = inner.x / 2 + 0.5f, spring = TankView.StandHeight + inner.y + 0.45f;
                 var face = wall - back * (depth / 2);
+                shine.Add((s.ground - back * (inner.z / 2 + 0.05f), new Vector2(inner.x / 2 + 0.5f, 1.5f), s.yaw, TankShine));
                 Put(room, Band(ax, rise, thick, depth, false), face + up * spring, Vector3.one, Mats.Lit(Frame), rot.eulerAngles);
                 // the tank's light on the wall behind it
                 P(room, PrimitiveType.Cube, wall - back * 0.006f + up * (spring / 2 + 0.15f), V(2 * ax, spring - 0.3f, 0.01f), H("#93A0E2"), rot.eulerAngles, glow: 0.2f);
@@ -196,6 +205,7 @@ namespace DearOcean
                     if (!LanternFits(s, lamp, slots)) continue;
                     P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * (ax + thick + 0.35f)) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
                     Lantern(room, lamp + up * 1.9f, 0.22f);
+                    shine.Add((wall - back * 0.55f + right * (side * (ax + thick + 0.35f)), new Vector2(0.3f, 0.85f), s.yaw, LampShine)); // a streak, as a reflection
                 }
             }
         }
@@ -263,6 +273,7 @@ namespace DearOcean
                     var p = Floor1.Center(r, c);
                     if ((r + c) % 2 != 0 || " @^v=".IndexOf(Floor1.At(r, c)) >= 0 || (p - atrium).sqrMagnitude < clear * clear) continue;
                     Put(room, PrimitiveType.Quad, p + Vector3.up * (Floor1.WallHeight - 0.01f), S(0.5f), m, V(-90, 0, 0), decor: true);
+                    shine.Add((p, Vector2.one * 0.5f, 0, Palette.A(H("#FFF1DA"), 0.3f)));
                 }
         }
 

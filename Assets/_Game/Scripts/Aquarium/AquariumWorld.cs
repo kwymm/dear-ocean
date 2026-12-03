@@ -166,6 +166,20 @@ namespace DearOcean
             solid.height = 20f;
             HallLook.Atrium(room, transform, atrium, radius);
             HallLook.Build(room, atrium, radius + 2.2f);
+            // One reflection of the hall from the atrium, rendered once: polished floors and glass pick it up at no cost per frame
+            var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
+            probe.transform.SetParent(room, false);
+            probe.transform.position = atrium + V(0, 1.6f, 0);
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+            probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
+            probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.resolution = 128;
+            probe.hdr = false;
+            probe.intensity = 0.55f; // a sheen: at full strength the pale ceiling washed the floor out
+            probe.size = V(width + 2, Floor1.WallHeight * 2 + 2, depth + 2);
+            probe.farClipPlane = 60f;
+            probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
+            probe.RenderProbe();
             foreach (float a in new[] { 45f, 135f, 225f, 315f })
             {
                 var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
