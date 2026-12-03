@@ -374,12 +374,9 @@ namespace DearOcean
                     if (NearTankOrDoor(p, r, c, 1.4f)) continue;
                     int seed = r * 7 + c * 13;
                     if ("ABCDKX".IndexOf(ch) >= 0 && seed % 2 == 0) Rocks(room, p, seed);
-                    else if (seed % 3 != 0) RoundPlanter(room, p, 0.42f, true, seed);
-                    else
-                    {
-                        var plant = AquariumWorld.Prop(room, "prop_plant", p, 1.1f, true, seed % 360, V(0.6f, 1f, 0.6f));
-                        if (plant) SetLayer(plant, DecorLayer);
-                    }
+                    else if (seed % 3 == 1) RoundPlanter(room, p, 0.42f, true, seed);
+                    else if (seed % 3 == 2) Plant(room, "plant_topiary_small", p, 0.95f, true, seed, V(0.5f, 1, 0.5f));
+                    else Plant(room, "plant_leafy_pot", p, 1.3f, true, seed, V(0.5f, 1, 0.5f));
                 }
             Islands(room);
             Lobby(room);
@@ -414,13 +411,8 @@ namespace DearOcean
                 foreach (var s in Floor1.Slots)
                     clear &= (s.ground - at).magnitude > TankSpecs.Inner(s.sizeId).z / 2 + 3.2f;
                 if (!clear) continue;
-                RoundPlanter(room, at, 0.8f, true, best.r * 7 + best.c * 13);
-                for (int i = 0; i < 10; i++) // flowers round its rim
-                {
-                    var d = Quaternion.Euler(0, i * 36f, 0) * Vector3.forward;
-                    Put(room, Blob(), at + d * 0.62f + Vector3.up * 0.62f, V(0.32f, 0.26f, 0.32f), Mats.Lit(i % 2 == 0 ? Leaf2 : Leaf), V(0, i * 36, 0), decor: true);
-                    Put(room, Blob(), at + d * 0.66f + Vector3.up * 0.76f, S(0.15f), Mats.Lit(i % 3 == 0 ? Bloom2 : Bloom), decor: true);
-                }
+                RoundPlanter(room, at, 0.6f, true, best.r * 7 + best.c * 13);
+                foreach (int z in new[] { -1, 1 }) RoundPlanter(room, at + V(0, 0, z * 1.05f), 0.4f, false, best.r + z);
                 foreach (int x in new[] { -1, 1 }) Bollard(room, at + V(x * 1.5f, 0, 0));
             }
         }
@@ -438,29 +430,21 @@ namespace DearOcean
             }
         }
 
-        // A round stone planter `radius` wide: with a small tree, or a leafy bush with flowers
+        // The plants are models of the chosen mockup (art/mockups/2026-12-03/plants_1.png: cream marble, brass band,
+        // purple flowers). A round planter `radius` wide holds a tree (as tall as the closed halls allow) or flowers.
         static void RoundPlanter(Transform room, Vector3 at, float radius, bool tree, int seed)
         {
-            Vector3 up = Vector3.up;
-            float h = tree ? 0.5f : 0.42f;
-            var pot = Put(room, Cylinder(), at + up * (h / 2), V(radius * 2, h / 2, radius * 2), Mats.Lit(Planter), decor: true);
-            Shade(at, Vector2.one * radius * 1.6f, 0);
-            pot.gameObject.AddComponent<BoxCollider>(); // fitted to the pot
-            Put(room, Cylinder(), at + up * h, V(radius * 2.15f, 0.03f, radius * 2.15f), Mats.Lit(Trim), decor: true);
-            Put(room, Cylinder(), at + up * (h + 0.03f), V(radius * 1.8f, 0.01f, radius * 1.8f), Mats.Lit(Soil), decor: true);
-            Vector3 Dir(int i, int n) => Quaternion.Euler(0, seed * 37 + i * 360f / n, 0) * Vector3.forward;
-            if (tree)
-            {
-                Put(room, Cylinder(), at + up * (h + 0.6f), V(0.09f, 0.6f, 0.09f), Mats.Lit(Bark), decor: true);
-                for (int i = 0; i < 5; i++)
-                    Put(room, Blob(), at + Dir(i, 5) * 0.36f + up * (h + 1.15f + (i % 2) * 0.22f), V(0.8f, 0.6f, 0.8f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 40, 0), decor: true);
-                Put(room, Blob(), at + up * (h + 1.55f), V(0.75f, 0.55f, 0.75f), Mats.Lit(Leaf2), decor: true);
-                return;
-            }
-            for (int i = 0; i < 4; i++)
-                Put(room, Blob(), at + Dir(i, 4) * radius * 0.4f + up * (h + 0.16f), V(0.42f, 0.36f, 0.42f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 50, 0), decor: true);
-            for (int i = 0; i < 5; i++)
-                Put(room, Blob(), at + Dir(i, 5) * radius * 0.6f + up * (h + 0.3f + (i % 2) * 0.05f), S(0.16f), Mats.Lit(i % 2 == 0 ? Bloom : Bloom2), decor: true);
+            var box = V(radius * 1.7f, 1, radius * 1.7f);
+            if (tree) Plant(room, "plant_tree_large", at, Mathf.Min(3.2f, radius * 5.2f), true, seed, box);
+            else Plant(room, "plant_flower_round", at, radius * 1.05f, false, seed, box);
+        }
+
+        // `size` is the model's height, or else its largest half-extent; `box` the collider and the shadow under it
+        static void Plant(Transform room, string id, Vector3 at, float size, bool byHeight, int seed, Vector3 box, float yaw = float.NaN)
+        {
+            var plant = AquariumWorld.Prop(room, id, at, size, byHeight, float.IsNaN(yaw) ? seed * 37 % 360 : yaw, box);
+            if (plant) SetLayer(plant, DecorLayer);
+            Shade(at, new Vector2(box.x, box.z) * 0.95f, float.IsNaN(yaw) ? 0 : yaw);
         }
 
         // Three grey boulders and a tuft of sea grass
@@ -478,17 +462,7 @@ namespace DearOcean
                 Put(room, Cylinder(), at + Quaternion.Euler(0, seed * 17 + i * 120, 0) * Vector3.forward * 0.5f + Vector3.up * 0.25f, V(0.05f, 0.25f, 0.05f), Mats.Lit(Leaf), V(8 * (i - 1), 0, 10), decor: true);
         }
 
-        static void Planterbox(Transform room, Vector3 at)
-        {
-            var box = P(room, PrimitiveType.Cube, at + Vector3.up * 0.28f, V(1.2f, 0.56f, 0.6f), Planter, solid: true);
-            Shade(at, new Vector2(0.85f, 0.5f), 0);
-            box.gameObject.layer = DecorLayer;
-            P(room, PrimitiveType.Cube, at + Vector3.up * 0.57f, V(1.28f, 0.05f, 0.68f), Trim).gameObject.layer = DecorLayer;
-            for (int i = 0; i < 4; i++)
-                Put(room, Blob(), at + V(-0.42f + i * 0.28f, 0.72f, 0), V(0.42f, 0.36f, 0.42f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 50, 0), decor: true);
-            for (int i = 0; i < 5; i++)
-                Put(room, Blob(), at + V(-0.45f + i * 0.22f, 0.9f + (i % 2) * 0.05f, (i % 2 - 0.5f) * 0.12f), S(0.17f), Mats.Lit(i % 2 == 0 ? Bloom : Bloom2), decor: true);
-        }
+        static void Planterbox(Transform room, Vector3 at) => Plant(room, "plant_box_long", at, 0.62f, false, 0, V(1.2f, 1, 0.6f), 0);
 
         static void Downlights(Transform room, Vector3 atrium, float clear)
         {
