@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/base_body_boy_hair_v2.png",
+ "image_sha256": "47c7f53522846ce72a6cd2c1e1fa6ff9177a2b1cd8500663e0518c5df7c39478",
+ "seed": 2,
+ "settings": {
+  "seed": 2,
+  "resolution": 512,
+  "mesh_simplify": 60,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "52df28dc3c735100d3e5159c13925f722444364c1a9b7b54b7d9835b197e3733",
+ "seconds": 31.3,
+ "made": "2026-12-03 10:52:56"
+}

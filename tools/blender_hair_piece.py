@@ -10,7 +10,8 @@ with_hair.glb    TRELLIS model of the base image edited to wear the hairstyle (s
 - Hair: faces whose texture colour is a brown (warm hue, some saturation, not light), in the piece connected to the top
   of the model (eyes, brows and mouth are small islands of brown on the face and drop out), minus anything inside the
   base body. Skin, blush and nose are too light, innerwear and socks too grey.
-- The open shell is closed with a thin inward solidify and reduced to target_tris (default 3000). It gets one material,
+- The open shell is lifted onto the cap, thickened inward, rebuilt from voxels into one smooth solid, softened and
+  reduced to target_tris (default 3000). It gets one material,
   "Hair", in the cut's median colour: flat colour, the game gives it a soft gloss (look 2, ModelImportSettings).
 """
 import math
@@ -125,7 +126,8 @@ for f in bm.faces:
     if is_hair[f.index]:
         c = f.calc_center_median()
         loc, nrm, _, _ = tree.find_nearest(c)
-        if loc is not None and ((c - loc).dot(nrm) * outward < 0 or (c.z < cap_low and (c - loc).length < 0.015 * height)):
+        # hair just under the cap stays (it is lifted over it below); deeper faces are the hair model's own skull
+        if loc is not None and ((c - loc).dot(nrm) * outward < -0.02 * height or (c.z < cap_low and (c - loc).length < 0.015 * height)):
             inside.add(f.index)
 seed = max((f for f in bm.faces if is_hair[f.index]), key=lambda f: f.calc_center_median().z)
 keep, stack = {seed.index}, [seed]
@@ -150,12 +152,30 @@ cut_faces = len(piece.data.polygons)
 
 bpy.context.view_layer.objects.active = piece
 piece.select_set(True)
-sub = piece.modifiers.new("round", "SUBSURF")  # TRELLIS gives the hair only ~2k faces: round off the shards
-sub.levels = 1
-bpy.ops.object.modifier_apply(modifier=sub.name)
+LIFT = 0.006  # of the height: the hair sits on the cap instead of dipping under it in patches
+bm = bmesh.new()
+bm.from_mesh(piece.data)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+# small holes in the cut (a dropped face or two) would stay as dents in the solid
+bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=24)
+bm.normal_update()
+for v in bm.verts:
+    loc, nrm, _, _ = tree.find_nearest(v.co)
+    under = max(0.0, -(v.co - loc).dot(nrm) * outward) if loc is not None and v.co.z >= cap_low else 0.0
+    v.co += v.normal * (LIFT * height + under)
+bm.to_mesh(piece.data)
+bm.free()
+# one solid, smooth volume: thicken the open shell, rebuild it from voxels (fuses layers, fills small gaps, melts
+# TRELLIS's creases), then soften what is left
 sol = piece.modifiers.new("close", "SOLIDIFY")
-sol.thickness, sol.offset = 0.006 * height, -1  # inward: the outer surface stays where TRELLIS put it
+sol.thickness, sol.offset = 0.015 * height, -1  # inward: the outer surface stays where TRELLIS put it
 bpy.ops.object.modifier_apply(modifier=sol.name)
+rem = piece.modifiers.new("solid", "REMESH")
+rem.mode, rem.voxel_size = "VOXEL", 0.005 * height
+bpy.ops.object.modifier_apply(modifier=rem.name)
+smooth = piece.modifiers.new("soften", "SMOOTH")
+smooth.factor, smooth.iterations = 0.5, 10
+bpy.ops.object.modifier_apply(modifier=smooth.name)
 tris = sum(len(p.vertices) - 2 for p in piece.data.polygons)
 if target < tris:
     dec = piece.modifiers.new("dec", "DECIMATE")
