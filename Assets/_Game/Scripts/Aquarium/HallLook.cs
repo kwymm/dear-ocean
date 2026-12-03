@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static DearOcean.Shapes;
@@ -8,7 +9,9 @@ namespace DearOcean
     // The 1F interior from the user's pick, map mockup 2-1 (art/mockups/2026-12-03/map2_1.png):
     // - a lavender and cream marble checker floor, cream stone walls with a skirting and a cornice, a light ceiling with downlights
     // - grey-blue stone columns, and arches over every doorway and across the corridors
-    // - a stone arch with two lanterns around each wall tank, potted plants in the corners
+    // - each wall tank a rounded window in a bulge of the wall (TankShell), a lantern either side and a planter under it
+    // - small trees, potted plants and flower bushes in the halls' corners, rocks in the coastal and reef halls, and a
+    //   planted island with lantern posts in the middle of the big halls
     // - the atrium: a glowing cylinder tank on a planter under a ring of light, with banners, kiosks and a ring of columns
     // Lamps glow by emission only (no real-time lights). Small decor sits on DecorLayer, which the walk camera stops drawing
     // beyond DecorDistance: nothing hides the halls behind a wall, so they would all be drawn.
@@ -19,10 +22,11 @@ namespace DearOcean
 
         static Color H(string hex) => Palette.Hex(hex);
         public static readonly Color Wall = H("#ECE2D7"), Ceiling = H("#E2DCEC");
-        static readonly Color Lavender = H("#C9C1E3"), Pale = H("#F1EDF5"), Grout = H("#F8F6FB"),
-            Trim = H("#F6F0E8"), Skirting = H("#B8B1C9"), Stone = H("#9BA1BB"), Frame = H("#E2D4C3"), StoneTrim = H("#D8D2E2"),
+        internal static readonly Color Lavender = H("#C9C1E3"), Pale = H("#F1EDF5"), Grout = H("#F8F6FB"),
+            Trim = H("#F6F0E8"), Skirting = H("#B8B1C9"), Stone = H("#9BA1BB"), StoneTrim = H("#D8D2E2"),
             Brass = H("#A9834F"), Lamp = H("#FFC072"), Leaf = H("#5F9F4F"), Leaf2 = H("#86BC5E"),
-            Bloom = H("#A98BE2"), Bloom2 = H("#CDB9F3"), Planter = H("#E6DDD2"), Wood = H("#B98C63");
+            Bloom = H("#A98BE2"), Bloom2 = H("#CDB9F3"), Planter = H("#E6DDD2"), Wood = H("#B98C63"),
+            Bark = H("#8A6446"), Soil = H("#6B5A48"), Rock = H("#9A97A6"), Rock2 = H("#B7B3C0");
         static readonly (int dr, int dc)[] Steps = { (-1, 0), (1, 0), (0, -1), (0, 1) };
 
         public static Material Floor(float width, float depth)
@@ -182,30 +186,27 @@ namespace DearOcean
             shine.Add((at, Vector2.one * 0.55f, 0, LampShine));
         }
 
+        // Beside each tank's window: a lantern on the wall and a round planter under it, where there is room
         static void Alcoves(Transform room)
         {
-            const float thick = 0.26f, depth = 0.18f, rise = 0.45f;
             var slots = Floor1.Slots;
+            int k = 0;
             foreach (var s in slots)
             {
                 var inner = TankSpecs.Inner(s.sizeId);
                 var rot = Quaternion.Euler(0, s.yaw, 0);
                 Vector3 back = rot * Vector3.forward, right = rot * Vector3.right, up = Vector3.up;
                 var wall = WallOf(s); // the wall's face (FloorLayout puts the tank this far from it)
-                float ax = inner.x / 2 + 0.5f, spring = TankView.StandHeight + inner.y + 0.45f;
-                var face = wall - back * (depth / 2);
+                float aside = TankShell.HalfWidth(inner) + 0.45f;
                 shine.Add((s.ground - back * (inner.z / 2 + 0.05f), new Vector2(inner.x / 2 + 0.5f, 1.5f), s.yaw, TankShine));
-                Put(room, Band(ax, rise, thick, depth, false), face + up * spring, Vector3.one, Mats.Lit(Frame), rot.eulerAngles);
-                // the tank's light on the wall behind it
-                P(room, PrimitiveType.Cube, wall - back * 0.006f + up * (spring / 2 + 0.15f), V(2 * ax, spring - 0.3f, 0.01f), H("#93A0E2"), rot.eulerAngles, glow: 0.2f);
                 foreach (int side in new[] { -1, 1 })
                 {
-                    P(room, PrimitiveType.Cube, face + right * (side * (ax + thick / 2)) + up * (spring / 2), V(thick, spring, depth), Frame, rot.eulerAngles);
-                    var lamp = wall - back * 0.2f + right * (side * (ax + thick + 0.35f));
+                    var lamp = wall - back * 0.2f + right * (side * aside);
                     if (!LanternFits(s, lamp, slots)) continue;
-                    P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * (ax + thick + 0.35f)) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
+                    P(room, PrimitiveType.Cube, wall - back * 0.1f + right * (side * aside) + up * 1.95f, V(0.05f, 0.05f, 0.2f), Brass, rot.eulerAngles).gameObject.layer = DecorLayer;
                     Lantern(room, lamp + up * 1.9f, 0.22f);
-                    shine.Add((wall - back * 0.55f + right * (side * (ax + thick + 0.35f)), new Vector2(0.3f, 0.85f), s.yaw, LampShine)); // a streak, as a reflection
+                    shine.Add((wall - back * 0.55f + right * (side * aside), new Vector2(0.3f, 0.85f), s.yaw, LampShine)); // a streak, as a reflection
+                    RoundPlanter(room, wall - back * 0.5f + right * (side * aside), 0.36f, false, k++);
                 }
             }
         }
@@ -221,14 +222,15 @@ namespace DearOcean
             foreach (var o in slots)
             {
                 if (o == s || o.yaw != s.yaw) continue;
-                float reach = TankSpecs.Inner(o.sizeId).x / 2 + 0.7f + 0.3f; // its arch and pilaster, and room for the lamp
+                float reach = TankShell.HalfWidth(TankSpecs.Inner(o.sizeId)) + 0.4f; // its wall bulge, and room for the planter
                 if (Mathf.Abs(Vector3.Dot(WallOf(o) - wall, rot * Vector3.forward)) < 0.1f && Mathf.Abs(Vector3.Dot(WallOf(o) - lamp, rot * Vector3.right)) < reach)
                     return false;
             }
             return true;
         }
 
-        // A potted plant in each corner of the halls and the lobby, away from the tanks
+        // Something green in each corner of the halls and the lobby, away from the tanks and doorways: a small tree, a
+        // potted plant, or in the coastal and reef halls rocks; then an island in the big halls
         static void Plants(Transform room)
         {
             const float inset = Floor1.Cell / 2 - Floor1.WallThickness / 2 - 0.45f;
@@ -241,15 +243,107 @@ namespace DearOcean
                     int we = Floor1.Walled(r, c - 1, r, c) ? -1 : Floor1.Walled(r, c + 1, r, c) ? 1 : 0;
                     if (ns == 0 || we == 0) continue;
                     var p = Floor1.Center(r, c) + V(we * inset, 0, -ns * inset);
-                    bool near = false;
-                    foreach (var s in Floor1.Slots)
-                        near |= (s.ground - p).magnitude < TankSpecs.Inner(s.sizeId).x / 2 + 1.4f;
-                    foreach (var (dr, dc) in Steps)
-                        near |= Floor1.At(r + dr, c + dc) == '+';
-                    if (near) continue;
-                    var plant = AquariumWorld.Prop(room, "prop_plant", p, 1.1f, true, (r * 7 + c * 13) % 360, V(0.6f, 1f, 0.6f));
-                    if (plant) SetLayer(plant, DecorLayer);
+                    if (NearTankOrDoor(p, r, c, 1.4f)) continue;
+                    int seed = r * 7 + c * 13;
+                    if ("ABCDKX".IndexOf(ch) >= 0 && seed % 2 == 0) Rocks(room, p, seed);
+                    else if (seed % 3 != 0) RoundPlanter(room, p, 0.42f, true, seed);
+                    else
+                    {
+                        var plant = AquariumWorld.Prop(room, "prop_plant", p, 1.1f, true, seed % 360, V(0.6f, 1f, 0.6f));
+                        if (plant) SetLayer(plant, DecorLayer);
+                    }
                 }
+            Islands(room);
+            Lobby(room);
+        }
+
+        static bool NearTankOrDoor(Vector3 p, int r, int c, float clear)
+        {
+            foreach (var s in Floor1.Slots)
+                if ((s.ground - p).magnitude < TankShell.HalfWidth(TankSpecs.Inner(s.sizeId)) + clear) return true;
+            foreach (var (dr, dc) in Steps)
+                if (Floor1.At(r + dr, c + dc) == '+') return true;
+            return false;
+        }
+
+        // A round planter with a tree and a ring of flowers, and two lantern posts, in the middle of each hall of 20 cells
+        // or more, on the cell nearest its centre that is clear of the tanks' fronts
+        static void Islands(Transform room)
+        {
+            foreach (char ch in Floor1.Halls.Keys)
+            {
+                if (!ClosedHall(ch)) continue;
+                var cells = new List<(int r, int c)>();
+                var sum = Vector3.zero;
+                for (int r = 0; r < Floor1.Rows; r++)
+                    for (int c = 0; c < Floor1.Cols; c++)
+                        if (Floor1.At(r, c) == ch) { cells.Add((r, c)); sum += Floor1.Center(r, c); }
+                if (cells.Count < 20) continue;
+                var mid = sum / cells.Count;
+                var best = cells.OrderBy(rc => (Floor1.Center(rc.r, rc.c) - mid).sqrMagnitude).First();
+                var at = Floor1.Center(best.r, best.c);
+                bool clear = true;
+                foreach (var s in Floor1.Slots)
+                    clear &= (s.ground - at).magnitude > TankSpecs.Inner(s.sizeId).z / 2 + 3.2f;
+                if (!clear) continue;
+                RoundPlanter(room, at, 0.8f, true, best.r * 7 + best.c * 13);
+                for (int i = 0; i < 10; i++) // flowers round its rim
+                {
+                    var d = Quaternion.Euler(0, i * 36f, 0) * Vector3.forward;
+                    Put(room, Blob(), at + d * 0.62f + Vector3.up * 0.62f, V(0.32f, 0.26f, 0.32f), Mats.Lit(i % 2 == 0 ? Leaf2 : Leaf), V(0, i * 36, 0), decor: true);
+                    Put(room, Blob(), at + d * 0.66f + Vector3.up * 0.76f, S(0.15f), Mats.Lit(i % 3 == 0 ? Bloom2 : Bloom), decor: true);
+                }
+                foreach (int x in new[] { -1, 1 }) Bollard(room, at + V(x * 1.5f, 0, 0));
+            }
+        }
+
+        // The lobby, either side of the way in: small trees, and flower planters by the doors
+        static void Lobby(Transform room)
+        {
+            foreach (int x in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { 3.5f, -2.5f })
+                    RoundPlanter(room, Floor1.Start + V(x * 5f, 0, z), 0.5f, true, x + (int)z);
+                RoundPlanter(room, Floor1.Start + V(x * 3f, 0, -4.2f), 0.4f, false, x);
+            }
+        }
+
+        // A round stone planter `radius` wide: with a small tree, or a leafy bush with flowers
+        static void RoundPlanter(Transform room, Vector3 at, float radius, bool tree, int seed)
+        {
+            Vector3 up = Vector3.up;
+            float h = tree ? 0.5f : 0.42f;
+            var pot = Put(room, Cylinder(), at + up * (h / 2), V(radius * 2, h / 2, radius * 2), Mats.Lit(Planter), decor: true);
+            pot.gameObject.AddComponent<BoxCollider>(); // fitted to the pot
+            Put(room, Cylinder(), at + up * h, V(radius * 2.15f, 0.03f, radius * 2.15f), Mats.Lit(Trim), decor: true);
+            Put(room, Cylinder(), at + up * (h + 0.03f), V(radius * 1.8f, 0.01f, radius * 1.8f), Mats.Lit(Soil), decor: true);
+            Vector3 Dir(int i, int n) => Quaternion.Euler(0, seed * 37 + i * 360f / n, 0) * Vector3.forward;
+            if (tree)
+            {
+                Put(room, Cylinder(), at + up * (h + 0.6f), V(0.09f, 0.6f, 0.09f), Mats.Lit(Bark), decor: true);
+                for (int i = 0; i < 5; i++)
+                    Put(room, Blob(), at + Dir(i, 5) * 0.36f + up * (h + 1.15f + (i % 2) * 0.22f), V(0.8f, 0.6f, 0.8f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 40, 0), decor: true);
+                Put(room, Blob(), at + up * (h + 1.55f), V(0.75f, 0.55f, 0.75f), Mats.Lit(Leaf2), decor: true);
+                return;
+            }
+            for (int i = 0; i < 4; i++)
+                Put(room, Blob(), at + Dir(i, 4) * radius * 0.4f + up * (h + 0.16f), V(0.42f, 0.36f, 0.42f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 50, 0), decor: true);
+            for (int i = 0; i < 5; i++)
+                Put(room, Blob(), at + Dir(i, 5) * radius * 0.6f + up * (h + 0.3f + (i % 2) * 0.05f), S(0.16f), Mats.Lit(i % 2 == 0 ? Bloom : Bloom2), decor: true);
+        }
+
+        // Three grey boulders and a tuft of sea grass
+        static void Rocks(Transform room, Vector3 at, int seed)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var d = Quaternion.Euler(0, seed * 53 + i * 120, 0) * Vector3.forward;
+                float s = 0.75f - i * 0.17f;
+                var rock = Put(room, Blob(), at + d * 0.28f + Vector3.up * (s * 0.3f), V(s * 1.15f, s * 0.8f, s), Mats.Lit(i == 1 ? Rock2 : Rock), V(0, seed * 31 + i * 70, 0), decor: true);
+                if (i == 0) rock.gameObject.AddComponent<BoxCollider>();
+            }
+            for (int i = 0; i < 3; i++)
+                Put(room, Cylinder(), at + Quaternion.Euler(0, seed * 17 + i * 120, 0) * Vector3.forward * 0.5f + Vector3.up * 0.25f, V(0.05f, 0.25f, 0.05f), Mats.Lit(Leaf), V(8 * (i - 1), 0, 10), decor: true);
         }
 
         static void Planterbox(Transform room, Vector3 at)
@@ -550,7 +644,7 @@ namespace DearOcean
         }
 
         // A soft low-poly ball, 1 wide (an octahedron split twice: 128 triangles)
-        static Mesh Blob()
+        internal static Mesh Blob()
         {
             if (blob) return blob;
             var tris = new List<(Vector3, Vector3, Vector3)>();

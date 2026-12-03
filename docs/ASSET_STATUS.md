@@ -10,8 +10,8 @@
 | 에셋 | 종류 | 삼각형 | 1 이미지 | 2 3D | 2.5 정리 | 3 리깅 | 4 동작 | 5 내보내기·게임 | 라이선스 |
 |---|---|---|---|---|---|---|---|---|---|
 | `fish_clownfish` **기준 에셋** | A 물고기 | 2000 | PASS | PASS | PASS (리토폴로지는 지느러미를 지워서 면 줄이기만) | PASS (척추 사슬 7개, 지느러미 뼈 4개에 정점 없음) | PASS (절차형 `swim`·`hover`, 이음매 0) | PASS | PASS |
-| `player`·`player_male` (2026-12-03 공용 기본 몸 `base_body_v1` + 매끈한 머리 v2: 여자 단발, 남자 둥근 머리) | A 캐릭터 | 몸 5666 + 머리 3000 | PASS | PASS (기본 몸 시드 3, 머리 버전 v2는 둘 다 시드 2). 색은 `blender_recolor.py`로 그림 색 복원 | PASS (리토폴로지 + 노멀맵) | PASS (UniRig 기본 시드, 뼈 28개, 이름표 자동. 포즈 테스트 4종 깨끗) | PASS (Blender 스크립트 `walk`·`run`·`idle`, 팔 내린 기본 자세, 파고듦 0%, 손 겹침 0) | PASS (머리는 머리 뼈에 붙음) | PASS |
-| `tank_round_*`, `tank_stone_*` (6종) | D 수조 | 2634~2998 | PASS | PASS | PASS (리토폴로지 + 노멀맵) | N/A | N/A | PASS | PASS |
+| `player`·`player_male` (2026-12-03 시안 `char5_1`: 여자 `char5_girl_v1`, 남자 `char5_boy_v1`) | A 캐릭터 | 7999·7999 | PASS | PASS (`--faces 60` 시드 1). 색은 `blender_recolor.py`로 그림 색 복원(`k=24`, 명암 유지) | PASS (`blender_lowpoly.py`: 원본 면 그대로 줄이기, 노멀맵 없음) | PASS (UniRig, 뼈 28·22개. 새 몸은 `blender_reskin.py`로 가중치 옮김, 머리카락은 머리·목만) | PASS (Blender 스크립트 `walk`·`run`·`idle`) | PASS | PASS |
+| `tank_round_*`, `tank_stone_*` (6종, 2026-12-03 게임에서 뺌: 수조는 `TankShell`이 벽 속 둥근 창으로 만듦. 원본은 `art/models`) | D 수조 | 2634~2998 | PASS | PASS | PASS (리토폴로지 + 노멀맵) | N/A | N/A | 안 씀 | PASS |
 | `prop_plant`, `prop_bench`, `prop_sconce`, `prop_frame`, `prop_stairs`, `prop_table` | D 홀 소품 | 1664, 2766, 822, 1026, 2792, 1500 | PASS | PASS | PASS (리토폴로지 + 노멀맵, 협탁만 면 줄이기: 리토폴로지가 다리를 깨뜨림) | N/A | N/A | PASS | PASS |
 | `floor_walnut`, `wall_teal`, `wainscot_walnut` | 텍스처 | | PASS | N/A | N/A | N/A | N/A | PASS | PASS |
 

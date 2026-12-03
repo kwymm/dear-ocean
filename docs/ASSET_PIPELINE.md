@@ -82,6 +82,8 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
   B -b -P tools/blender_recolor.py -- art/models/x.glb art/concepts/x_alpha.png art/models/x_recolor.glb
   ```
   - 앞에서 보이는 면은 그림 픽셀을 그대로 투영해 굽고, 나머지는 텍스처 색 16개를 각각 그 색이 앞에서 보이는 그림 색으로 바꿉니다. 그림은 모델을 만든 정면 그림이어야 합니다.
+  - 2026-12-03부터 색을 통째로 바꾸지 않고 **옮기기만** 합니다. 텍스처의 밝고 어두운 결은 남아서 얼룩이 생기지 않습니다.
+  - 윤곽 가까이와 앞에서 볼 때 깊이가 갑자기 바뀌는 곳(앞머리 끝, 다리 앞의 신발)에는 그림을 투영하지 않습니다. 그림과 3D의 경계가 조금씩 어긋나서, 머리카락에 피부색 점이 찍혔습니다(`char5`).
 - 고른 파일을 `art/models/x.glb`로 이름을 바꾸고, 다 쓰면 서버를 끕니다.
   - RAM을 확보하려는 것입니다.
   - GPU에는 무거운 모델을 하나씩만 올립니다. TRELLIS 서버를 끄고 나서 WSL의 UniRig를 돌립니다.
@@ -101,9 +103,19 @@ B -b -P tools/blender_review.py -- review_x.png art/models/x_s1.glb art/models/x
   ```
   B -b -P tools/blender_static.py -- art/models/x.glb Assets/_Game/Resources/Models/x.fbx <삼각형 수> [회전 각도]
   ```
-  - 크기와 테두리 구멍 위치(OPENING)를 출력합니다. 수조 테두리는 이 값으로 물 공간에 맞춥니다(`TankShell.Openings`).
+  - 크기와 테두리 구멍 위치(OPENING)를 출력합니다. 수조 테두리 모델을 물 공간에 맞출 때 썼습니다. 2026-12-03부터 1층 수조는 `TankShell`이 코드로 벽 속 둥근 창을 만들고, 모델 6종은 게임에서 뺐습니다.
   - 겹친 정점은 합치지 않습니다. 이 모델은 UV 경계마다 정점이 나뉘어 있어서, 합친 뒤 면을 줄이면 조각나 무너집니다.
-- **캐릭터**: 깨끗한 사각면으로 다시 만듭니다. 복셀로 한 겹짜리 닫힌 몸을 만든 뒤 QuadriFlow로 사각면을 짜고, 원래 색을 새 UV에 구워 옮깁니다.
+- **캐릭터** (2026-12-03부터): TRELLIS 모델의 면과 UV, 텍스처를 그대로 두고 줄이기만 합니다.
+  ```
+  B -b -P tools/blender_lowpoly.py -- art/models/x_recolor.glb art/models/x_lowpoly.glb 8000
+  ```
+  - 밖으로 나갈 길이 없는 면을 지웁니다. 피부 밑에 겹친 안쪽 겹으로, 보통 60% 정도입니다. 그다음 UV 경계의 겹친 정점을 합치고 모서리를 접어 줄입니다.
+  - **리토폴로지를 쓰지 않는 이유**: 몸을 복셀로 다시 짜고 색을 새 UV에 다시 구우면 TRELLIS 모델에 없던 혹과 패임, 들쭉날쭉한 색 경계, 얼룩이 생깁니다. 게임 속 `char5` 두 캐릭터가 울퉁불퉁해 보인 원인이 이것이었습니다. 원본 면은 매끈하고 노멀맵도 필요 없습니다.
+  - 이미 리깅한 캐릭터의 몸만 바꿀 때는 뼈와 가중치를 옛 몸에서 옮깁니다. 동작·이름표·부착 뼈는 그대로 씁니다. 그다음 `blender_hair_weights.py`를 돌립니다.
+    ```
+    B -b -P tools/blender_reskin.py -- art/rigged/x_rigged.glb art/models/x_lowpoly.glb <임시>/x_reskin.glb
+    ```
+- **예전 방식 (캐릭터 리토폴로지)**: 복셀로 한 겹짜리 닫힌 몸을 만든 뒤 QuadriFlow로 사각면을 짜고, 원래 색을 새 UV에 구워 옮깁니다. 사물·수조에는 아직 씁니다.
   ```
   B -b -P tools/blender_retopo.py -- art/models/x.glb art/models/x_retopo.glb 3000
   ```
@@ -260,8 +272,8 @@ B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.p
 ## 지금까지 확인한 것
 
 **2026-12-03: 새 캐릭터 두 명** (사용자 그림 느낌의 시안 `char5_1` 선택, 여자 `char5_girl_v1` = `player`, 남자 `char5_boy_v1` = `player_male`): `--faces 60` 시드 1, 색 되돌리기 `k=40`, 리토폴로지 4000 사각면 → 여자 7604·남자 7490 삼각형, 뼈 28·22개, 동작 3개.
-- 여자 뒷머리: 색 얼룩은 위 정리로 없앴습니다. 밑단과 뒤통수 가운데에 작은 홈 세 곳이 남아 게임에서 어둡게 보입니다. 원본 TRELLIS 머리 껍질이 얇고 겹쳐 있는 자리입니다. 면 펴기, 바깥 껍질로 들어 올리기, 안 보이는 면 지우기는 효과가 없었습니다. 다른 시드로 다시 만들거나 머리를 조각으로 바꿀 곳입니다.
-- 여자 오른손에 파란 얼룩이 조금 있습니다(색 되돌리기).
+- 같은 날 다시 만듦: 두 캐릭터가 게임에서 울퉁불퉁해 보였습니다. 원인은 리토폴로지(혹, 패임, 다시 구운 색의 얼룩, 노멀맵)였습니다. 원본 면을 그대로 줄이는 방식(`blender_lowpoly.py`, 8000 삼각형)과 명암을 남기는 색 되돌리기(`k=24`)로 바꾸고, 뼈와 동작은 `blender_reskin.py`로 그대로 옮겼습니다. 여자 뒷머리의 홈과 오른손의 파란 얼룩도 함께 없어졌습니다.
+  - 머리만 매끈한 조각으로 바꾸는 방법(`blender_hair_piece.py`를 캐릭터 자신의 머리에 쓰기)도 해 봤습니다. 앞머리 결과 남자 머리 모양이 뭉개져서 쓰지 않았습니다.
 
 **2026-12-03: 매끈한 머리 v2** (사용자 선택: 여자 `hair3_2` 단발, 남자 `hair3_3` 둥근 머리): Codex 그림 그대로(몸 겹침 98.7%), `--faces 60` 시드 1·2·3 중 둘 다 시드 2(남자 시드 3은 뒤통수에 입 무늬). 색 되돌리기 → 머리 조각 각 3000 삼각형.
 

@@ -5,8 +5,13 @@
 TRELLIS de-lights the image when it bakes the texture, and can shift the colours a long way: on base_body_v1 the
 peach skin came out orange and the brown hair cap near black, on every seed. The image is the design, so its colours win.
 - Parts seen from the front take the image's pixels: a front projection, baked into the model's own UVs. The image
-  must be the front view the model was made from, with the background transparent (or plain).
-- Everywhere else, each k-means colour of the texture becomes the image colour that colour shows at the front.
+  must be the front view the model was made from, with the background transparent (or plain). Only faces turned
+  toward the front take it (fading out from 0.6 to 0.3), and not near an outline or a step in depth seen from the
+  front: the picture's edges never match the model's exactly, and put skin-coloured specks on hair and shoes (char5).
+- Everywhere else the texture keeps its own light and shade and only its colours move: each k-means colour of the
+  texture is matched to the image colour it shows at the front, and every texel is shifted by its nearby colours'
+  moves, weighted by closeness. (Replacing each texel by its cluster's colour, as before, broke smooth shading
+  into blotches.)
 """
 import os
 import sys
@@ -38,6 +43,9 @@ R = np.empty(iw * ih * 4, np.float32)
 ref.pixels.foreach_get(R)
 R = R.reshape(ih, iw, 4)  # row 0 is the bottom of the picture
 alpha = R[..., 3] if R[..., 3].min() < 0.5 else (np.abs(R[..., :3] - R[0, 0, :3]).sum(-1) > 0.06).astype(np.float32)
+solid = alpha > 0.5
+for _ in range(max(2, ih // 120)):  # shrink the silhouette: the outline's pixels are not used
+    solid = solid & np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1)
 rows = np.where((alpha > 0.5).sum(1) > 4)[0]  # a few stray pixels do not move the frame
 cols = np.where((alpha > 0.5).sum(0) > 4)[0]
 r0, r1, c0, c1 = rows[0], rows[-1], cols[0], cols[-1]
@@ -72,7 +80,7 @@ for p in o.data.polygons:
         continue  # something else is in front of it
     px, py = to_pixel(c)
     px, py = int(round(px)), int(round(py))
-    if alpha[py, px] < 0.5:
+    if not solid[py, px]:
         continue
     weight[p.index] = min(1.0, (facing - 0.3) / 0.3)  # full at 0.6, fades toward the sides
     face_img[p.index] = R[py, px, :3]
@@ -92,8 +100,28 @@ for k in range(K):
     seen = face_img[(face_lab == k) & ~np.isnan(face_img[:, 0])]
     if len(seen) >= 10:
         mapped[k] = np.median(seen, axis=0)
+front_share = float((weight > 0).mean())  # before the edges below are taken out
+# inner outlines too (the bangs' edge over the forehead, a shoe over the other leg) never match the picture exactly:
+# projected across one, skin went onto hair as specks (char5). Faces near a step in depth, seen from the front, keep
+# the model's own texture; the eyes and mouth lie on smooth skin and keep the picture.
+step = 0.012 * (z1 - z0)
+for p in o.data.polygons:
+    if weight[p.index] == 0:
+        continue
+    c = mw @ p.center
+    for dx, dz in ((step, 0), (-step, 0), (0, step), (0, -step)):
+        hit = tree.ray_cast(Vector((c.x + dx, verts[:, 1].min() - 1, c.z + dz)), Vector((0, 1, 0)))
+        if hit[0] is None or abs(hit[0].y - c.y) > 2 * step:
+            weight[p.index] = 0
+            break
 T1 = np.zeros_like(T)
-T1[mask] = mapped[((cols_t[:, None] - cen[None]) ** 2).sum(-1).argmin(1)]
+shift = mapped - cen
+for s in range(0, len(cols_t), 200000):  # soft: each texel moves with the clusters near its colour
+    c = cols_t[s:s + 200000]
+    d2 = ((c[:, None] - cen[None]) ** 2).sum(-1)
+    wgt = np.exp(-(d2 - d2.min(1, keepdims=True)) / (2 * 0.05 ** 2))
+    cols_t[s:s + 200000] = np.clip(c + (wgt @ shift) / wgt.sum(1, keepdims=True), 0, 1)
+T1[mask] = cols_t
 m = mask.copy()
 for _ in range(16):  # fill the gaps between UV islands so mipmaps do not bleed
     acc = np.zeros_like(T1)
@@ -164,8 +192,7 @@ tex_node.image = result
 o.data.uv_layers.remove(o.data.uv_layers["front"])
 o.data.attributes.remove(o.data.attributes["front_w"])
 result.pack()
-front_share = float((weight > 0).mean())
 assert front_share > 0.05, f"only {front_share:.0%} of faces seen from the front: is the picture the model's front view?"
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True)
 moved = np.abs(mapped - cen).mean()
-print(f"RECOLOR {out}: {front_share:.0%} of faces from the picture, palette shift {moved:.3f}")
+print(f"RECOLOR {out}: {front_share:.0%} of faces seen in the picture, {float((weight > 0).mean()):.0%} take it, palette shift {moved:.3f}")

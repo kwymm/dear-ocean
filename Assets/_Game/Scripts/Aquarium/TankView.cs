@@ -72,12 +72,10 @@ namespace DearOcean
                 P(winterDecor.transform, PrimitiveType.Sphere, V((-0.35f + i * 0.22f) * w, h * (0.65f + 0.07f * (i % 2)), d / 2 - 0.01f), V(0.045f, 0.045f, 0.015f), Palette.Hex("#FFFFFF"));
             snow = MakeSnow(root, w, h, d);
 
-            // Lectern stands beside the shell, clear of the front approach.
-            float plaqueX = w / 2 + 0.65f;
+            // On the name card over the window
             var text = new GameObject("Name");
             text.transform.SetParent(root, false);
-            text.transform.localPosition = V(plaqueX, 0.035f, -d / 2 - 0.02f);
-            text.transform.localEulerAngles = V(70, 0, 0);
+            text.transform.localPosition = TankShell.LabelAt(inner);
             label = text.AddComponent<TextMesh>();
             label.font = UIKit.Font;
             var textShader = Shader.Find("Sprites/Default");
@@ -85,13 +83,13 @@ namespace DearOcean
             labelMaterial.mainTexture = UIKit.Font.material.mainTexture;
             label.GetComponent<MeshRenderer>().sharedMaterial = labelMaterial;
             Font.textureRebuilt += RefreshFontTexture;
-            label.fontSize = 48; label.characterSize = 0.032f;
+            label.fontSize = 48; label.characterSize = 0.026f;
             label.anchor = TextAnchor.MiddleCenter; label.alignment = TextAlignment.Center;
             label.color = Palette.Hex("#211C1B");
 
             var col = gameObject.AddComponent<BoxCollider>();
             col.center = V(0, (h - StandHeight) / 2, 0);
-            col.size = V(w + 0.3f, h + StandHeight + 0.2f, d + 0.3f);
+            col.size = V(2 * TankShell.HalfWidth(inner), h + StandHeight + 0.2f, d + 0.3f); // the wall bulge too
         }
 
         public void ApplyStyle(string styleId)
@@ -103,7 +101,7 @@ namespace DearOcean
             styleShell = new GameObject("StaticShell " + styleId);
             styleShell.transform.SetParent(transform, false);
             canopy = null;
-            TankShell.Build(styleShell.transform, inner, TankSpecs.SizeRank(tank.sizeId), styleId);
+            TankShell.Build(styleShell.transform, inner, styleId);
             StaticBatchingUtility.Combine(styleShell);
             if (back) ApplyTheme(shownTheme);
         }
