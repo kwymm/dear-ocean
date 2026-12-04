@@ -130,6 +130,7 @@ namespace DearOcean.EditorTools
                     throw new System.Exception("WebGL: the ASTC build's " + f + " differs from the DXT build's; cannot share it");
             File.Copy("Builds/WebGL_astc/WebGL/Build/WebGL.data.unityweb", "Builds/WebGL/Build/WebGL.astc.data.unityweb", true);
             var page = File.ReadAllText("Builds/WebGL/index.html");
+            if (page.Contains("WebGL.astc.data.unityweb")) return; // Unity keeps an index.html it wrote before: switched already
             const string data = "dataUrl: buildUrl + \"/WebGL.data.unityweb\",";
             if (!page.Contains(data)) throw new System.Exception("WebGL: index.html has no data URL to switch");
             page = page.Replace(data, "dataUrl: buildUrl + (astc() ? \"/WebGL.astc.data.unityweb\" : \"/WebGL.data.unityweb\"),")

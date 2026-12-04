@@ -86,70 +86,6 @@ namespace DearOcean
             Debug.Log("[DearOcean] biggest textures: " + string.Join("; ", all.OrderByDescending(Size).Take(10).Select(x => $"{x.name} {x.width} {x.graphicsFormat} {Size(x) / 1048576f:F1}")));
         }
 
-        // The whole map through other lenses (phase 5 camera comparison, docs/graphics_overhaul/phase5_map.md), each
-        // fitted to the whole terrace with the gate's steps: the game's narrow lens and orthographic at the picked
-        // mockup's angle (overview_2.png: its floor reads as about 28 degrees down), the narrow lens steeper, and a wide
-        // perspective for contrast
-        IEnumerator MapLenses(AquariumWorld world)
-        {
-            var cam = world.Cam;
-            var t = cam.transform;
-            world.FreeCamera = true;
-            Vector3 pos0 = t.position;
-            Quaternion rot0 = t.rotation;
-            float fov0 = cam.fieldOfView;
-            // the terrace: its rim and railing, the back wall's top, the gate's steps
-            var rim = Enumerable.Range(0, 32).Select(i => Quaternion.Euler(0, i * 360f / 32, 0) * Vector3.forward * (Floor1.Radius + 0.6f)).ToList();
-            var points = rim.Concat(rim.Select(p => p + Vector3.up * 1.2f)).Concat(rim.Where(p => p.z > 4).Select(p => p + Vector3.up * 6f))
-                .Concat(new[] { new Vector3(-1.8f, 0, -Floor1.Radius - 2.4f), new Vector3(1.8f, 0, -Floor1.Radius - 2.4f) }).ToList();
-            void Ortho(float pitch)
-            {
-                cam.orthographic = true;
-                t.rotation = Quaternion.Euler(pitch, 0, 0);
-                t.position = world.MapTarget - t.forward * 60f;
-                var inv = Quaternion.Inverse(t.rotation);
-                var view = points.Select(p => inv * (p - t.position)).ToList();
-                float minX = view.Min(v => v.x), maxX = view.Max(v => v.x), minY = view.Min(v => v.y), maxY = view.Max(v => v.y);
-                cam.orthographicSize = Mathf.Max((maxY - minY) / 2, (maxX - minX) / 2 / cam.aspect) * 1.03f;
-                t.position += t.rotation * new Vector3((minX + maxX) / 2, (minY + maxY) / 2, 0);
-            }
-            void Perspective(float pitch, float fov)
-            {
-                cam.orthographic = false;
-                cam.fieldOfView = fov;
-                t.rotation = Quaternion.Euler(pitch, 0, 0);
-                var centre = world.MapTarget;
-                float d = 40f;
-                for (int i = 0; i < 4; i++) // move back until it all fits, then centre it; twice over
-                {
-                    for (d = 8f; d < 200f; d *= 1.02f)
-                    {
-                        t.position = centre - t.forward * d;
-                        if (points.All(p => { var v = cam.WorldToViewportPoint(p); return v.x > 0.015f && v.x < 0.985f && v.y > 0.015f && v.y < 0.985f; })) break;
-                    }
-                    var vp = points.Select(p => cam.WorldToViewportPoint(p)).ToList();
-                    var off = new Vector2((vp.Min(v => v.x) + vp.Max(v => v.x)) / 2 - 0.5f, (vp.Min(v => v.y) + vp.Max(v => v.y)) / 2 - 0.5f);
-                    float h = 2 * d * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
-                    centre += t.right * off.x * h * cam.aspect + t.up * off.y * h;
-                }
-            }
-            Perspective(28f, fov0);
-            yield return Shot("00c_map_narrow_28");
-            yield return Perf("map_whole_narrow_28");
-            Ortho(28f);
-            yield return Shot("00e_map_orthographic_28");
-            yield return Perf("map_whole_orthographic_28");
-            Perspective(34f, fov0);
-            yield return Shot("00f_map_narrow_34");
-            Perspective(rot0.eulerAngles.x, 35f);
-            yield return Shot("00d_map_wide_35");
-            cam.orthographic = false;
-            cam.fieldOfView = fov0;
-            t.SetPositionAndRotation(pos0, rot0);
-            world.FreeCamera = false;
-            yield return new WaitForSeconds(0.2f);
-        }
-
         // The map as the game opens (the whole floor), as a phone draws it, closer in, and whether a tap on each tank
         // opens that tank. The whole-floor view is the golden scene since the walking character went (2026-12-04).
         IEnumerator MapShots()
@@ -161,7 +97,13 @@ namespace DearOcean
             SceneLook.Volume.SetActive(false); // what the post-processing costs here
             yield return Perf("map_whole_without_post");
             SceneLook.Volume.SetActive(true);
-            yield return MapLenses(world);
+            // pulled all the way out ("전체 보기"): the whole terrace with the gate's steps (camera B, the user's pick)
+            world.ShowWholeFloor();
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("00b_map_zoomed_out");
+            yield return Perf("map_zoomed_out");
+            world.ShowOpening();
+            yield return new WaitForSeconds(1.5f);
             // what the hall's decor (lamps, plants, signs, the atrium's rocks and fish) and the tanks each cost here
             var cull = world.Cam.layerCullDistances;
             var keep = cull[HallLook.DecorLayer];
@@ -193,7 +135,7 @@ namespace DearOcean
                 yield return Perf(name.Substring(name.IndexOf('_') + 1));
             }
             yield return GoldenShots(world);
-            world.ShowWholeFloor();
+            world.ShowOpening();
             yield return new WaitForSeconds(1.2f);
         }
 
@@ -241,7 +183,7 @@ namespace DearOcean
                 ("smaa", () => Aa(1, AntialiasingMode.SubpixelMorphologicalAntiAliasing), () => Aa(2, AntialiasingMode.None)),
                 ("base_again", () => { }, () => { }), // how far the same frame drifts between runs
             };
-            foreach (var (pose, show) in new (string, Action)[] { ("map", world.ShowWholeFloor), ("tank", () => world.Observe(world.ViewOf("tank_b"))) })
+            foreach (var (pose, show) in new (string, Action)[] { ("map", world.ShowOpening), ("tank", () => world.Observe(world.ViewOf("tank_b"))) })
             {
                 show();
                 yield return new WaitForSeconds(2f);
@@ -411,7 +353,7 @@ namespace DearOcean
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");
             world.ExitToMap();
-            world.ShowWholeFloor();
+            world.ShowOpening();
 
             // the three first tanks (one per size) in every shell style, then once more
             foreach (var pass in new[] { TankStyles.All.Length, 1 })

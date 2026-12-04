@@ -78,5 +78,26 @@ namespace DearOcean.Tests
             Assert.IsTrue(world.ViewOf("tank_c").visuals.ContainsKey(item.id));
             yield return null;
         }
+
+        // The map opens low (camera A) and, pulled all the way out, frames the whole terrace at 28 degrees (camera B)
+        [UnityTest]
+        public IEnumerator MapOpensLowAndZoomsOutToTheWholeTerrace()
+        {
+            yield return null;
+            var world = boot.World;
+            Assert.AreEqual(19f, world.Cam.transform.eulerAngles.x, 0.5f);
+            world.ShowWholeFloor();
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(28f, world.Cam.transform.eulerAngles.x, 0.5f);
+            foreach (var p in new[] { new Vector3(-1.8f, HallLook.Garden, -Floor1.Radius - 2.7f), new Vector3(1.8f, HallLook.Garden, -Floor1.Radius - 2.7f), new Vector3(0, 6, Floor1.Radius + 0.6f) })
+            {
+                var v = world.Cam.WorldToViewportPoint(p);
+                Assert.That(v.x, Is.InRange(0f, 1f), p.ToString());
+                Assert.That(v.y, Is.InRange(0f, 1f), p.ToString());
+            }
+            world.ShowOpening();
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(19f, world.Cam.transform.eulerAngles.x, 0.5f);
+        }
     }
 }

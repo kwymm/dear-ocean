@@ -1,0 +1,20 @@
+Prompt:
+One mounded hydrangea shrub 0.9 m tall, 1.4 m wide, dense rounded mass of glossy green leaves and many big rounded soft pink flower heads on top and sides; flat base, no pot, natural irregular arrangement. Faithfully match the chosen garden in the first reference and plant style in the second; do not copy any existing game's assets. Whole uncropped single object centered, 3/4 front view 30 degrees side and 20 degrees above, no wide angle. Plain solid #F5F1EA background, no ground, grass patch, shadow, water, bubbles, text, letters, numbers or logos. No thin twigs, stems or separate thin leaves; bold solid masses with surface detail. High-quality polished stylized 3D game asset, charming miniature proportions, refined rounded silhouettes, clean and detailed geometry, rich harmonious colors, carefully defined surface materials, subtle surface variation, smooth curved edges, premium cozy game aesthetic, material-aware highlights, crisp and readable details. Avoid matte clay appearance, chunky primitive shapes, excessive simplification, muddy colors, flat shading, melted geometry, and photorealistic textures. soft even studio lighting, plain solid background, no cast shadows, no harsh hotspot reflections. Square image 1024px or larger.
+
+Reference files passed (one per line):
+C:\Users\woo\Desktop\코딩\app01\art\mockups\2026-12-05\background_1.png
+C:\Users\woo\Desktop\코딩\app01\art\mockups\2026-12-03\plants_1.png
+C:\Users\woo\AppData\Local\Temp\claude\2c81a31b19905d2e\7d42ca21-686d-462b-8f80-3250eb91a4f4\scratchpad\refsheets\refs_1.jpg
+C:\Users\woo\AppData\Local\Temp\claude\2c81a31b19905d2e\7d42ca21-686d-462b-8f80-3250eb91a4f4\scratchpad\refsheets\refs_2.jpg
+
+refs_1.jpg contains:
+KakaoTalk_20261202_194511771.jpg
+KakaoTalk_20261202_194511771_01.jpg
+KakaoTalk_20261202_194511771_02.jpg
+KakaoTalk_20261202_194511771_03.jpg
+
+refs_2.jpg contains:
+KakaoTalk_20261202_194511771_04.jpg
+KakaoTalk_20261202_194511771_05.jpg
+KakaoTalk_20261202_194511771_06.jpg
+KakaoTalk_20261202_194511771_07.jpg

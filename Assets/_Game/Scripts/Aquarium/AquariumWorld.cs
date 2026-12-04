@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
@@ -30,16 +31,19 @@ namespace DearOcean
         public float CullRadius = DefaultCullRadius;
         float nextCull;
 
-        // Map camera: looks north and down at MapTarget from MapDistance, through a narrow lens, low as in the picture
-        // (fitted to it: 19 degrees down, 18.6 high; tools: scratch fit of art/mockups/2026-12-04/overview_2.png),
-        // a little steeper when close so the tanks' insides show
-        public Vector3 MapTarget = WholeTarget;
-        public float MapDistance = float.MaxValue; // clamped to the whole floor's fit on the first frame
-        static readonly Vector3 WholeTarget = new Vector3(0, 0, 1.7f);
+        // Map camera: looks north and down at MapTarget from MapDistance, through a narrow lens. It opens low as in the
+        // picture, on the terrace's width (A: 19 degrees down; fitted to art/mockups/2026-12-04/overview_2.png), is a
+        // little steeper when close so the tanks' insides show, and pulled out past the opening view it rises to the
+        // picture's floor angle, 28 degrees, and frames the whole terrace with the gate's steps (B). The user's pick of
+        // the camera comparison, 2026-12-05: open on A, zoomed out B (docs/graphics_overhaul/phase5_map.md)
+        public Vector3 MapTarget = HomeTarget;
+        public float MapDistance = -1; // below zero: the opening view (FitMap)
+        static readonly Vector3 HomeTarget = new Vector3(0, 0, 1.7f);
         float MapFov => Cam.aspect < 1 ? 40f : 19f; // portrait needs a taller view to keep the width
         float ViewFov => Cam.aspect < 1 ? 62f : 48f; // watching a tank
         public float MapClosest => 4f / Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad); // 4 m from the middle of the view to its top
-        float mapFarthest = 60f;
+        float homeDistance, mapFarthest = 60f;
+        Vector3 wholeTarget;
         bool gesture, tapping;
         int lastTouches;
         Vector2 gestureLast, tapAt;
@@ -238,12 +242,15 @@ namespace DearOcean
             if (wheel != 0 && !UIKit.PointerOverUI()) Zoom(Mathf.Pow(0.88f, wheel), m);
         }
 
-        float MapPitch => Mathf.Lerp(28f, 19f, Mathf.InverseLerp(MapClosest, mapFarthest, MapDistance));
+        const float WholePitch = 28f;
+        float Out => Mathf.InverseLerp(homeDistance, mapFarthest, MapDistance); // 0 up to the opening view, 1 at B
+        float MapPitch => MapDistance <= homeDistance ? Mathf.Lerp(WholePitch, 19f, Mathf.InverseLerp(MapClosest, homeDistance, MapDistance)) : Mathf.Lerp(19f, WholePitch, Out);
 
+        // Past the opening view the middle slides to B's, so the whole terrace is in view at the end
         void MapPose(out Vector3 pos, out Quaternion rot)
         {
             rot = Quaternion.Euler(MapPitch, 0, 0);
-            pos = MapTarget - rot * Vector3.forward * MapDistance;
+            pos = Vector3.Lerp(MapTarget, wholeTarget, Out) - rot * Vector3.forward * MapDistance;
         }
 
         // Where a screen point meets the floor, seen from the map pose the camera is heading to (not its smoothed one, so a
@@ -302,15 +309,24 @@ namespace DearOcean
 
         void FitMap()
         {
-            mapFarthest = Mathf.Max(MapClosest, FitDistance());
+            homeDistance = Mathf.Max(MapClosest, FitDistance());
+            mapFarthest = Mathf.Max(homeDistance, WholeFit(out wholeTarget));
+            if (MapDistance < 0) MapDistance = homeDistance;
             MapDistance = Mathf.Clamp(MapDistance, MapClosest, mapFarthest);
         }
 
-        // Back out to the whole floor ("전체 보기")
+        // The view the game opens on (A)
+        public void ShowOpening()
+        {
+            MapTarget = HomeTarget;
+            MapDistance = -1;
+        }
+
+        // Out to the whole terrace ("전체 보기": B)
         public void ShowWholeFloor()
         {
-            MapTarget = WholeTarget;
-            MapDistance = float.MaxValue; // FitMap clamps it to the fit
+            MapTarget = HomeTarget;
+            MapDistance = float.MaxValue; // FitMap clamps it to B's
         }
 
         // The distance that frames the whole terrace as the picture does: the railing to the sides, the back wall's top to
@@ -319,6 +335,34 @@ namespace DearOcean
         {
             float halfV = Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect;
             return Mathf.Max((Floor1.Radius + 1.4f) / halfH, 7f / halfV);
+        }
+
+        // B's: the terrace's rim and railing, the back wall's top, the gate's steps down to the garden
+        static readonly Vector3[] WholePoints = Enumerable.Range(0, 32).Select(i => Quaternion.Euler(0, i * 360f / 32, 0) * Vector3.forward * (Floor1.Radius + 0.6f))
+            .SelectMany(p => p.z > 4 ? new[] { p, p + Vector3.up * 1.2f, p + Vector3.up * 6f } : new[] { p, p + Vector3.up * 1.2f })
+            .Concat(new[] { new Vector3(-1.8f, HallLook.Garden, -Floor1.Radius - 2.7f), new Vector3(1.8f, HallLook.Garden, -Floor1.Radius - 2.7f) }).ToArray();
+
+        // The closest camera at B's angle that has all of WholePoints inside 97% of the view, and the ground point it
+        // looks at. Each edge of the view is a plane through the camera, so in the camera's axes every point bounds
+        // the camera's place linearly; the tighter of the width and the height sets how far back it stands.
+        float WholeFit(out Vector3 target)
+        {
+            var rot = Quaternion.Euler(WholePitch, 0, 0);
+            var inv = Quaternion.Inverse(rot);
+            float kv = Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad) * 0.97f, kh = kv * Cam.aspect;
+            float x0 = float.MinValue, x1 = float.MaxValue, y0 = float.MinValue, y1 = float.MaxValue;
+            foreach (var p in WholePoints)
+            {
+                var q = inv * p;
+                x0 = Mathf.Max(x0, q.x - kh * q.z);
+                x1 = Mathf.Min(x1, q.x + kh * q.z);
+                y0 = Mathf.Max(y0, q.y - kv * q.z);
+                y1 = Mathf.Min(y1, q.y + kv * q.z);
+            }
+            var eye = rot * new Vector3((x0 + x1) / 2, (y0 + y1) / 2, Mathf.Min((x1 - x0) / (2 * kh), (y1 - y0) / (2 * kv)));
+            float d = eye.y / Mathf.Sin(WholePitch * Mathf.Deg2Rad);
+            target = eye + rot * Vector3.forward * d;
+            return d;
         }
 
         void CullTanks(bool now)
