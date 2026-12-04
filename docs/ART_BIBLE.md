@@ -2,19 +2,36 @@
 
 이미지를 만들 때마다(Codex 작업 지시문 포함) 이 문서를 함께 넘깁니다. 에셋끼리 같은 게임처럼 보이게 하고, 이미지를 3D로 바꿀 때 생기는 문제를 미리 막는 규칙입니다.
 
+공통 지침은 저장소 최상위 [`AGENTS.md`](../AGENTS.md)입니다. 이 문서와 다르면 `AGENTS.md`를 따릅니다(2026-12-04 그래픽 정책 개편).
+
 ## 스타일
 
-- 참고 이미지: `C:\Users\woo\Desktop\코딩\참고이미지` (스타일만 참고합니다. 기존 게임의 캐릭터, 얼굴, 옷, 모자, 로고는 따라 하지 않습니다)
-- 프롬프트에 그대로 쓰는 문구:
-  `soft stylized 3D, smooth matte clay / soft-vinyl toy surfaces, very rounded chunky simplified forms, warm pastel colours, gentle low-contrast shading`
-- 표면은 매끈한 무광 점토나 소프트비닐 느낌으로 합니다. 잔무늬와 강한 반사광은 넣지 않습니다.
+- 참고 이미지: `C:\Users\woo\Desktop\코딩\참고이미지`
+  - 스타일만 참고합니다. 기존 게임의 캐릭터, 얼굴, 옷, 모자, 로고는 따라 하지 않습니다.
+  - 이미지를 만들 때 폴더 그림을 **실제 생성 입력으로 넘기고**, 넘긴 파일 이름을 기록합니다(`AGENTS.md` 4.2).
+- 프롬프트에 그대로 쓰는 문구 (2026-12-04부터):
+  `High-quality polished stylized 3D game asset, charming miniature proportions, refined rounded silhouettes, clean and detailed geometry, rich harmonious colors, carefully defined surface materials, subtle surface variation, smooth curved edges, premium cozy game aesthetic, material-aware highlights, crisp and readable details.`
+- 함께 쓰는 피할 방향:
+  `Avoid matte clay appearance, chunky primitive shapes, excessive simplification, muddy colors, flat shading, melted geometry, and photorealistic textures.`
+- 예전 문구(`smooth matte clay`, `soft-vinyl toy surfaces`, `very rounded chunky simplified forms`, `gentle low-contrast shading`)는 쓰지 않습니다. 2026-12-02~04에 만든 에셋은 예전 문구로 만들어졌습니다.
+- 표면은 재질마다 다르게 표현합니다. 다만 사진 같은 실사 텍스처는 쓰지 않습니다.
 - **형태**:
-  - 둥글고 단순한 미니어처 장난감 느낌입니다.
+  - 다듬어진 둥근 실루엣의 미니어처입니다. 지나치게 단순한 덩어리나 기본 도형처럼 보이지 않게, 또렷하고 읽기 쉬운 디테일을 둡니다.
   - 종의 대표 특징(흰동가리 줄무늬, 복어의 둥근 몸, 게 집게)은 또렷하게 남깁니다.
   - 휴대폰 화면에서 실루엣만 보고도 무엇인지 알 수 있어야 합니다.
   - 징그럽거나 무서운 표현은 쓰지 않습니다. 심해어도 귀엽게 그립니다.
-- **재질**:
-  - 금속 광택과 거울 반사는 쓰지 않습니다. 게임이 모든 모델을 무광(매끄러움 0.1, 금속 0)으로 가져옵니다(`ModelImportSettings`).
+- **재질** (2026-12-04부터, `AGENTS.md` 7장):
+  - 모든 모델을 무광으로 강제하지 않습니다. 재질 종류마다 다른 표면을 씁니다.
+    - 식물 잎: 얇은 왁스 광택
+    - 꽃잎: 부드럽고 살짝 비치는 느낌
+    - 물고기: 촉촉한 비늘 광택
+    - 산호: 거친 석회질
+    - 금속(놋쇠·철): 금속 반사
+    - 원목: 결이 보이는 반무광
+    - 석재: 무광 바위 또는 연마된 대리석
+    - 모래: 거친 무광
+  - 게임은 재질 프로필(Polished Tile, Matte Stone, Painted Wall, Natural Wood, Metal, Plant Leaf, Flower Petal, Fish Skin, Coral, Sand, Aquarium Glass, Aquarium Water, Emissive Light)로 값을 정합니다.
+    - 2026-12-04까지는 `ModelImportSettings`가 모든 모델을 매끄러움 0.1, 금속 0으로 덮어썼습니다. Phase 3에서 프로필로 바꿉니다.
   - 투명·반투명은 해파리처럼 꼭 필요한 생물에만, 게임 재질로 넣습니다.
 - **얼굴**:
   - 작은 눈과 부드러운 눈매를 기본으로 하되, 생물마다 자기 얼굴을 갖게 합니다. 사람 얼굴을 똑같이 붙이지 않습니다.
@@ -39,6 +56,11 @@
 
 모든 층이 같은 화면 규칙을 씁니다(`SceneLook`, `HallLook.Finishes`). 새 층과 새 홀도 이 값에서 시작합니다.
 
+> 2026-12-04 주의:
+> - 이 절의 일부(7 m 천장, 반지름 4.4 m 중앙 수조, 걷기 카메라)는 예전 벽 있는 홀 기준입니다. 지금 1층은 둥근 테라스와 지도 카메라입니다.
+> - 그리기 220번·삼각형 125k는 **초기 참고값**이고 제작 제한이 아닙니다(`AGENTS.md` 10장).
+> - 그래픽 개편 진행과 새 측정값은 [`docs/graphics_overhaul/`](graphics_overhaul/README.md)에 적습니다.
+
 - **후처리**(URP 볼륨, `SceneLook.PostProcessing`):
   - 빛 번짐은 등불, 천장 매립등, 물에만 생깁니다. 기준값이 크림 벽보다 높아 방 전체가 뿌옇게 되지 않습니다.
   - 휴대폰은 HDR 버퍼가 없어서(`GameBootstrap`) 기준값을 1 아래로 따로 둡니다(`SceneLook.MatchBuffer`).
@@ -62,7 +84,7 @@
   - 수조 둘레 천장에는 내려온 링 천장(소핏)과 양쪽 코브 빛, 매립등 20개가 있습니다. 기둥 8개에는 벽등이 둘씩 달립니다.
   - 물은 뚜껑 없는 통이고, 앞면을 그리지 않아 뒷벽의 안쪽이 빛납니다. 수면은 밑에서 보이는 하늘색 원판으로 그립니다. 뚜껑 있는 원통을 띠나 테로 쓰면 밑에서 볼 때 꽉 찬 원판이 됩니다. 빛나는 띠가 수조 위를 하얗게 덮었던 원인이 이것이었습니다.
 - **수조 유리**(`Shaders/TankGlass.shader`): 정면은 투명하고, 가장자리로 갈수록 밝아지며 홀을 비춥니다(프레넬). 화면 복사를 하지 않으므로 굴절은 없습니다.
-- **재질 광택**(같은 색이면 어디서나 같은 광택):
+- **재질 광택**(같은 색이면 어디서나 같은 광택. 코드로 만든 건축 재질의 현재 값이고, Phase 3에서 재질 프로필로 옮깁니다):
   | 재질 | 매끄러움 | 금속 |
   |---|---|---|
   | 벽, 천장, 흙, 나무껍질 | 0.08 | 0 |
@@ -83,7 +105,7 @@
     - `01h_..._plain`: 후처리와 점조명을 끈 화면
     - `01i_..._phone`: HDR 없이 80% 해상도로 그린 휴대폰 조건 화면
   - `01j_rotunda_up`: 로비에서 수조와 천장을 올려다보는 화면
-  - 시야별 그리기 예산은 약 220번, 삼각형은 125k입니다. 높은 천장 작업 뒤(2026-12-03) 측정값:
+  - 시야별 그리기 참고값은 약 220번, 삼각형은 125k입니다(휴대폰 미검증, 제작 제한 아님). 높은 천장 작업 뒤(2026-12-03) 측정값:
     - 복도: 그리기 218번
     - 로비: 그리기 118번
     - 아트리움: 그리기 132번, 삼각형 106k
@@ -110,7 +132,10 @@
 
 TRELLIS가 그림을 그대로 입체로 바꾸므로, 그림의 문제가 모델에 그대로 남습니다.
 
-1. **평평하고 고른 조명**: 그려진 하이라이트, 그림자, 반사는 텍스처에 구워져 게임 조명과 겹치고 얼룩이 됩니다. 프롬프트에 `flat even lighting, no cast shadows, no specular highlights`를 넣습니다.
+1. **고른 스튜디오 조명, 재질은 그대로**: 강한 그림자, 반사점, 주변이 비친 거울 반사는 텍스처에 구워져 게임 조명과 겹치고 얼룩이 됩니다.
+   - 프롬프트에 `soft even studio lighting, plain solid background, no cast shadows, no harsh hotspot reflections`를 넣습니다.
+   - 표면 재질까지 무광으로 만들지 않습니다. 금속·연마된 돌·잎의 재질감은 그림에 남깁니다.
+   - 2026-12-04까지 쓴 `flat even lighting, no specular highlights`는 재질을 모두 무광으로 만들어 쓰지 않습니다.
 2. **얇은 것, 투명한 것, 빛나는 것은 빼기**:
    - 철사, 난간 살, 머리카락 가닥, 가는 잎은 구멍이나 덩어리가 됩니다. 굵고 단순하게 그립니다.
    - 유리와 물은 이상한 덩어리가 됩니다. 수조 유리처럼 게임 코드로 만듭니다.
