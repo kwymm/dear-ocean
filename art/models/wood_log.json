@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/wood_log.png",
+ "image_sha256": "8ea36ed6a87e1e25afa9f68b44e736973a11d68aa424c0e5ecbeb76afe234470",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "1d63579743056ff47422bd7467203d731eb67415d6a73faf73f14be7eca97f05",
+ "seconds": 38.2,
+ "made": "2026-12-04 09:12:09"
+}

@@ -72,7 +72,8 @@ for p in o.data.polygons:
     face_tex[p.index] = T[min(th - 1, int(u.y * th)), min(tw - 1, int(u.x * tw))]
     c = mw @ p.center
     nrm = (mw.to_3x3() @ p.normal).normalized()
-    facing = -nrm.y
+    facing = abs(nrm.y)  # TRELLIS winds some outer faces backwards (char5_boy_v2 seed 1: half of those seen around the eyes, 2026-12-04);
+    # a true back face is never the first thing hit from the front, which the ray below checks
     if facing < 0.3:
         continue
     hit = tree.ray_cast(Vector((c.x, verts[:, 1].min() - 1, c.z)), Vector((0, 1, 0)))

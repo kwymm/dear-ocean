@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/sign_nameplate.png",
+ "image_sha256": "01b43536717b635e152aaaa247e620c224765ae57955e059f45bbc0ddf172c5b",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "70570ba1cb95704100be0b34603e25c87f4b1b05d9a439a966074c748dc32759",
+ "seconds": 20.3,
+ "made": "2026-12-04 09:17:02"
+}

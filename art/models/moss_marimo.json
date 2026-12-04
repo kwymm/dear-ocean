@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/moss_marimo.png",
+ "image_sha256": "6416ff0a49d8cfb747411f7973f9aa8060076196945e069ea1493dd17cb7aa55",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 1024,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "aa7e7507c589f7c66a7ea747486827d01898e474bf2fa58507bc0561d3da3566",
+ "seconds": 348.4,
+ "made": "2026-12-04 09:56:19"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/decor_cave.png",
+ "image_sha256": "5f0d8c6fe91d136f8c11d7abab9e4ddec20105c21dd6164f5d6c18b6aaa551fd",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "7cb8695c1c832b9321490042d2818a3d3df6361d0bb051a1b45fb47d1c3ecd77",
+ "seconds": 41.9,
+ "made": "2026-12-04 09:13:30"
+}

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/sign_kiosk.png",
+ "image_sha256": "511f650fcd148d640cada835c54c6f1ba14644ba259c262c45636a131ef55303",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "c58413739e669de0059cb39714d0884464b4dc60c472a2b4842257a406911f1f",
+ "seconds": 33.4,
+ "made": "2026-12-04 09:16:41"
+}

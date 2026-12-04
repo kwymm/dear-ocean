@@ -7,8 +7,10 @@ $env:HF_HOME = "$root\hf_cache"
 $env:HF_HUB_DISABLE_TELEMETRY = "1"
 $env:TRELLIS_UV_RASTERIZER = "torch"
 $env:TRELLIS_NO_REMBG = "1"
-# 16 GB RAM PC: serve 512 only, so the two 1024 flow models (~5.2 GB) are never loaded. Remove to allow 1024.
-$env:TRELLIS_MAX_RESOLUTION = "512"
+# 16 GB RAM PC: serve 512 only by default, so the two 1024 flow models are never loaded. Set TRELLIS_MAX_RESOLUTION=1536
+# before starting to serve 1024/1536: run `python make_fp16_twins.py` once first (their weights are then paged from disk),
+# and start it in its own window (tools/trellis_server_window.ps1) so a memory clean-up of the calling app cannot stop it.
+if (-not $env:TRELLIS_MAX_RESOLUTION) { $env:TRELLIS_MAX_RESOLUTION = "512" }
 $env:MIMALLOC_PURGE_DELAY = "0"
 $env:PYTHONNOUSERSITE = "1"
 Set-Location $root

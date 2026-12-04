@@ -37,7 +37,7 @@ namespace DearOcean.EditorTools
         // (which fill the screen when looking into a tank) are seen up close. The ~60 tank items at 512 took the web
         // download from 8 to 23 MB (2026-12-03).
         static readonly string[] TankItems = { "fish_", "deep_", "crab_", "crust_", "other_", "coral_", "weed_", "moss_", "stone_", "wood_", "decor_", "plant_anubias", "plant_vallisneria", "plant_ludwigia" };
-        public override uint GetVersion() => 2; // 2: tank items at 256 without alpha (reimports what was imported before)
+        public override uint GetVersion() => 3; // 2: tank items at 256 without alpha; 3: the players drawn on both sides
 
         void OnPreprocessTexture()
         {
@@ -58,6 +58,9 @@ namespace DearOcean.EditorTools
             if (!assetPath.StartsWith(Folder)) return;
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", material.name.StartsWith("Hair") ? 0.45f : 0.1f);
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+            // image-to-3D clothes have thin open shells (the girl's bunched socks, hems): drawn on one side they are
+            // see-through from behind (2026-12-04). The players are close to the camera and few triangles, so draw both.
+            if (assetPath.StartsWith(Folder + "player") && material.HasProperty("_Cull")) { material.SetFloat("_Cull", 0f); material.doubleSidedGI = true; }
         }
 
         void OnPreprocessAnimation()

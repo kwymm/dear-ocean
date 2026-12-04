@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/decor_shipwreck.png",
+ "image_sha256": "5f515d8be19db1edef08bc5b61bf411ead19ab892fe0a2e8bc1c6057bb4527db",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 1024,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "571f2422835633c52d66cd6afebbff35e05d71005b7b70d149622f7a08b0383f",
+ "seconds": 288.5,
+ "made": "2026-12-04 10:25:13"
+}

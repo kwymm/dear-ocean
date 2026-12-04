@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/decor_chest.png",
+ "image_sha256": "d1530fa6455367045e1101b5340f4cc9dd7c664b05fc3c3a0ffcdb21904ec51e",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 1024,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "dfcd748fedebe84d05dfa2fc8b87c352f841651128e738194e0c539a6dc59807",
+ "seconds": 604.4,
+ "made": "2026-12-04 10:20:24"
+}

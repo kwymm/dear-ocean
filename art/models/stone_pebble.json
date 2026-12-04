@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/stone_pebble.png",
+ "image_sha256": "0952c422ec833aa3d4d4740575e206a81a5361796ad4adc47b43f558ce63cda6",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 1024,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "1353d7e8f71480eab797522c6629440b3d99b4b257ff185774d944052e39f9ba",
+ "seconds": 188.5,
+ "made": "2026-12-04 09:59:28"
+}

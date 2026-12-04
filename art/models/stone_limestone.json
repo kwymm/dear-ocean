@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/stone_limestone.png",
+ "image_sha256": "37b306cd9aff8878f85a801eb812acc502f59819ae06cbeb8275845072dee647",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "209dbe062d4b8ab70227583367201e6c80bd2416ba13e0da4f872ffcbfce1a1b",
+ "seconds": 45.7,
+ "made": "2026-12-04 09:10:24"
+}

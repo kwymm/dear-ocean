@@ -137,9 +137,12 @@ namespace DearOcean
             P(shell, PrimitiveType.Cube, V(0, h + 0.08f, 0.05f), V(w + 0.3f, 0.16f, d + 0.1f), deep, glow: 0.35f);
             Block(shell, V(0, low - 0.04f, zf - 0.08f), V(2 * ox + 0.14f, 0.12f, 0.26f), stone ? dark : trim);
 
-            // the name card over the window (TankView puts the text on it)
+            // the name card over the window (TankView puts the text on it): the nameplate model, else a plain card
             var at = LabelAt(inner);
-            P(shell, PrimitiveType.Cube, V(0, at.y, zf - 0.015f), V(Mathf.Min(1.4f, 2 * mid - 0.3f), 0.24f, 0.03f), trim);
+            float cardW = Mathf.Min(1.4f, 2 * mid - 0.3f);
+            var plate = ModelLibrary.Get("sign_nameplate") ? AquariumWorld.Prop(shell, "sign_nameplate", Vector3.zero, cardW / 2, false, 180) : null;
+            if (plate) Fit(shell, plate, V(0, at.y, zf), 0.03f);
+            else P(shell, PrimitiveType.Cube, V(0, at.y, zf - 0.015f), V(cardW, 0.24f, 0.03f), trim);
 
             if (!stone)
             {
@@ -160,6 +163,26 @@ namespace DearOcean
                     float sz = 0.5f - i * 0.12f;
                     Put(shell, HallLook.Blob(), V(s * (X - 0.15f - i * 0.28f), sz * 0.3f - ground, zf - 0.12f - (i % 2) * 0.12f), V(sz * 1.2f, sz * 0.8f, sz), rocks[(i + 1) % 2], V(0, i * 61 + s * 20, 0));
                 }
+        }
+
+        // Centres a model on `at` (x, y) with its back on the wall plane z = at.z, pressed to `depth` so the name in front
+        // of it (TankShell.LabelAt) is never inside it
+        static void Fit(Transform shell, Transform model, Vector3 at, float depth)
+        {
+            Bounds? box = null;
+            foreach (var f in model.GetComponentsInChildren<MeshFilter>())
+            {
+                var b = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var p = shell.InverseTransformPoint(f.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))));
+                    if (box is Bounds bb) { bb.Encapsulate(p); box = bb; } else box = new Bounds(p, Vector3.zero);
+                }
+            }
+            if (box is not Bounds m) return;
+            float k = depth / Mathf.Max(m.size.z, 1e-4f);
+            model.localScale = V(1, 1, k);
+            model.localPosition += V(at.x - m.center.x, at.y - m.center.y, at.z - m.max.z * k);
         }
 
         static void Put(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Color c, Vector3 euler)

@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/sign_stand.png",
+ "image_sha256": "0f2ac7a6952d54251045486657d13e439fba51f780953be814cb05068e7d3b79",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "1e24a29c8094663a4fa32d52fac4e67580ec0f4cbdb4760d86b70903e23f5c0a",
+ "seconds": 23.6,
+ "made": "2026-12-04 09:17:26"
+}

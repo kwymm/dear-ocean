@@ -1,0 +1,42 @@
+{
+  "name": "char5_girl_v2_rigged0",
+  "profile": "general",
+  "inputs": [
+    "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/rigged/char5_girl_v2_rigged0.glb"
+  ],
+  "annotate": "rule",
+  "profile_auto": true,
+  "annotate_names": "rule",
+  "annotate_face": "rule",
+  "animated": false,
+  "n_joints_export": 28,
+  "rig_glb": null,
+  "stats_dataset": "general",
+  "dropped_translation": {
+    "max_share_of_extent": 0.0,
+    "clip": null,
+    "joint": null
+  },
+  "face_pair": {
+    "r_hip": {
+      "raw": "bone_24",
+      "clean": "Right Thigh"
+    },
+    "l_hip": {
+      "raw": "bone_20",
+      "clean": "Left Thigh"
+    },
+    "source": "thigh"
+  },
+  "annotation_notes": [
+    "sources: joint names rule, face pair rule"
+  ],
+  "stage": "review",
+  "review": {
+    "annotation": "/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/char5_girl_v2/asset/annotation.json",
+    "flagged_joints": 0,
+    "face_pair_flagged": false,
+    "resume": "python -m data_process.rig_preprocess run --input '/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/rigged/char5_girl_v2_rigged0.glb' --output_dir '/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/char5_girl_v2/asset' --profile general --annotation '/mnt/c/Users/woo/Desktop/\ucf54\ub529/app01/art/unimate/char5_girl_v2/asset/annotation.json'"
+  },
+  "notes": []
+}

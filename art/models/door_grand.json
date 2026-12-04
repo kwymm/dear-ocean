@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/door_grand.png",
+ "image_sha256": "795e02da36f1043a171c506475d076d3c50e6bb8a26d164c72678848f914c522",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "9f057a9bcdefcd01103708fae4292767ad1710b0c03b4e42e9a5a0b8b58aab96",
+ "seconds": 28.5,
+ "made": "2026-12-04 09:17:54"
+}

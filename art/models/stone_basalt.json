@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/stone_basalt.png",
+ "image_sha256": "cbed6b55cfb18d28cc9d95e3ecb9fb65eee8780bf2313f17679b1993de16c0f2",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "b4a0455936b26e9e3f9fa20c7265087716afdaae8bc82eb811fc4041c5ae2ec2",
+ "seconds": 55.6,
+ "made": "2026-12-04 09:08:49"
+}

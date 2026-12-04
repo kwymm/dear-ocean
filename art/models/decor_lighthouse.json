@@ -1,0 +1,20 @@
+{
+ "tool": "TRELLIS.2 (andrakis/TRELLIS.2-stableprojectorz)",
+ "code": "269b74c0bb9fdd1ce5ebb3b00608296b09172595",
+ "weights": "microsoft/TRELLIS.2-4B",
+ "image": "art/concepts/decor_lighthouse.png",
+ "image_sha256": "f6c7b270e4e33407f25ccb7e7847a38db4ced18f443b4b2c37f259c2e7740b62",
+ "seed": 1,
+ "settings": {
+  "seed": 1,
+  "resolution": 512,
+  "mesh_simplify": 30,
+  "texture_size": 1024,
+  "apply_texture": "true",
+  "output_format": "glb",
+  "chroma_key": "auto"
+ },
+ "output_sha256": "5889dbf62945de75de9d61e8a4f7fdcdb951cea24631ede48691f2b843023713",
+ "seconds": 33.6,
+ "made": "2026-12-04 09:15:21"
+}

@@ -1,6 +1,6 @@
 """Make an image-to-3D character light enough for phones while keeping its own smooth surface and texture.
 
-    blender -b -P tools/blender_lowpoly.py -- <model.glb> <out.glb> [target_tris=12000]
+    blender -b -P tools/blender_lowpoly.py -- <model.glb> <out.glb> [target_tris=12000] [max_hidden=0.75]
 
 Why not tools/blender_retopo.py for characters: rebuilding the body from voxels and re-baking the colour onto new
 quads put lumps, pits and jagged colour edges into char5 that the TRELLIS model itself does not have (2026-12-03).
@@ -21,6 +21,8 @@ from mathutils.bvhtree import BVHTree
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out = argv[0], argv[1]
 target = int(argv[2]) if len(argv) > 2 else 12000
+# a character is one figure, ~60% inner faces; a pile of props can be ~90% (1024 TRELLIS pebbles, chest, 2026-12-04)
+max_hidden = float(argv[3]) if len(argv) > 3 else 0.75
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -64,6 +66,6 @@ if o.data.has_custom_normals:  # the imported normals no longer fit the reduced 
     bpy.ops.mesh.customdata_custom_splitnormals_clear()
 bpy.ops.object.shade_smooth()
 new = sum(len(p.vertices) - 2 for p in o.data.polygons)
-assert len(hidden) < 0.75 * before, f"{len(hidden)} of {before} faces hidden: is the model one figure?"  # TRELLIS: a thin double shell, ~60% inner
+assert len(hidden) < max_hidden * before, f"{len(hidden)} of {before} faces hidden: is the model one figure?"  # TRELLIS: a thin double shell, ~60% inner
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True)
 print(f"LOWPOLY {out}: {before} faces, {len(hidden)} hidden deleted, {tris} -> {new} tris")
