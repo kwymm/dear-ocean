@@ -108,6 +108,7 @@ namespace DearOcean
         // The terrace (HallLook), its stone texture, one reflection of it, then batched
         void BuildFloor()
         {
+            HallLook.GardenCards(transform); // painted, unlit: not part of the baked scene
             if (Golden)
             {
                 // its lighting (ambient, probes, reflection) is the scene's own: made active once loaded
@@ -185,7 +186,9 @@ namespace DearOcean
         {
             CullTanks(false);
             if (CurrentMode == Mode.Map && !InputLocked && !FreeCamera) MapInput();
-            else { gesture = false; lastTouches = 0; }
+            // fingers keep being counted: the one lifting off "나가기" (or a closing window) is still down when the map
+            // takes over, and must not tap the tank under it (it opened the same tank again on phones, 2026-12-05)
+            else { gesture = false; lastTouches = Input.touchCount; }
         }
 
         // One finger pans (the ground under it stays under it), two pinch and pan, the wheel zooms; a short still tap
@@ -462,6 +465,7 @@ namespace DearOcean
             // creatures are never hidden for distance (their renderers are not on ItemLayer anyway): on the map they
             // move at a lower rate instead (AGENTS.md 9)
             CreatureMotion.Far = map;
+            Debug.Log($"[DearOcean] mode {m}{(Focus ? " " + Focus.tankId : "")}");
             ModeChanged?.Invoke();
         }
     }

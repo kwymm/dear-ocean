@@ -8,7 +8,7 @@ namespace DearOcean
 {
     // Floor 1 as the terrace the user picked (art/mockups/2026-12-04/overview_2.png), seen whole from the map camera:
     // - a round marble terrace (the lavender and cream checker of map2_1) on a stone drum, a balustrade with lantern posts,
-    //   and a dark garden of bushes, boulders and trees below
+    //   and the painted garden of background 1 below (GardenCards)
     // - the main tank in the middle: a drum of glowing water on a planter, open at the top, fish circling in it
     // - the way in on the south (near) side: an arch with banners and lantern columns over stairs down to the garden;
     //   on the north a curved wall with glass doors, columns, wall lamps and end piers
@@ -25,13 +25,13 @@ namespace DearOcean
             Trim = H("#F6F0E8"), Skirting = H("#B8B1C9"), Stone = H("#9BA1BB"), StoneTrim = H("#D8D2E2"),
             Brass = H("#A9834F"), Lamp = H("#FFC072"), Leaf = H("#5F9F4F"), Leaf2 = H("#86BC5E"),
             Bloom = H("#A98BE2"), Bloom2 = H("#CDB9F3"), Planter = H("#E6DDD2"), Wood = H("#B98C63"),
-            Bark = H("#8A6446"), Soil = H("#6B5A48"), Rock = H("#9A97A6"), Rock2 = H("#B7B3C0");
+            Bark = H("#8A6446"), Soil = H("#6B5A48");
 
         // Smoothness (and metal) per palette colour: matte walls, satin trim and planters, polished stone columns, brass
         public static void Finishes()
         {
             foreach (var c in new[] { Wall, Soil, Bark }) Mats.Finish(c, 0.08f);
-            foreach (var c in new[] { Trim, Planter, Skirting, Rock, Rock2, Bloom, Bloom2 }) Mats.Finish(c, 0.28f);
+            foreach (var c in new[] { Trim, Planter, Skirting, Bloom, Bloom2 }) Mats.Finish(c, 0.28f);
             foreach (var c in new[] { Leaf, Leaf2, Wood, StoneTrim }) Mats.Finish(c, 0.4f);
             Mats.Finish(Stone, 0.6f);
             Mats.Finish(Brass, 0.62f, 0.85f);
@@ -55,7 +55,7 @@ namespace DearOcean
             const float mean = 0.9f; // the maps' mean (tools/texture_tile.py DETAIL_MEAN)
             var maps = new Dictionary<Material, (string id, float metres)>
             {
-                [Mats.Lit(Wall)] = ("hall_wall", 2f), [Mats.Lit(Stone)] = ("hall_column", 1f),
+                [Mats.Lit(Wall)] = ("hall_wall", 2f), [Mats.Lit(Stone)] = ("hall_column", 1f), [Mats.Lit(Lawn)] = ("garden_lawn", 3f),
             };
             foreach (var r in room.GetComponentsInChildren<MeshRenderer>())
             {
@@ -246,27 +246,12 @@ namespace DearOcean
             Shade(at, new Vector2(box.x, box.z) * 0.95f, float.IsNaN(yaw) ? 0 : yaw);
         }
 
-        // Three grey boulders and a tuft of sea grass
-        static void Rocks(Transform room, Vector3 at, int seed)
-        {
-            Shade(at, Vector2.one * 0.8f, 0);
-            for (int i = 0; i < 3; i++)
-            {
-                var d = Quaternion.Euler(0, seed * 53 + i * 120, 0) * Vector3.forward;
-                float s = 0.75f - i * 0.17f;
-                var rock = Put(room, Blob(), at + d * 0.28f + Vector3.up * (s * 0.3f), V(s * 1.15f, s * 0.8f, s), Mats.Lit(i == 1 ? Rock2 : Rock), V(0, seed * 31 + i * 70, 0), decor: true);
-                if (i == 0) rock.gameObject.AddComponent<BoxCollider>();
-            }
-            for (int i = 0; i < 3; i++)
-                Put(room, Cylinder(), at + Quaternion.Euler(0, seed * 17 + i * 120, 0) * Vector3.forward * 0.5f + Vector3.up * 0.25f, V(0.05f, 0.25f, 0.05f), Mats.Lit(Leaf), V(8 * (i - 1), 0, 10), decor: true);
-        }
-
         static void Planterbox(Transform room, Vector3 at) => Plant(room, "plant_box_long", at, 0.62f, false, 0, V(1.2f, 1, 0.6f), 0);
 
         // ---- the terrace ----
 
         public const float Garden = -1.2f; // the ground round the terrace
-        static readonly Color Lawn = H("#355C4A"), Bush = H("#3E7457"), Bush2 = H("#5E9150");
+        static readonly Color Lawn = H("#6E8F4C"); // the mossy green of the picked garden (background_1.png)
         static Vector3 Dir(float bearing) => Quaternion.Euler(0, bearing, 0) * Vector3.forward; // 0 north, 90 east
 
         // Laid out as in the picture, mirrored left and right (bearings: 0 north, 90 east; the camera is to the south)
@@ -417,7 +402,6 @@ namespace DearOcean
                     Sconce(room, at, -Dir(s * a), 2.4f);
                     wash.Add((at - Dir(s * a) * 0.02f + Vector3.up * 2.2f, Dir(s * a + 90) * 0.8f, Vector3.up * 0.9f, WashColor));
                 }
-                Plant(room, "plant_tree_large", Dir(s * 10f) * (r + 1.6f) + Vector3.up * Garden, 6f, true, s * 10, V(1, 1, 1));
             }
         }
 
@@ -505,25 +489,109 @@ namespace DearOcean
             return b.Done("Arch band");
         }
 
-        // The garden below the terrace: a dark lawn, a ring of bushes and boulders, four trees; clear of the stairs
+        // The lawn round the terrace (Codex moss texture, Surfaces); what grows on it is painted (GardenCards)
         static void GardenRing(Transform room, float edge)
         {
             Put(room, Cylinder(48), V(0, Garden - 0.06f, 0), V(120, 0.05f, 120), Mats.Lit(Lawn));
-            for (int i = 0; i < 36; i++)
+        }
+
+        // The garden of background 1 of the picked mockups (art/mockups/2026-12-05/background_1.png): its painted trees,
+        // hydrangeas, daisies and mossy rocks as cards (Shaders/GardenCard.shader, tools/garden_cards.py). The user chose
+        // the painted look over 3D models (2026-12-05). A hedge along the terrace's foot, a looser ring outside it, trees
+        // at the sides, over the back wall and at the garden's far edge; nothing tall in front, between the map camera and
+        // the railing, and nothing on the stairs' way out. Built at run time (not in the golden scene): one mesh and one
+        // draw per kind, unlit, so there is nothing to bake.
+        enum Card { Tree, Lavender, Pink, Daisy, Rock }
+        static readonly (string texture, float height)[] Cards =
+        {
+            ("garden_tree", 4.5f), ("garden_hydrangea_lavender", 1.1f), ("garden_hydrangea_pink", 1.1f), ("garden_daisy", 0.4f), ("garden_rock", 1.0f),
+        };
+
+        static float Rand(int i) => Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.547f, 1f);
+
+        public static void GardenCards(Transform parent)
+        {
+            float edge = Floor1.Radius + 0.5f;
+            var placed = new List<(Card kind, Vector3 foot, float scale, Color tint)>();
+            int n = 0;
+            void Add(Card kind, float bearing, float r, float scale, float shade = 1f)
             {
-                float a = i * 10f + 5f;
-                if (Mathf.Abs(Mathf.DeltaAngle(a, 180)) < 20) continue;
-                var at = Dir(a) * (edge + 1.3f + (i * 37 % 5) * 0.5f) + Vector3.up * Garden;
-                if (i % 4 == 0) { Rocks(room, at, i); continue; }
-                for (int j = 0; j < 3; j++)
-                {
-                    float s = 1.1f - j * 0.25f;
-                    Put(room, Blob(), at + Dir(a + 90) * ((j - 1) * 0.6f) + Vector3.up * (s * 0.35f), V(s * 1.3f, s * 0.8f, s * 1.1f),
-                        Mats.Lit(j == 1 ? Bloom : i % 3 == 0 ? Bush2 : Bush), V(0, i * 41 + j * 70, 0), decor: true);
-                }
+                float v = 0.93f + 0.07f * Rand(n * 7 + 3);
+                placed.Add((kind, Dir(bearing) * r + Vector3.up * Garden, scale, new Color(v * shade, v * shade, v * Mathf.Lerp(1.1f, 1f, shade))));
+                n++;
             }
-            foreach (float a in new[] { 50f, 130f, 230f, 310f })
-                Plant(room, "plant_tree_large", Dir(a) * (edge + 2.6f) + Vector3.up * Garden, 3.4f, true, (int)a, V(1, 1, 1));
+            bool Front(float a, float half) => Mathf.Abs(Mathf.DeltaAngle(a, 180)) < half;
+            // the hedge: hydrangeas, a mossy rock now and then, daisies in front
+            for (float a = 4; a < 360; a += 9)
+            {
+                if (Front(a, 19)) continue;
+                Add(n % 7 == 3 ? Card.Rock : n % 2 == 0 ? Card.Lavender : Card.Pink, a + (Rand(n) - 0.5f) * 3, edge + 0.9f + Rand(n + 50) * 0.4f, 0.85f + Rand(n + 90) * 0.35f);
+                Add(Card.Daisy, a + 4.5f, edge + 1.8f + Rand(n + 130) * 0.6f, 0.8f + Rand(n + 170) * 0.5f);
+            }
+            // the looser ring: trees at the sides and back, shrubs and rocks in front
+            for (float a = 0; a < 360; a += 15)
+            {
+                if (Front(a, 14)) continue;
+                float r = edge + 3f + Rand(n) * 1.5f;
+                if (!Front(a, 65) && n % 2 == 0) Add(Card.Tree, a + Rand(n + 7) * 6, r + 1.5f, 0.85f + Rand(n + 11) * 0.3f);
+                else Add(n % 3 == 0 ? Card.Rock : n % 3 == 1 ? Card.Lavender : Card.Pink, a, r, 0.9f + Rand(n + 13) * 0.4f);
+                Add(Card.Daisy, a + 7, r + 0.9f, 1f);
+            }
+            // over the back wall either side of the door, as in the picture, and a grove behind
+            foreach (int s in new[] { -1, 1 }) Add(Card.Tree, s * 10f, edge + 1.6f, 1.35f);
+            for (float a = -80; a <= 80; a += 16) Add(Card.Tree, a + Rand(n) * 6, edge + 6f + Rand(n + 3) * 3f, 1f + Rand(n + 5) * 0.3f, 0.92f);
+            // the garden's far edge, seen past the tanks
+            for (float a = 0; a < 360; a += 18)
+                if (!Front(a, 60)) Add(Card.Tree, a + Rand(n) * 8, 24f + Rand(n + 1) * 6f, 1.2f + Rand(n + 2) * 0.4f, 0.8f);
+
+            var root = new GameObject("Garden").transform;
+            root.SetParent(parent, false);
+            var src = Resources.Load<Material>("Materials/GardenCard");
+            foreach (Card kind in System.Enum.GetValues(typeof(Card)))
+            {
+                var tex = Resources.Load<Texture2D>("Textures/" + Cards[(int)kind].texture);
+                var mine = placed.Where(c => c.kind == kind).ToList();
+                if (!tex || !src || mine.Count == 0) continue;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                float h0 = Cards[(int)kind].height, aspect = (float)tex.width / tex.height;
+                var verts = new List<Vector3>();
+                var uv = new List<Vector2>();
+                var corner = new List<Vector2>();
+                var colors = new List<Color>();
+                var tris = new List<int>();
+                var bounds = new Bounds(mine[0].foot, Vector3.zero);
+                foreach (var c in mine)
+                {
+                    float h = h0 * c.scale, w = h * aspect;
+                    tris.AddRange(new[] { verts.Count, verts.Count + 2, verts.Count + 1, verts.Count, verts.Count + 3, verts.Count + 2 });
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = i == 1 || i == 2 ? 1 : 0, y = i >= 2 ? 1 : 0;
+                        verts.Add(c.foot);
+                        uv.Add(new Vector2(x, y));
+                        corner.Add(new Vector2((x - 0.5f) * w, y * h));
+                        colors.Add(c.tint);
+                    }
+                    bounds.Encapsulate(new Bounds(c.foot + Vector3.up * (h / 2), new Vector3(w, h, w)));
+                }
+                var mesh = new Mesh { name = "Garden " + kind };
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uv);
+                mesh.SetUVs(2, corner);
+                mesh.SetColors(colors);
+                mesh.SetTriangles(tris, 0);
+                mesh.bounds = bounds; // the cards stand up in the shader, round their feet
+                var m = new Material(src) { mainTexture = tex };
+                var go = new GameObject("Garden " + kind, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.GetComponent<MeshRenderer>();
+                r.sharedMaterial = m;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.lightProbeUsage = LightProbeUsage.Off;
+                r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
         }
 
         // A banner of the picked signage set on a wall or pier face, facing south (the camera), its top at `top`
