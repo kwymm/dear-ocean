@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 1 | 기존 상태 보존, AI 제작 규칙 정리, `AGENTS.md` | 완료 (2026-12-04) | 이 문서 |
 | 2 | 수조 렌더링 (중앙 원통 수조 기준) | 완료 (2026-12-04), 휴대폰 성능 UNVERIFIED | [`phase2_tank.md`](phase2_tank.md) |
-| 3 | PBR과 대표 에셋 6종 | 진행 전 | `phase3_pbr.md` |
+| 3 | PBR과 대표 에셋 6종 | 완료 (2026-12-04), 휴대폰 성능 UNVERIFIED | [`phase3_pbr.md`](phase3_pbr.md) |
 | 4 | 고정 환경 편집기 장면, 라이트맵, 라이트 프로브 | 진행 전 | `phase4_lighting.md` |
 | 5 | 지도 전체 완성 (수조·재질 확장, 배경, 카메라) | 진행 전 | `phase5_map.md` |
 | 6 | 최적화 (LOD, 컬링, 휴대폰 프로필, 실측) | 진행 전 | `phase6_perf.md` |

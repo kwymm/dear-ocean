@@ -19,9 +19,13 @@ import bpy
 from bpy_extras import anim_utils
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blender_pbr  # noqa: E402  metallic map and LODs (AGENTS.md 5, 7)
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 base, out, target_tris = os.path.abspath(argv[0]), os.path.abspath(argv[1]), int(argv[2])
 takes, sockets, hair = [], None, None
+lods = []  # lods=<tris>,<tris>: reduced copies of the body for Unity's LOD group, the rig and clips shared
 for spec in argv[3:]:
     name, path = spec.split("=", 1)
     if name == "sockets":
@@ -29,6 +33,9 @@ for spec in argv[3:]:
         continue
     if name == "hair":
         hair = os.path.abspath(path)
+        continue
+    if name == "lods":
+        lods = [int(n) for n in path.split(",")]
         continue
     loop = path.endswith(":loop")
     takes.append((name, os.path.abspath(path[:-5] if loop else path), loop))
@@ -228,6 +235,18 @@ for mat in mesh.data.materials:
             img.file_format = "PNG"
             img.save()
             saved.append(os.path.basename(img.filepath_raw))
+
+mr = blender_pbr.metallic_source(mesh)
+if mr:
+    mr_name, mr_stats = blender_pbr.save_metallic(mr, os.path.join(os.path.dirname(out), f"{stem}_metallic.png"))
+    saved.append(mr_name)
+    print(f"METALLIC {stem}: {mr_stats}")
+if lods:
+    parts = blender_pbr.make_lods(mesh, lods, mesh.name)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts + [arm]:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
 
 # FBX_SCALE_ALL: Unity then imports the rig at scale 1 instead of a 100x parent over 1/100 bones
 bpy.ops.export_scene.fbx(

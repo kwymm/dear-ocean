@@ -1,22 +1,36 @@
-"""Make a static image-to-3D model game-ready: one cleaned mesh, fewer faces, FBX + base colour PNG.
+"""Make a static image-to-3D model game-ready: one cleaned mesh, fewer faces, FBX + its texture PNGs.
 
     blender -b -P tools/blender_static.py -- <model.glb> <out.fbx> <target_tris> [yaw_degrees]
+        [lods=<tris>,<tris>] [bake=normal,ao] [basecolor=<png>] [colorfrom=<earlier.fbx>]
 
 For props and tank shells (no rig). Joins the parts, optionally turns the model about the vertical,
-decimates to target_tris, smooths by angle so block edges stay crisp, and writes
-<out>_basecolor.png beside the FBX (Unity does not hook up embedded FBX textures).
+decimates to target_tris (LOD0), smooths by angle so block edges stay crisp, and writes beside the FBX (Unity does
+not hook up embedded FBX textures):
+  <out>_basecolor.png   the colour (basecolor=: keep this PNG instead, e.g. a recoloured texture on the same UVs)
+  <out>_metallic.png    URP metallic (R) and smoothness (A) from the model's metallicRoughness (tools/blender_pbr.py)
+  <out>_normal.png, <out>_occlusion.png   with bake=: baked from the full model onto LOD0
+colorfrom= bakes the colour of an earlier, approved version (its FBX and _basecolor.png) onto the new UVs.
+lods= adds reduced copies (<out>_LOD1, _LOD2, ...): Unity groups them into a LOD group by name.
 Prints the model's size (x = width, y = depth, z = height in Blender) for fitting it in the game.
 """
 import math
 import os
+import shutil
 import sys
 
 import bpy
 from mathutils import Matrix
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blender_pbr  # noqa: E402
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out, target_tris = os.path.abspath(argv[0]), os.path.abspath(argv[1]), int(argv[2])
-yaw = math.radians(float(argv[3])) if len(argv) > 3 else 0.0  # turn a model that came out sideways
+opts = dict(a.split("=", 1) for a in argv[3:] if "=" in a)
+plain = [a for a in argv[3:] if "=" not in a]
+yaw = math.radians(float(plain[0])) if plain else 0.0  # turn a model that came out sideways
+lod_counts = [int(n) for n in opts["lods"].split(",")] if "lods" in opts else []
+bakes = tuple(opts["bake"].split(",")) if "bake" in opts else ()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -36,6 +50,12 @@ bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 # Do not weld vertices: the image-to-3D mesh is split along its UV seams, and decimating a welded copy
 # collapses it into shards (seen on the side table). Same reason the pieces are not separated by loose parts.
 tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+high = None
+if bakes:  # the full model, the source of the baked detail
+    high = mesh.copy()
+    high.data = mesh.data.copy()
+    for col in mesh.users_collection:
+        col.objects.link(high)
 if target_tris < tris:
     dec = mesh.modifiers.new("decimate", "DECIMATE")
     dec.ratio = target_tris / tris
@@ -47,6 +67,7 @@ new_tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
 os.makedirs(os.path.dirname(out), exist_ok=True)
 stem = os.path.splitext(os.path.basename(out))[0]
+folder = os.path.dirname(out)
 saved = []
 for mat in mesh.data.materials:
     for link in mat.node_tree.links:
@@ -54,10 +75,30 @@ for mat in mesh.data.materials:
         kind = "basecolor" if link.to_socket.name == "Base Color" else "normal" if link.to_node.type == "NORMAL_MAP" else None
         if kind and link.from_node.type == "TEX_IMAGE" and link.from_node.image:
             img = link.from_node.image
-            img.filepath_raw = os.path.join(os.path.dirname(out), f"{stem}_{kind}.png")
+            img.filepath_raw = os.path.join(folder, f"{stem}_{kind}.png")  # the FBX names the texture by this file
             img.file_format = "PNG"
-            img.save()
+            if kind == "basecolor" and "basecolor" in opts:
+                given = os.path.abspath(opts["basecolor"])
+                if os.path.normcase(given) != os.path.normcase(img.filepath_raw):
+                    shutil.copyfile(given, img.filepath_raw)
+            else:
+                img.save()
             saved.append(os.path.basename(img.filepath_raw))
+if "colorfrom" in opts:  # keep the colours of an approved earlier version (see tools/blender_pbr.py)
+    blender_pbr.transfer_color(mesh, os.path.abspath(opts["colorfrom"]), os.path.join(folder, f"{stem}_basecolor.png"))
+mr = blender_pbr.metallic_source(mesh)
+if mr:
+    name, stats = blender_pbr.save_metallic(mr, os.path.join(folder, f"{stem}_metallic.png"))
+    saved.append(name)
+    print(f"METALLIC {stem}: {stats}")
+if high:
+    saved += blender_pbr.bake(mesh, high, folder, stem, kinds=bakes)
+    bpy.data.objects.remove(high)
+parts = blender_pbr.make_lods(mesh, lod_counts, stem) if lod_counts else [mesh]
+bpy.ops.object.select_all(action="DESELECT")
+for o in parts:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = mesh
 bpy.ops.export_scene.fbx(filepath=out, use_selection=True, object_types={"MESH"},
                          apply_scale_options="FBX_SCALE_ALL", path_mode="STRIP", embed_textures=False)
 d = mesh.dimensions

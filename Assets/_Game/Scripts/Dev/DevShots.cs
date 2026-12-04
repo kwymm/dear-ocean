@@ -66,6 +66,21 @@ namespace DearOcean
                 $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, gpu {(gpuFrames > 0 ? (gpu / gpuFrames).ToString("F2") + " ms" : "n/a")}, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
         }
 
+        // GPU memory of the textures loaded now, worked out from their sizes, formats and mip levels (works in release
+        // builds, unlike the profiler's per-object sizes). Download size is measured apart, on the web build's files.
+        void TextureMemory()
+        {
+            long bytes = 0;
+            int count = 0;
+            foreach (var tex in Resources.FindObjectsOfTypeAll<Texture2D>())
+            {
+                count++;
+                for (int m = 0; m < tex.mipmapCount; m++)
+                    bytes += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(Mathf.Max(1, tex.width >> m), Mathf.Max(1, tex.height >> m), tex.graphicsFormat);
+            }
+            File.AppendAllText(Path.Combine(dir, "perf.txt"), $"textures loaded: {count}, about {bytes / 1048576f:F1} MB of GPU memory\n");
+        }
+
         // The map as the game opens (the whole floor), as a phone draws it, closer in, and whether a tap on each tank
         // opens that tank. The whole-floor view is the golden scene since the walking character went (2026-12-04).
         IEnumerator MapShots()
@@ -73,6 +88,7 @@ namespace DearOcean
             var world = boot.World;
             yield return Shot("00_map");
             yield return Perf("map_whole");
+            TextureMemory();
             // as a phone draws it (GameBootstrap): no HDR buffer, 80% resolution
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             urp.supportsHDR = false;
@@ -122,6 +138,8 @@ namespace DearOcean
             yield return new WaitForSeconds(1.2f);
         }
 
+        static Vector3 Bearing(float deg) => Quaternion.Euler(0, deg, 0) * Vector3.forward; // 0 north, 90 east (as HallLook)
+
         // Golden scene close-ups for the graphics overhaul (docs/graphics_overhaul): fixed poses, so every run compares
         // the same frame: the main tank, its water from above, and a drum and a curved tank of the terrace
         IEnumerator GoldenShots(AquariumWorld world)
@@ -137,6 +155,9 @@ namespace DearOcean
                 ("g2_main_tank_surface", new Vector3(0, 9.5f, -8.5f), new Vector3(0, 4.2f, 0), 38f),
                 ("g3_drum_tank", drum.TransformPoint(new Vector3(0, 2.2f, -4.2f)), drum.TransformPoint(new Vector3(0, 0.5f, 0)), 38f),
                 ("g4_curved_tank", curve.TransformPoint(new Vector3(0, 2.6f, -5.2f)), curve.TransformPoint(new Vector3(0, 0.5f, 0.6f)), 40f),
+                // Phase 3 (PBR, LODs): the east side's bench, hydrangea, trees and lanterns; the main tank's corals and fish
+                ("g5_hall_props", Bearing(122f) * 5.4f + Vector3.up * 2.2f, Bearing(80f) * 8.4f + Vector3.up * 0.8f, 48f),
+                ("g6_main_tank_close", new Vector3(0, 2.1f, -6.6f), new Vector3(0, 1.5f, 0), 40f),
             })
             {
                 world.Cam.fieldOfView = fov;

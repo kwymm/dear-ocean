@@ -7,7 +7,7 @@
 > - 바뀐 것:
 >   - 원본 GLB 보존과 LOD 3단계(5장)
 >   - 원본 1024 텍스처 보존과 플랫폼별 크기(5장)
->   - PBR 맵 보존: 거칠기·금속·노멀·AO·발광. 지금 스크립트는 기본색과 노멀만 내보냅니다. Phase 3에서 고칩니다.
+>   - PBR 맵 보존: 거칠기·금속·노멀·AO·발광. Phase 3(2026-12-04)에서 `blender_static.py`·`blender_finalize.py`가 금속·거칠기 맵을 내보내고, Unity가 재질 프로필로 바로잡습니다([`graphics_overhaul/phase3_pbr.md`](graphics_overhaul/phase3_pbr.md)).
 >   - 재질을 무광으로 일괄 고정하지 않음
 >   - 참고 이미지를 실제 입력으로 넘기고 기록(1장)
 >   - 삼각형·그리기 예산은 참고값
@@ -296,6 +296,17 @@ B -b -P tools/blender_grade.py -- Assets/_Game/Resources/Models/<id>_basecolor.p
   - 같은 줄이기 비율을 모든 에셋에 쓰지 않습니다. 지느러미, 촉수, 산호 가지, 잎, 가구 모서리를 남깁니다.
   - 원본 1024 텍스처를 보존합니다. 시험 범위: 일반 수조 아이템 512~1024, 주요 홀 소품 1024. WebGL과 Android/iOS 크기를 따로 정합니다.
   - LOD 전환과 화면 단위 성능을 함께 확인하고, 뼈 있는 모델은 LOD에서도 뼈와 동작이 맞는지 봅니다.
+  - 명령 (Phase 3부터):
+
+    ```
+    B -b -P tools/blender_static.py -- art/models/x.glb Assets/_Game/Resources/Models/x.fbx <LOD0 삼각형> [회전 각도] lods=<LOD1>,<LOD2> bake=normal [basecolor=<png>] [colorfrom=<승인된 예전 x.fbx>]
+    B -b -P tools/blender_finalize.py -- <rig_fixed.glb> Assets/_Game/Resources/Models/x.fbx <LOD0 삼각형> swim=...:loop lods=<LOD1>,<LOD2>
+    ```
+
+    - 두 스크립트 모두 `x_metallic.png`(R 금속, A 매끄러움 = 1 − 거칠기)를 원본 AI 값 그대로 씁니다. 바로잡기는 Unity가 가져올 때 재질 프로필(`MaterialProfiles.cs`)로 합니다.
+    - `lods=`는 `x_LOD0/1/2` 노드를 만들고, Unity가 LOD 그룹으로 묶습니다(전환 높이는 `ModelImportSettings.cs`).
+    - `bake=normal`은 원본 TRELLIS 면에서 노멀맵을 굽습니다. `bake=ao`도 있지만 TRELLIS 모델 안쪽 껍질 때문에 검은 얼룩이 생겨 쓰지 않습니다.
+    - `colorfrom=`은 예전에 색을 고쳐 승인받은 모델의 색을 새 메시에 옮겨 굽습니다(다시 만들어도 고친 색이 남음).
 - **예전 예산** (2026-12-04까지 쓴 값, 지금 게임에 든 모델의 기준. 휴대폰에서 검증한 적 없음):
 
   | 종류 | 삼각형 | 텍스처 (게임에서 줄여 씀) |

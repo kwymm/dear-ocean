@@ -120,6 +120,7 @@ namespace DearOcean
             foreach (var r in lamp.GetComponentsInChildren<Renderer>())
             {
                 if (!mask || !r.sharedMaterial) continue;
+                if (r.sharedMaterial.IsKeywordEnabled("_EMISSION")) continue; // its glow set on import (Emissive Light profile)
                 if (!lampMaterials.TryGetValue(id, out var m) || !m)
                 {
                     // a clone of the shipped Lit (Mats), whose emission variant is in the build; the FBX's own material
