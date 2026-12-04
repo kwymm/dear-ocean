@@ -1,172 +1,203 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static DearOcean.Shapes;
 
 namespace DearOcean
 {
-    // Low-poly shell pieces are shared between all styles; no shell pieces have colliders (TankView's covers them).
-    static class TankShell
+    // The shell round a tank's water: stand, glass, rims and the name plate, in the tank's shape. No colliders (TankView's
+    // covers them).
+    public static class TankShell
     {
-        static Mesh roundedBox;
-        static Mesh RoundedBoxMesh()
+        // The picked terrace (art/mockups/2026-12-04/overview_2.png): every tank stands free on the floor, glowing water in
+        // glass on a stand of its own outline, its name on a plate on the stand's front: a glass drum, a glass box with
+        // rounded corners, or a long tank bent round toward the middle (Floor1). "round" is pale limestone and cream trim,
+        // "stone" sandstone with boulders at its feet. TankView adds the floor, the backdrop and the box's front tint.
+        public const float Stand = 0.18f; // how far the stand reaches out round the glass
+        public const float Bend = 5.5f; // a curved tank bends round a point this far behind its water's middle
+        // the water reads as a cyan body from the map, as in the picture: both sides of the glass tinted, a bright top
+        static readonly Color Water = Palette.A(Palette.Hex("#8FD8F8"), 0.18f), Surface = Palette.A(Palette.Hex("#C4F2FF"), 0.6f);
+
+        // The radius of a drum's glass: round the water's box, which the creatures and the editor keep to
+        public static float DrumRadius(Vector3 inner) => new Vector2(inner.x / 2, inner.z / 2).magnitude + 0.05f;
+
+        static Vector2 Polar(float degrees) => new Vector2(Mathf.Sin(degrees * Mathf.Deg2Rad), -Mathf.Cos(degrees * Mathf.Deg2Rad)); // 0 front (-z), 90 right
+
+        // The outline on the floor (local x, z), `grow` metres out from the glass, round the water's box; it goes along the
+        // front toward +x first. Every `grow` gives the same number of points in the same order, so two can be joined.
+        public static Vector2[] Outline(string shape, Vector3 inner, float grow)
         {
-            if (roundedBox) return roundedBox;
-            float[] t = { -0.5f, -0.35f, 0.35f, 0.5f };
-            var vertices = new Vector3[96];
-            var triangles = new int[324];
-            int vi = 0, ti = 0;
-            for (int face = 0; face < 6; face++)
+            float hx = inner.x / 2, hz = inner.z / 2;
+            var o = new List<Vector2>();
+            void Arc(Vector2 c, float r, float from, float to, int n, bool first = true, bool last = true)
             {
-                int start = vi;
-                for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++)
-                {
-                    float a = t[x], b = t[y];
-                    Vector3 p = face == 0 ? V(0.5f, b, -a) : face == 1 ? V(-0.5f, b, a) :
-                        face == 2 ? V(a, 0.5f, -b) : face == 3 ? V(a, -0.5f, b) :
-                        face == 4 ? V(a, b, 0.5f) : V(-a, b, -0.5f);
-                    Vector3 q = new Vector3(Mathf.Clamp(p.x, -0.35f, 0.35f), Mathf.Clamp(p.y, -0.35f, 0.35f), Mathf.Clamp(p.z, -0.35f, 0.35f));
-                    vertices[vi++] = q + (p - q).normalized * 0.15f;
-                }
-                for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++)
-                {
-                    int n = start + y * 4 + x;
-                    triangles[ti++] = n; triangles[ti++] = n + 1; triangles[ti++] = n + 4;
-                    triangles[ti++] = n + 1; triangles[ti++] = n + 5; triangles[ti++] = n + 4;
-                }
+                for (int i = first ? 0 : 1; i <= (last ? n : n - 1); i++) o.Add(c + Polar(Mathf.Lerp(from, to, (float)i / n)) * r);
             }
-            roundedBox = new Mesh { name = "Soft shell block", vertices = vertices, triangles = triangles };
-            roundedBox.RecalculateNormals(); roundedBox.RecalculateBounds();
-            return roundedBox;
-        }
-
-        static void Block(Transform parent, Vector3 pos, Vector3 size, Color color, bool shadows = false)
-        {
-            var go = new GameObject("Soft block");
-            go.transform.SetParent(parent, false); go.transform.localPosition = pos; go.transform.localScale = size;
-            go.AddComponent<MeshFilter>().sharedMesh = RoundedBoxMesh();
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = Mats.Lit(color);
-            r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-        }
-
-        // The opening encloses the rectangular water volume; the ring has front,
-        // back, inner and outer faces, with separate normals at the hard edges.
-        static void Frame(Transform parent, float w, float h, float z, float thickness, float radius, Color color)
-        {
-            const int segments = 6;
-            int count = 4 * (segments + 1);
-            var inner = new Vector3[count];
-            var outer = new Vector3[count];
-            float iw = w / 2 + radius * 0.35f, ih = h / 2 + radius * 0.35f;
-            for (int c = 0; c < 4; c++)
+            if (shape == "drum") Arc(Vector2.zero, DrumRadius(inner) + grow, 0, 360, 32, last: false);
+            else if (shape == "curve")
             {
-                float sx = c == 0 || c == 3 ? 1 : -1, sy = c < 2 ? 1 : -1;
-                float cx = sx * (iw - radius), cy = h / 2 + sy * (ih - radius);
-                for (int j = 0; j <= segments; j++)
-                {
-                    float a = (c * 90f + j * 90f / segments) * Mathf.Deg2Rad;
-                    int k = c * (segments + 1) + j;
-                    inner[k] = V(cx + Mathf.Cos(a) * radius, cy + Mathf.Sin(a) * radius, z);
-                    outer[k] = V(cx + Mathf.Cos(a) * (radius + thickness), cy + Mathf.Sin(a) * (radius + thickness), z);
-                }
+                // a band round (0, Bend) from the box's back middle to its front corners, its ends rounded
+                var c = new Vector2(0, Bend);
+                float rIn = Bend - hz - 0.05f, rOut = new Vector2(hx, Bend + hz).magnitude + 0.05f;
+                float mid = (rIn + rOut) / 2, half = (rOut - rIn) / 2 + grow, span = Mathf.Atan2(hx, Bend - hz) * Mathf.Rad2Deg;
+                Arc(c, mid + half, -span, span, 16);
+                Arc(c + Polar(span) * mid, half, span, span + 180, 8, first: false);
+                Arc(c, mid - half, span, -span, 16, first: false);
+                Arc(c + Polar(-span) * mid, half, 180 - span, 360 - span, 8, false, false);
             }
-            var vertices = new Vector3[count * 16];
-            var triangles = new int[count * 24];
-            Vector3 depth = V(0, 0, 0.18f);
-            for (int i = 0; i < count; i++)
+            else
             {
-                int n = (i + 1) % count;
-                int v = i * 16, t = i * 24;
-                // Counter-clockwise winding as viewed from outside each face.
-                FrameQuad(vertices, triangles, v, t, inner[i], inner[n], outer[i], outer[n]);
-                FrameQuad(vertices, triangles, v + 4, t + 6, inner[n] + depth, inner[i] + depth, outer[n] + depth, outer[i] + depth);
-                FrameQuad(vertices, triangles, v + 8, t + 12, outer[i], outer[n], outer[i] + depth, outer[n] + depth);
-                FrameQuad(vertices, triangles, v + 12, t + 18, inner[n], inner[i], inner[n] + depth, inner[i] + depth);
+                float k = 0.22f + grow, x = hx + 0.05f - 0.22f, z = hz + 0.05f - 0.22f; // corner centres, rounded by k
+                Arc(new Vector2(x, -z), k, 0, 90, 4);
+                Arc(new Vector2(x, z), k, 90, 180, 4);
+                Arc(new Vector2(-x, z), k, 180, 270, 4);
+                Arc(new Vector2(-x, -z), k, 270, 360, 4);
             }
-            var mesh = new Mesh { name = "Extruded rounded frame", vertices = vertices, triangles = triangles };
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            var go = new GameObject("Rounded frame"); go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>(); renderer.sharedMaterial = Mats.Lit(color);
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            go.AddComponent<ShellMeshOwner>().mesh = mesh;
+            return o.ToArray();
         }
 
-        static void FrameQuad(Vector3[] vertices, int[] triangles, int v, int t, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        // Half the stand's footprint along x and z (TankView's collider)
+        public static Vector2 Half(Vector3 inner, string shape)
         {
-            vertices[v] = a; vertices[v + 1] = b; vertices[v + 2] = c; vertices[v + 3] = d;
-            triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = v + 2;
-            triangles[t + 3] = v + 1; triangles[t + 4] = v + 3; triangles[t + 5] = v + 2;
+            var h = Vector2.zero;
+            foreach (var p in Outline(shape, inner, Stand)) h = Vector2.Max(h, new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)));
+            return h;
         }
 
-        // Map mockup 2-1: every tank is a big rounded window in a bulge of the hall's cream wall, from the floor to above
-        // the water, with a sill under it and its name over it. "round" rims the window in pale limestone, "stone" in
-        // sandstone with boulders on top and at its feet. The bulge runs back into the hall wall (FloorLayout puts the
-        // tank's back 0.35 m from it); TankView's collider spans it.
-        const float Rim = 0.24f, Corner = 0.28f;
-        public const float Margin = 0.32f; // the bulge either side of the rim
+        // The stand's front, in the middle (every shape's frontmost point)
+        static float FrontZ(Vector3 inner, string shape) => Outline(shape, inner, Stand).Min(p => p.y);
 
-        // The rim's outer edges: half its width, its top over the tank floor, and its front
-        static float RimHalf(Vector3 inner) => inner.x / 2 + Corner * 0.35f + Rim;
-        static float RimTop(Vector3 inner) => inner.y + Corner * 0.35f + Rim;
-        static float RimFront(Vector3 inner) => -inner.z / 2 - 0.1f;
+        // Where the name goes: on the stand's front, halfway down
+        public static Vector3 LabelAt(Vector3 inner, string shape) => V(0, -(TankView.StandHeight + 0.18f) / 2, FrontZ(inner, shape) - 0.04f);
 
-        // Half the bulge's width (TankView's collider and HallLook's lamps go by it)
-        public static float HalfWidth(Vector3 inner) => RimHalf(inner) + Margin;
-        // Where the name goes: on a card over the window, facing the hall
-        public static Vector3 LabelAt(Vector3 inner) => V(0, RimTop(inner) + 0.22f, RimFront(inner) + 0.04f);
-
-        public static void Build(Transform shell, Vector3 inner, string style)
+        // The water's glow (TankView's backdrop): the inside of the glass all round, seen through its open near side, the
+        // backdrop's ramp from the floor (v 0) to the surface (v 1)
+        public static Mesh WaterMesh(Vector3 inner, string shape)
         {
-            float w = inner.x, h = inner.y, d = inner.z, ground = TankView.StandHeight + 0.06f;
+            var o = Outline(shape, inner, 0.035f);
+            float top = inner.y * 0.95f;
+            var m = Make(d => AddSides(d, o, 0, top, true));
+            var uv = new List<Vector2>();
+            foreach (var v in m.vertices) uv.Add(new Vector2(0.5f, v.y / top));
+            m.SetUVs(0, uv);
+            return m;
+        }
+
+        // The sand under the water, as wide as the inside of the glass
+        public static Mesh FloorMesh(Vector3 inner, string shape) => Solid(Outline(shape, inner, 0.03f), -0.12f, 0);
+
+        public static void Build(Transform shell, Vector3 inner, string style, string shape)
+        {
+            float h = inner.y, ground = TankView.StandHeight + 0.06f, standTop = -0.12f;
             bool stone = style == "stone";
-            float ox = RimHalf(inner), top = RimTop(inner), low = -(Corner * 0.35f + Rim), z0 = RimFront(inner);
-            float zf = z0 + 0.08f, zb = d / 2 + 0.4f, X = ox + Margin, T = top + 0.45f; // the bulge: front, back in the wall, half width, top
-            float depth = zb - zf, zc = (zf + zb) / 2, mid = ox - 0.12f; // the bulge's inner edges hide behind the rim
-            Color wall = HallLook.Wall, trim = HallLook.Trim;
-            foreach (int s in new[] { -1, 1 })
-                P(shell, PrimitiveType.Cube, V(s * (X + mid) / 2, (T - ground) / 2, zc), V(X - mid, T + ground, depth), wall);
-            P(shell, PrimitiveType.Cube, V(0, (top - 0.12f + T) / 2, zc), V(2 * mid, T - top + 0.12f, depth), wall);
-            P(shell, PrimitiveType.Cube, V(0, (low + 0.12f - ground) / 2, zc), V(2 * mid, low + 0.12f + ground, depth), wall);
+            Color body = stone ? Palette.Hex("#CFA57E") : HallLook.Planter, trim = stone ? Palette.Hex("#B88B66") : HallLook.Trim;
+            var half = Half(inner, shape);
+            // the stand, a ledge on it, the glass, a slate rim round the top and the water's surface
+            Put(shell, Solid(Outline(shape, inner, Stand), -ground, standTop), Mats.Lit(body));
+            Put(shell, Solid(Outline(shape, inner, Stand + 0.03f), standTop - 0.03f, standTop + 0.03f), Mats.Lit(trim));
+            Put(shell, Make(m => AddSides(m, Outline(shape, inner, 0.05f), -0.06f, h, false)), Mats.Glass(Water));
+            Put(shell, Rim(Outline(shape, inner, 0.03f), Outline(shape, inner, 0.09f), h - 0.02f, h + 0.05f), Mats.Lit(HallLook.Stone));
+            Put(shell, Cap(Outline(shape, inner, 0.04f), h * 0.95f), Mats.Glass(Surface));
 
-            // the window: the rim, and the water's sides and top seen through it. Few colours: each is a draw call per tank
-            Color rim = stone ? Palette.Hex("#CFA57E") : trim, dark = Palette.Hex("#B88B66");
-            Frame(shell, w, h, z0, Rim, Corner, rim);
-            Color deep = Palette.Hex("#3F86C9");
-            foreach (int s in new[] { -1, 1 })
-                P(shell, PrimitiveType.Cube, V(s * (w / 2 + 0.08f), h / 2, 0.05f), V(0.16f, h + 0.3f, d + 0.1f), deep, glow: 0.35f);
-            P(shell, PrimitiveType.Cube, V(0, h + 0.08f, 0.05f), V(w + 0.3f, 0.16f, d + 0.1f), deep, glow: 0.35f);
-            Block(shell, V(0, low - 0.04f, zf - 0.08f), V(2 * ox + 0.14f, 0.12f, 0.26f), stone ? dark : trim);
-
-            // the name card over the window (TankView puts the text on it): the nameplate model, else a plain card
-            var at = LabelAt(inner);
-            float cardW = Mathf.Min(1.4f, 2 * mid - 0.3f);
+            // the name plate on the stand's front (TankView puts the text on it): the nameplate model, else a plain card
+            var at = LabelAt(inner, shape);
+            float front = FrontZ(inner, shape), cardW = Mathf.Min(1.3f, 2 * half.x - 0.3f);
             var plate = ModelLibrary.Get("sign_nameplate") ? AquariumWorld.Prop(shell, "sign_nameplate", Vector3.zero, cardW / 2, false, 180) : null;
-            if (plate) Fit(shell, plate, V(0, at.y, zf), 0.03f);
-            else P(shell, PrimitiveType.Cube, V(0, at.y, zf - 0.015f), V(cardW, 0.24f, 0.03f), trim);
+            if (plate) Fit(shell, plate, V(0, at.y, front), 0.03f);
+            else P(shell, PrimitiveType.Cube, V(0, at.y, front - 0.015f), V(cardW, 0.24f, 0.03f), trim);
 
-            if (!stone)
-            {
-                P(shell, PrimitiveType.Cube, V(0, T + 0.05f, zc - 0.03f), V(2 * X + 0.12f, 0.1f, depth + 0.06f), trim);
-                return;
-            }
-            // sandstone boulders along the top and at both feet
-            Color[] rocks = { rim, dark };
-            int n = Mathf.RoundToInt(X * 2.2f);
-            for (int i = 0; i < n; i++)
-            {
-                float x = -X + (i + 0.5f) * 2 * X / n, sz = 0.45f + 0.12f * ((i * 7) % 3);
-                Put(shell, HallLook.Blob(), V(x, T + sz * 0.22f, zf + 0.2f), V(sz * 1.3f, sz * 0.75f, sz), rocks[i % 2], V(0, i * 47, 0));
-            }
+            if (!stone) return;
+            // sandstone boulders at the stand's feet, either side of the plate
+            Color[] rocks = { body, trim };
             foreach (int s in new[] { -1, 1 })
                 for (int i = 0; i < 3; i++)
                 {
-                    float sz = 0.5f - i * 0.12f;
-                    Put(shell, HallLook.Blob(), V(s * (X - 0.15f - i * 0.28f), sz * 0.3f - ground, zf - 0.12f - (i % 2) * 0.12f), V(sz * 1.2f, sz * 0.8f, sz), rocks[(i + 1) % 2], V(0, i * 61 + s * 20, 0));
+                    float sz = 0.42f - i * 0.1f;
+                    Put(shell, HallLook.Blob(), V(s * (0.75f + i * 0.25f), sz * 0.3f - ground, front - 0.05f - (i % 2) * 0.1f),
+                        V(sz * 1.2f, sz * 0.8f, sz), Mats.Lit(rocks[(i + 1) % 2]), V(0, i * 61 + s * 20, 0));
                 }
         }
 
-        // Centres a model on `at` (x, y) with its back on the wall plane z = at.z, pressed to `depth` so the name in front
-        // of it (TankShell.LabelAt) is never inside it
+        // ---- meshes from outlines ----
+
+        // An outline as a solid: its sides and its top
+        static Mesh Solid(Vector2[] o, float y0, float y1) => Make(m => { AddSides(m, o, y0, y1, false); AddCap(m, o, y1); });
+        static Mesh Cap(Vector2[] o, float y) => Make(m => AddCap(m, o, y));
+        // A rim: the inside and outside of a band from y0 to y1 and its top
+        static Mesh Rim(Vector2[] inner, Vector2[] outer, float y0, float y1) => Make(m =>
+        {
+            AddSides(m, outer, y0, y1, false);
+            AddSides(m, inner, y0, y1, true);
+            int start = m.v.Count;
+            for (int i = 0; i < inner.Length; i++)
+            {
+                m.Add(V(inner[i].x, y1, inner[i].y), Vector3.up);
+                m.Add(V(outer[i].x, y1, outer[i].y), Vector3.up);
+            }
+            for (int i = 0; i < inner.Length; i++)
+            {
+                int a = start + 2 * i, b = start + 2 * ((i + 1) % inner.Length);
+                m.Quad(a, a + 1, b + 1, b, Vector3.up);
+            }
+        });
+
+        sealed class MeshData
+        {
+            public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>();
+            public readonly List<int> t = new List<int>();
+            public void Add(Vector3 p, Vector3 normal) { v.Add(p); n.Add(normal); uv.Add(new Vector2(p.x, p.z)); }
+            public void Tri(int a, int b, int c, Vector3 want)
+            {
+                if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), want) < 0) (b, c) = (c, b);
+                t.Add(a); t.Add(b); t.Add(c);
+            }
+            public void Quad(int a, int b, int c, int d, Vector3 want) { Tri(a, b, c, want); Tri(a, c, d, want); }
+        }
+
+        static Mesh Make(System.Action<MeshData> build)
+        {
+            var d = new MeshData();
+            build(d);
+            var m = new Mesh { name = "Tank shell" };
+            m.SetVertices(d.v);
+            m.SetNormals(d.n);
+            m.SetUVs(0, d.uv);
+            m.SetTriangles(d.t, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static void AddSides(MeshData m, Vector2[] o, float y0, float y1, bool inward)
+        {
+            int start = m.v.Count, n = o.Length;
+            for (int i = 0; i < n; i++)
+            {
+                var d = o[(i + 1) % n] - o[(i + n - 1) % n];
+                var outward = new Vector3(d.y, 0, -d.x).normalized * (inward ? -1 : 1);
+                m.Add(V(o[i].x, y0, o[i].y), outward);
+                m.Add(V(o[i].x, y1, o[i].y), outward);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int a = start + 2 * i, b = start + 2 * ((i + 1) % n);
+                var e = o[(i + 1) % n] - o[i];
+                m.Quad(a, b, b + 1, a + 1, new Vector3(e.y, 0, -e.x) * (inward ? -1 : 1));
+            }
+        }
+
+        // A flat top fanned from the water's middle (every outline is seen whole from there)
+        static void AddCap(MeshData m, Vector2[] o, float y)
+        {
+            int hub = m.v.Count;
+            m.Add(V(0, y, 0), Vector3.up);
+            foreach (var p in o) m.Add(V(p.x, y, p.y), Vector3.up);
+            for (int i = 0; i < o.Length; i++) m.Tri(hub, hub + 1 + i, hub + 1 + (i + 1) % o.Length, Vector3.up);
+        }
+
+        // Centres a model on `at` (x, y) with its back on the plane z = at.z (the stand's front), pressed to `depth` so the
+        // name in front of it (LabelAt) is never inside it
         static void Fit(Transform shell, Transform model, Vector3 at, float depth)
         {
             Bounds? box = null;
@@ -185,20 +216,16 @@ namespace DearOcean
             model.localPosition += V(at.x - m.center.x, at.y - m.center.y, at.z - m.max.z * k);
         }
 
-        static void Put(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Color c, Vector3 euler)
+        static void Put(Transform parent, Mesh mesh, Material m) => Put(parent, mesh, Vector3.zero, Vector3.one, m);
+
+        static void Put(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default)
         {
             var go = new GameObject(mesh.name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos; go.transform.localEulerAngles = euler; go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = Mats.Lit(c);
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m;
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
-    }
-
-    sealed class ShellMeshOwner : MonoBehaviour
-    {
-        public Mesh mesh;
-        void OnDestroy() { if (mesh) Shapes.Kill(mesh); }
     }
 }

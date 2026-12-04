@@ -10,7 +10,7 @@ namespace DearOcean
     // the player has not touched (empty, or holding just the old clownfish gift), and leaves the collection alone.
     public static class PreviewStock
     {
-        // per hall (FloorLayout letter): what lives there; swimmers and floor items are told apart by the catalog
+        // per hall of the old floor (its FloorLayout letter): what lives there; swimmers and floor items are told apart by the catalog
         static readonly Dictionary<char, string[]> Sets = new Dictionary<char, string[]>
         {
             ['A'] = new[] { "crust_shrimp", "fish_puffer", "crab_hermit", "crab_bluecrab", "other_clam", "other_starfish", "other_seacucumber", "stone_pebble", "weed_sealettuce", "stone_limestone" },
@@ -33,11 +33,12 @@ namespace DearOcean
             if (game.Data.items.Exists(i => i.id.StartsWith("stock_"))) return;
             var now = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
             int n = 0;
-            foreach (var slot in Floor1.Slots)
+            for (int si = 0; si < Floor1.Slots.Count; si++)
             {
+                var slot = Floor1.Slots[si];
                 var tank = game.FindTank(slot.id);
                 if (tank == null || tank.placements.Exists(p => !p.itemId.StartsWith("gift_"))) continue; // the player's own tank
-                if (!Sets.TryGetValue(slot.roomId[slot.roomId.Length - 1], out var ids)) continue;
+                if (!Sets.TryGetValue("AREPWQCDSX"[si % 10], out var ids)) continue; // a hall's set per slot, the jellies in the jelly tank
                 var templates = ids.Select(game.Catalog.Get).Where(t => t != null && TankSpecs.SizeRank(tank.sizeId) >= t.minTank).ToList();
                 var rng = new System.Random(slot.id.GetHashCode());
                 var session = new TankEditSession(tank);

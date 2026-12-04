@@ -4,13 +4,14 @@ using static DearOcean.Shapes;
 
 namespace DearOcean
 {
-    // One tank in the hall. Local frame: origin is the centre of the tank floor, the front glass faces -z.
+    // One tank in the hall, standing free (TankShell). Local frame: origin is the centre of the tank floor, the front faces -z.
     public sealed class TankView : MonoBehaviour
     {
-        public const float StandHeight = 0.8f;
+        public const float StandHeight = 0.5f; // low, as in the picked terrace picture
         public string tankId;
         public Tank tank;
         public Vector3 inner;
+        public string shape; // drum, box or curve (Floor1, TankShell.Outline)
         public Transform items;
         public int shownRevision = -1;
         public readonly Dictionary<string, GameObject> visuals = new Dictionary<string, GameObject>();
@@ -19,7 +20,7 @@ namespace DearOcean
         GameObject winterDecor, oceanDecor;
         ParticleSystem snow, bubbles;
         TextMesh label;
-        GameObject canopy, styleShell;
+        GameObject styleShell;
         string shownStyle, shownTheme;
         Material labelMaterial;
 
@@ -32,6 +33,7 @@ namespace DearOcean
             v.tankId = tank.id;
             v.tank = tank;
             v.inner = TankSpecs.Inner(tank.sizeId);
+            v.shape = Floor1.ShapeOf(tank);
             v.Build();
             return v;
         }
@@ -43,9 +45,15 @@ namespace DearOcean
             bool island = tankId == "tank_b", panorama = tankId == "tank_c";
             ApplyStyle(tank.styleId);
 
-            floor = P(root, PrimitiveType.Cube, V(0, -0.06f, 0), V(w, 0.12f, d), Color.white).GetComponent<Renderer>();
-            back = P(root, PrimitiveType.Cube, V(0, h / 2, d / 2 + 0.03f), V(w, h, 0.04f), Color.white).GetComponent<Renderer>();
-            water = P(root, PrimitiveType.Quad, V(0, h / 2, -d / 2 - 0.01f), V(w, h, 1), Color.white, glass: true).GetComponent<Renderer>();
+            var sand = new GameObject("Floor");
+            sand.transform.SetParent(root, false);
+            sand.AddComponent<MeshFilter>().sharedMesh = TankShell.FloorMesh(inner, shape);
+            floor = sand.AddComponent<MeshRenderer>();
+            var glow = new GameObject("Water");
+            glow.transform.SetParent(root, false);
+            glow.AddComponent<MeshFilter>().sharedMesh = TankShell.WaterMesh(inner, shape);
+            back = glow.AddComponent<MeshRenderer>();
+            if (shape == "box") water = P(root, PrimitiveType.Quad, V(0, h / 2, -d / 2 - 0.01f), V(w, h, 1), Color.white, glass: true).GetComponent<Renderer>();
             bubbles = WaterLook.Build(root, w, h, d);
 
             items = new GameObject("Items").transform;
@@ -55,10 +63,8 @@ namespace DearOcean
             oceanDecor.transform.SetParent(root, false);
             if (island)
                 P(oceanDecor.transform, PrimitiveType.Cube, V(0, h * 0.94f, d / 2 - 0.005f), V(w, h * 0.08f, 0.015f), Palette.Hex("#B8EDE1"), glow: 0.3f);
-            if (panorama)
+            if (panorama) // light shafts; the dark rock silhouettes of the old wall tank read as a board in a glass one
             {
-                for (int i = 0; i < 5; i++)
-                    P(oceanDecor.transform, PrimitiveType.Cube, V((-0.4f + i * 0.2f) * w, h * 0.12f, d / 2 - 0.05f), V(w * 0.24f, h * (0.22f + (i % 2) * 0.1f), 0.06f), Palette.Hex("#163844"), V(0, 0, (i % 2 == 0 ? 12 : -10)));
                 for (int i = 0; i < 3; i++)
                     P(oceanDecor.transform, PrimitiveType.Quad, V((-0.3f + i * 0.3f) * w, h * 0.65f, d / 2 - 0.08f), V(w * 0.12f, h * 0.7f, 1), Palette.A(Palette.Hex("#8CCFD7"), 0.10f), V(0, 0, -12), glass: true);
             }
@@ -75,7 +81,7 @@ namespace DearOcean
             // On the name card over the window
             var text = new GameObject("Name");
             text.transform.SetParent(root, false);
-            text.transform.localPosition = TankShell.LabelAt(inner);
+            text.transform.localPosition = TankShell.LabelAt(inner, shape);
             label = text.AddComponent<TextMesh>();
             label.font = UIKit.Font;
             var textShader = Shader.Find("Sprites/Default");
@@ -88,8 +94,9 @@ namespace DearOcean
             label.color = Palette.Hex("#211C1B");
 
             var col = gameObject.AddComponent<BoxCollider>();
+            var half = TankShell.Half(inner, shape);
             col.center = V(0, (h - StandHeight) / 2, 0);
-            col.size = V(2 * TankShell.HalfWidth(inner), h + StandHeight + 0.2f, d + 0.3f); // the wall bulge too
+            col.size = V(2 * half.x, h + StandHeight + 0.2f, 2 * half.y); // the stand too
         }
 
         public void ApplyStyle(string styleId)
@@ -100,8 +107,7 @@ namespace DearOcean
             shownStyle = styleId;
             styleShell = new GameObject("StaticShell " + styleId);
             styleShell.transform.SetParent(transform, false);
-            canopy = null;
-            TankShell.Build(styleShell.transform, inner, styleId);
+            TankShell.Build(styleShell.transform, inner, styleId, shape);
             StaticBatchingUtility.Combine(styleShell);
             if (back) ApplyTheme(shownTheme);
         }
@@ -118,11 +124,6 @@ namespace DearOcean
         }
 
         void Update() => WaterLook.Tick();
-
-        public void SetHallPresentation(bool shown)
-        {
-            if (canopy) canopy.SetActive(shown);
-        }
 
         static ParticleSystem MakeSnow(Transform root, float w, float h, float d)
         {
@@ -164,7 +165,7 @@ namespace DearOcean
                 Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#46A6EC" : tankId == "tank_b" ? "#BDF0F5" : "#8FE3F7"),
                 Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#0B4F9E" : tankId == "tank_b" ? "#4FB3D3" : "#2F8FDB"));
             floor.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#FAFCFE" : "#EBD8B0"));
-            water.sharedMaterial = Mats.TankGlass(new Color(0.93f, 0.98f, 1f, 0.03f)); // clear face-on, a sheen toward the edges
+            if (water) water.sharedMaterial = Mats.TankGlass(new Color(0.93f, 0.98f, 1f, 0.03f)); // clear face-on, a sheen toward the edges
             winterDecor.SetActive(winter);
             oceanDecor.SetActive(!winter);
             if (winter && !snow.isPlaying) snow.Play();

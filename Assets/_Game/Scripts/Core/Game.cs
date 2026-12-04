@@ -105,6 +105,7 @@ namespace DearOcean
             var data = repo.Load();
             if (data == null) return NewSave();
             AddFloorTanks(data);
+            DropTanksOffFloor(data);
             return data;
         }
 
@@ -122,6 +123,23 @@ namespace DearOcean
             foreach (var s in Floor1.Slots)
                 if (!data.tanks.Exists(t => t.id == s.id))
                     data.tanks.Add(new Tank { id = s.id, roomId = s.roomId, name = s.name, sizeId = s.sizeId, capacity = TankSpecs.Capacity(s.sizeId), themeId = "ocean" });
+        }
+
+        // The floor went from 30 walled-in tanks to one terrace of 10 (2026-12-04, the user chose to drop the rest): a tank
+        // with no place on the floor goes, and its items go back to the bag
+        public static void DropTanksOffFloor(SaveData data)
+        {
+            foreach (var tank in data.tanks.Where(t => Floor1.SlotOf(t.id) == null).ToList())
+            {
+                foreach (var p in tank.placements)
+                {
+                    var item = data.items.Find(i => i.id == p.itemId);
+                    if (item == null) continue;
+                    item.location = ItemLocation.BAG;
+                    item.tankId = "";
+                }
+                data.tanks.Remove(tank);
+            }
         }
 
         string Now() => utcNow().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);

@@ -7,9 +7,9 @@ using static DearOcean.Shapes;
 
 namespace DearOcean
 {
-    // Floor 1 of the aquarium (Floor1's map: halls, corridors and 30 tank slots) seen as a whole from a diagonal camera, roof
-    // off: one finger moves the view, two pinch it closer, a tap opens a tank (the user dropped the walking character for
-    // this, 2026-12-04, from their two reference images)
+    // Floor 1 of the aquarium (the terrace of Floor1 and HallLook) seen whole from a low diagonal camera, as in the picked
+    // picture: one finger moves the view, two pinch it closer, a tap opens a tank (the user dropped the walking character
+    // for this, 2026-12-04, from their two reference images)
     public sealed class AquariumWorld : MonoBehaviour
     {
         public enum Mode { Map, Observe, Edit }
@@ -21,23 +21,24 @@ namespace DearOcean
         public readonly List<TankView> Tanks = new List<TankView>();
         public bool InputLocked;
         public event Action ModeChanged;
-        public string PlaceName { get; private set; } = Floor1.Halls['L'].name; // the hall in the middle of the view, for the HUD
-        public Renderer Ceiling { get; private set; }
+        public string PlaceName => Floor1.HallName; // for the HUD
         public bool FreeCamera; // dev shots move the camera themselves
 
         // Tanks farther than this from the camera are switched off (rendering and fish motion); 30 tanks would not fit a phone
         public const float DefaultCullRadius = 22f;
         public float CullRadius = DefaultCullRadius;
         float nextCull;
-        static readonly (int dr, int dc)[] Around = { (-1, 0), (1, 0), (0, -1), (0, 1) };
 
-        // Map camera: looks north and down at MapTarget from MapDistance; steeper when far, flatter when close so the tank
-        // fronts show. Everything above the walls (ceilings, hung lamps, the tall hall's upper walls) is hidden meanwhile.
-        public Vector3 MapTarget = new Vector3(0, 0, -2);
+        // Map camera: looks north and down at MapTarget from MapDistance, through a narrow lens, low as in the picture
+        // (fitted to it: 19 degrees down, 18.6 high; tools: scratch fit of art/mockups/2026-12-04/overview_2.png),
+        // a little steeper when close so the tanks' insides show
+        public Vector3 MapTarget = WholeTarget;
         public float MapDistance = float.MaxValue; // clamped to the whole floor's fit on the first frame
-        public const float MapClosest = 9f;
+        static readonly Vector3 WholeTarget = new Vector3(0, 0, 1.7f);
+        float MapFov => Cam.aspect < 1 ? 40f : 19f; // portrait needs a taller view to keep the width
+        float ViewFov => Cam.aspect < 1 ? 62f : 48f; // watching a tank
+        public float MapClosest => 4f / Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad); // 4 m from the middle of the view to its top
         float mapFarthest = 60f;
-        readonly List<Renderer> roof = new List<Renderer>();
         bool gesture, tapping;
         int lastTouches;
         Vector2 gestureLast, tapAt;
@@ -52,13 +53,11 @@ namespace DearOcean
             HallLook.Finishes();
             SceneLook.Lighting(transform);
             BuildFloor();
-            int extra = 0;
             foreach (var tank in game.Data.tanks)
             {
                 var slot = Floor1.SlotOf(tank.id);
-                var view = slot != null
-                    ? TankView.Create(tank, transform, slot.ground, slot.yaw)
-                    : TankView.Create(tank, transform, new Vector3(-8.5f + 2.5f * extra++, 0, -21), 180); // not on the map: along the lobby's south wall
+                if (slot == null) continue; // Game.DropTanksOffFloor leaves none
+                var view = TankView.Create(tank, transform, slot.ground, slot.yaw);
                 view.ShowSaved(game);
                 Tanks.Add(view);
             }
@@ -67,7 +66,7 @@ namespace DearOcean
             Cam.tag = "MainCamera";
             Cam.gameObject.AddComponent<AudioListener>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
-            Cam.backgroundColor = Palette.Hex("#211B1A");
+            Cam.backgroundColor = Palette.Hex("#2C4A40"); // the garden's green past the lawn, as in the picture
             Cam.nearClipPlane = 0.1f;
             Cam.farClipPlane = 150f; // the whole floor from the map camera, about 50 m out
             Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
@@ -78,6 +77,7 @@ namespace DearOcean
             game.Changed += RefreshTanks;
             Set(Mode.Map);
             FitMap();
+            Cam.fieldOfView = MapFov;
             MapPose(out var camPos, out var camRot);
             Cam.transform.SetPositionAndRotation(camPos, camRot);
         }
@@ -92,111 +92,34 @@ namespace DearOcean
             }
         }
 
-        // Floor1's map: slab, ceiling, walls, stairs and entrance, dressed by HallLook (no hall signs: the HUD names each place)
+        // The terrace (HallLook), its stone texture, one reflection of it, then batched
         void BuildFloor()
         {
             var room = new GameObject("Floor1").transform;
             room.SetParent(transform, false);
-            Color wall = HallLook.Wall, dark = Palette.Hex("#4A413B"), rail = Palette.Hex("#8A7A6A");
-            float width = Floor1.Cols * Floor1.Cell, depth = Floor1.Rows * Floor1.Cell;
-            P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(width, 0.2f, depth), Color.white, solid: true).GetComponent<Renderer>().sharedMaterial = HallLook.Floor(width, depth);
-            Ceiling = HallLook.Ceilings(room);
-            HallLook.UpperWalls(room);
-            foreach (var (center, size) in Floor1.Walls())
-            {
-                P(room, PrimitiveType.Cube, center, size, wall, solid: true);
-                HallLook.WallTrim(room, center, size);
-            }
-
-            Vector3 atrium = Vector3.zero, doors = Vector3.zero, stairs = Vector3.zero;
-            int atriumCells = 0, doorCells = 0, stairCells = 0;
-            for (int r = 0; r < Floor1.Rows; r++)
-                for (int c = 0; c < Floor1.Cols; c++)
-                {
-                    var p = Floor1.Center(r, c);
-                    float south = p.z - Floor1.Cell / 2;
-                    switch (Floor1.At(r, c))
-                    {
-                        case '@': atrium += p; atriumCells++; break;
-                        case '^': // steps rising to the north, each too tall to climb: closed until 2F is built
-                            int fromSouth = 0, fromNorth = 0;
-                            while (Floor1.At(r + 1 + fromSouth, c) == '^') fromSouth++;
-                            while (Floor1.At(r - 1 - fromNorth, c) == '^') fromNorth++;
-                            int steps = (fromSouth + fromNorth + 1) * 4;
-                            if (fromSouth == 0) { stairs += V(p.x, 0, south); stairCells++; }
-                            for (int k = 0; k < 4; k++)
-                            {
-                                float h = 3.4f * (fromSouth * 4 + k + 1) / steps;
-                                P(room, PrimitiveType.Cube, V(p.x, h / 2, south + k * 0.5f + 0.25f), V(Floor1.Cell, h, 0.5f), wall, solid: true);
-                            }
-                            break;
-                        case 'v': // a stairwell down, railed off: closed until B1 is built
-                            P(room, PrimitiveType.Cube, V(p.x, 0.003f, p.z), V(Floor1.Cell, 0.004f, Floor1.Cell), dark, solid: true);
-                            foreach (var (dr, dc) in Around)
-                            {
-                                char n = Floor1.At(r + dr, c + dc);
-                                if (n == 'v' || Floor1.Walled(r, c, r + dr, c + dc)) continue;
-                                var edge = p + V(dc, 0, -dr) * (Floor1.Cell / 2);
-                                P(room, PrimitiveType.Cube, edge + V(0, 0.55f, 0), dr != 0 ? V(Floor1.Cell, 1.1f, 0.1f) : V(0.1f, 1.1f, Floor1.Cell), rail, solid: true);
-                            }
-                            break;
-                        case '=': // the entrance in the outer wall
-                            doors += V(p.x, 0, south + 0.2f);
-                            doorCells++;
-                            break;
-                    }
-                }
-            // the grand doors of the picked signage set (hall_signs_1.png) in the middle of the entrance cells, wall either side;
-            // glass panes if the model is missing
-            if (doorCells > 0)
-            {
-                doors /= doorCells;
-                float span = doorCells * Floor1.Cell, h = 3.3f;
-                var door = Prop(room, "door_grand", doors, h, true, 0, V(2.7f, h, 0.4f));
-                float half = door ? 1.35f : 0;
-                if (door) foreach (int s in new[] { -1, 1 })
-                    P(room, PrimitiveType.Cube, doors + V(s * (half + span / 2) / 2, Floor1.WallHeight / 2, 0), V(span / 2 - half, Floor1.WallHeight, 0.3f), wall, solid: true);
-                else for (int i = 0; i < doorCells; i++)
-                    P(room, PrimitiveType.Cube, doors + V((i - (doorCells - 1) / 2f) * Floor1.Cell, 1.3f, 0), V(Floor1.Cell - 0.15f, 2.6f, 0.1f), Palette.Hex("#9FD3E0"));
-            }
-            // a small standing sign before the closed stairs up (2F is not built yet)
-            if (stairCells > 0) Prop(room, "sign_stand", stairs / stairCells + V(0, 0, -0.7f), 1.0f, true, 180, V(0.6f, 1f, 0.3f));
-
-            // the atrium's main tank: a glowing cylinder on a planter, to be made a real tank later; wider than its '@' cells
-            // (the user asked for a huge one, 2026-12-03)
-            atrium /= Mathf.Max(1, atriumCells);
-            float radius = Mathf.Sqrt(atriumCells) * Floor1.Cell / 2 + 0.4f;
-            // a capsule much taller than the room is a plain cylinder wherever anyone walks (named here, so web stripping keeps it)
+            HallLook.Terrace(room, transform);
+            // the main tank and its planter: a capsule much taller than the room is a plain cylinder (named here, so web
+            // stripping keeps it); a slab under the terrace for taps (PickTank)
             var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
             solid.transform.SetParent(room, false);
-            solid.center = atrium;
-            solid.radius = radius + 0.9f; // the planter
+            solid.radius = Floor1.MainTankRadius + 1.2f;
             solid.height = 20f;
-            HallLook.Atrium(room, transform, atrium, radius);
-            foreach (float a in new[] { 45f, 135f, 225f, 315f })
-            {
-                var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                Prop(room, "prop_bench", atrium + dir * (radius + 2.2f), 0.85f, false, a + 180, V(1.7f, 0.75f, 0.55f));
-                HallLook.Shade(atrium + dir * (radius + 2.2f), new Vector2(1.05f, 0.45f), a + 180);
-            }
-            HallLook.Build(room, atrium, radius);
+            Kill(P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(2 * Floor1.Radius + 1, 0.2f, 2 * Floor1.Radius + 1), Color.white, solid: true).GetComponent<Renderer>());
             HallLook.Surfaces(room);
-            // One reflection of the hall from the atrium, rendered once: polished floors and glass pick it up at no cost per frame
+            // One reflection of the terrace from the main tank, rendered once: the polished floor and glass pick it up
             var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
             probe.transform.SetParent(room, false);
-            probe.transform.position = atrium + V(0, 1.6f, 0);
+            probe.transform.position = V(0, 1.6f, 0);
             probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
             probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
             probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
             probe.resolution = 128;
             probe.hdr = false;
-            probe.intensity = 0.55f; // a sheen: at full strength the pale ceiling washed the floor out
-            probe.size = V(width + 2, HallLook.HighCeiling * 2 + 2, depth + 2);
+            probe.intensity = 0.55f;
+            probe.size = V(2 * Floor1.Radius + 4, 10, 2 * Floor1.Radius + 4);
             probe.farClipPlane = 60f;
             probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
             probe.RenderProbe();
-            foreach (var r in room.GetComponentsInChildren<Renderer>())
-                if (r.bounds.min.y > Floor1.WallHeight - 0.6f) roof.Add(r); // near the top of the walls or above: the roof the map lifts off, with its downlights (3.44 m)
             StaticBatchingUtility.Combine(room.gameObject);
         }
 
@@ -224,8 +147,6 @@ namespace DearOcean
 
         void Update()
         {
-            var place = Floor1.PlaceAt(Focus ? Focus.transform.position : MapTarget); // a watched tank's hall
-            if (place != null) PlaceName = place;
             CullTanks(false);
             if (CurrentMode == Mode.Map && !InputLocked && !FreeCamera) MapInput();
             else { gesture = false; lastTouches = 0; }
@@ -285,7 +206,7 @@ namespace DearOcean
             if (wheel != 0 && !UIKit.PointerOverUI()) Zoom(Mathf.Pow(0.88f, wheel), m);
         }
 
-        float MapPitch => Mathf.Lerp(30f, 48f, Mathf.InverseLerp(MapClosest, mapFarthest, MapDistance));
+        float MapPitch => Mathf.Lerp(28f, 19f, Mathf.InverseLerp(MapClosest, mapFarthest, MapDistance));
 
         void MapPose(out Vector3 pos, out Quaternion rot)
         {
@@ -298,7 +219,7 @@ namespace DearOcean
         Vector3 Ground(Vector2 screen)
         {
             MapPose(out var pos, out var rot);
-            float halfV = Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfV = Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad);
             var ndc = new Vector2(screen.x / Screen.width * 2 - 1, screen.y / Screen.height * 2 - 1);
             var dir = rot * new Vector3(ndc.x * halfV * Cam.aspect, ndc.y * halfV, 1);
             return dir.y < -1e-3f ? pos - dir * (pos.y / dir.y) : MapTarget;
@@ -317,8 +238,8 @@ namespace DearOcean
         // The middle of the view stays over the floor
         void MoveTarget(Vector3 by)
         {
-            float hx = Floor1.Cols * Floor1.Cell / 2, hz = Floor1.Rows * Floor1.Cell / 2;
-            MapTarget = new Vector3(Mathf.Clamp(MapTarget.x + by.x, -hx, hx), 0, Mathf.Clamp(MapTarget.z + by.z, -hz, hz));
+            float r = Floor1.Radius;
+            MapTarget = new Vector3(Mathf.Clamp(MapTarget.x + by.x, -r, r), 0, Mathf.Clamp(MapTarget.z + by.z, -r, r));
         }
 
         void Tap(Vector2 screen)
@@ -349,7 +270,6 @@ namespace DearOcean
 
         void FitMap()
         {
-            Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
             mapFarthest = Mathf.Max(MapClosest, FitDistance());
             MapDistance = Mathf.Clamp(MapDistance, MapClosest, mapFarthest);
         }
@@ -357,16 +277,16 @@ namespace DearOcean
         // Back out to the whole floor ("전체 보기")
         public void ShowWholeFloor()
         {
-            MapTarget = new Vector3(0, 0, -2);
+            MapTarget = WholeTarget;
             MapDistance = float.MaxValue; // FitMap clamps it to the fit
         }
 
-        // The distance that fits the whole floor in the view
+        // The distance that frames the whole terrace as the picture does: the railing to the sides, the back wall's top to
+        // the stairs up and down (7 m either side of the middle, across the view)
         float FitDistance()
         {
-            float halfV = Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect, pitch = 48f * Mathf.Deg2Rad;
-            float w = Floor1.Cols * Floor1.Cell / 2 + 1, d = Floor1.Rows * Floor1.Cell / 2 + 1;
-            return Mathf.Max(w / halfH, d * Mathf.Sin(pitch) / halfV) * 1.05f;
+            float halfV = Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect;
+            return Mathf.Max((Floor1.Radius + 1.4f) / halfH, 7f / halfV);
         }
 
         void CullTanks(bool now)
@@ -398,6 +318,7 @@ namespace DearOcean
             Vector3 pos;
             Quaternion rot;
             bool map = CurrentMode == Mode.Map || !Focus;
+            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, map ? MapFov : ViewFov, 1 - Mathf.Exp(-8f * Time.deltaTime));
             if (map) MapPose(out pos, out rot);
             else
             {
@@ -459,11 +380,9 @@ namespace DearOcean
         {
             CurrentMode = m;
             bool map = m == Mode.Map;
-            foreach (var view in Tanks) view.SetHallPresentation(map || view != Focus);
-            foreach (var r in roof) r.enabled = !map;
             var cull = new float[32];
             cull[HallLook.DecorLayer] = map ? 0 : HallLook.DecorDistance; // the map shows the lamps and plants all over (0: no limit)
-            cull[ItemVisuals.ItemLayer] = 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked
+            cull[ItemVisuals.ItemLayer] = map ? MapClosest * 1.25f : 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked
             Cam.layerCullDistances = cull;
             ModeChanged?.Invoke();
         }

@@ -366,49 +366,67 @@ namespace DearOcean.Tests
             }
         }
 
-        // Floor 1 follows the user's map: 30 tanks, every one facing open floor of its own hall
+        // Floor 1 is the picked terrace (overview_2): 10 tanks inside the railing, clear of the main tank's planter and of
+        // each other (their stands' outlines), the first three kept in their sizes
         [Test]
-        public void FloorOneTanksStandInTheirHalls()
+        public void FloorOneTanksStandOnTheTerrace()
         {
-            Assert.AreEqual(30, Floor1.Slots.Count);
-            Assert.AreEqual(30, Floor1.Slots.Select(s => s.id).Distinct().Count());
+            Assert.AreEqual(10, Floor1.Slots.Count);
+            Assert.AreEqual(10, Floor1.Slots.Select(s => s.id).Distinct().Count());
             Assert.AreEqual("SMALL", Floor1.SlotOf("tank_a").sizeId);
             Assert.AreEqual("MEDIUM", Floor1.SlotOf("tank_b").sizeId);
             Assert.AreEqual("LARGE", Floor1.SlotOf("tank_c").sizeId);
+            Vector2[] Footprint(Floor1.Slot s) // the stand's outline on the floor, a point every 10 cm or less along its straight sides
+            {
+                var o = TankShell.Outline(s.shape, TankSpecs.Inner(s.sizeId), TankShell.Stand)
+                    .Select(p => Quaternion.Euler(0, s.yaw, 0) * new Vector3(p.x, 0, p.y) + s.ground).Select(p => new Vector2(p.x, p.z)).ToArray();
+                return o.SelectMany((a, i) =>
+                {
+                    var b = o[(i + 1) % o.Length];
+                    int n = Mathf.Max(1, (int)((b - a).magnitude / 0.1f));
+                    return Enumerable.Range(0, n).Select(k => Vector2.Lerp(a, b, (float)k / n));
+                }).ToArray();
+            }
             foreach (var s in Floor1.Slots)
             {
-                var front = s.ground + Quaternion.Euler(0, s.yaw, 0) * new Vector3(0, 0, -(TankSpecs.Inner(s.sizeId).z / 2 + 1.2f));
-                Assert.IsTrue(Floor1.CellAt(front, out int r, out int c), s.id);
-                Assert.AreEqual("f1_" + Floor1.Zone(r, c), s.roomId, s.id + " faces out of its hall");
+                var f = Footprint(s);
+                Assert.Less(f.Max(p => p.magnitude), Floor1.Radius - 0.1f, s.id + " pokes through the railing");
+                Assert.Greater(f.Min(p => p.magnitude), Floor1.MainTankRadius + 1.6f, s.id + " is on the main tank's planter");
+                foreach (var o in Floor1.Slots)
+                    if (o != s) Assert.Greater(Footprint(o).Min(p => f.Min(q => (p - q).magnitude)), 0.6f, s.id + " is against " + o.id);
             }
-            Assert.AreEqual("메인 로비", Floor1.PlaceAt(Floor1.Start));
         }
 
-        // HallLook's arches: every doorway cell opens under exactly one arch, on the hall's wall line, and the corridor
-        // arches stand on corridor floor
+        // Every tank shape's outline goes round its water's box, and the curved one is fanned whole from the middle
         [Test]
-        public void HallArchesCoverEveryDoorwayAndStayInCorridors()
+        public void TankOutlinesHoldTheirWater()
         {
-            int doorCells = 0;
-            for (int r = 0; r < Floor1.Rows; r++)
-                for (int c = 0; c < Floor1.Cols; c++)
-                    if (Floor1.At(r, c) == '+') doorCells++;
-            var doors = HallLook.Doorways();
-            Assert.AreEqual(doorCells, doors.Sum(d => Mathf.RoundToInt(d.width / Floor1.Cell)));
-            foreach (var d in doors)
-            {
-                var across = d.alongX ? Vector3.forward : Vector3.right;
-                Assert.IsTrue(Floor1.CellAt(d.center + across * 0.5f, out int r1, out int c1));
-                Assert.IsTrue(Floor1.CellAt(d.center - across * 0.5f, out int r2, out int c2));
-                Assert.AreNotEqual(Floor1.At(r1, c1) == '+', Floor1.At(r2, c2) == '+', $"the opening at {d.center} is not on a doorway's wall line");
-            }
-            var arches = HallLook.CorridorArches();
-            Assert.Greater(arches.Count, 10);
-            foreach (var a in arches)
-            {
-                Assert.IsTrue(Floor1.CellAt(a.center, out int r, out int c));
-                Assert.AreEqual('.', Floor1.At(r, c), $"corridor arch at {a.center}");
-            }
+            foreach (var size in new[] { "SMALL", "MEDIUM", "LARGE" })
+                foreach (var shape in new[] { "drum", "box", "curve" })
+                {
+                    var inner = TankSpecs.Inner(size);
+                    var o = TankShell.Outline(shape, inner, 0.05f);
+                    Assert.AreEqual(o.Length, TankShell.Outline(shape, inner, 0.3f).Length, shape + " outlines can be joined");
+                    for (int i = 0; i < o.Length; i++)
+                    {
+                        var a = o[i];
+                        var b = o[(i + 1) % o.Length];
+                        Assert.Greater((b - a).magnitude, 1e-3f, shape + " has a repeated point");
+                        Assert.Greater(a.x * b.y - a.y * b.x, 0f, shape + " is not seen whole from its middle at " + i); // turning one way round the middle
+                    }
+                    foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) })
+                    {
+                        var corner = Vector2.Scale(c, new Vector2(inner.x / 2, inner.z / 2));
+                        bool inside = false; // crossings of a ray to +x
+                        for (int i = 0; i < o.Length; i++)
+                        {
+                            var a = o[i];
+                            var b = o[(i + 1) % o.Length];
+                            if ((a.y > corner.y) != (b.y > corner.y) && corner.x < a.x + (corner.y - a.y) / (b.y - a.y) * (b.x - a.x)) inside = !inside;
+                        }
+                        Assert.IsTrue(inside, shape + " " + size + " leaves its water's corner " + c + " out");
+                    }
+                }
         }
 
         [Test]
@@ -417,12 +435,29 @@ namespace DearOcean.Tests
             var data = new SaveData();
             data.tanks.Add(new Tank { id = "tank_b", name = "산호의 정원", sizeId = "MEDIUM", capacity = 24, themeId = "winter", revision = 5 });
             Game.AddFloorTanks(data);
-            Assert.AreEqual(30, data.tanks.Count);
+            Assert.AreEqual(10, data.tanks.Count);
             var kept = data.tanks.Single(t => t.id == "tank_b");
             Assert.AreEqual("winter", kept.themeId);
             Assert.AreEqual(5, kept.revision);
             Game.AddFloorTanks(data);
-            Assert.AreEqual(30, data.tanks.Count, "adding twice changes nothing");
+            Assert.AreEqual(10, data.tanks.Count, "adding twice changes nothing");
+        }
+
+        // A tank of the old 30-tank floor goes, and what was in it goes back to the bag
+        [Test]
+        public void TanksOffTheFloorGoAndTheirItemsReturnToTheBag()
+        {
+            var data = new SaveData();
+            data.items.Add(new ItemInstance { id = "i1", location = ItemLocation.PLACED, tankId = "f1_A1" });
+            var old = new Tank { id = "f1_A1", sizeId = "SMALL" };
+            old.placements.Add(new Placement { itemId = "i1" });
+            data.tanks.Add(old);
+            Game.AddFloorTanks(data);
+            Game.DropTanksOffFloor(data);
+            Assert.AreEqual(10, data.tanks.Count);
+            Assert.IsFalse(data.tanks.Exists(t => t.id == "f1_A1"));
+            Assert.AreEqual(ItemLocation.BAG, data.items[0].location);
+            Assert.AreEqual("", data.items[0].tankId);
         }
     }
 }

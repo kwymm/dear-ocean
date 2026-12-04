@@ -107,8 +107,8 @@ namespace DearOcean
             }
             foreach (var (name, target, distance) in new[]
             {
-                ("01_map_atrium", new Vector3(0, 0, -6), 20f), ("01b_map_coral_hall", new Vector3(14, 0, 6), 14f),
-                ("01c_map_closest", new Vector3(-29, 0, -2), AquariumWorld.MapClosest),
+                ("01_map_atrium", new Vector3(0, 0, 0), 32f), ("01b_map_left_tanks", new Vector3(-7, 0, 1), 27f),
+                ("01c_map_closest", new Vector3(-2.9f, 0, -6.2f), world.MapClosest),
             })
             {
                 world.MapTarget = target;
@@ -216,11 +216,11 @@ namespace DearOcean
             yield return new WaitForSeconds(1.5f);
             yield return Shot("10b_map_full");
             yield return Perf("map_full");
-            world.MapTarget = new Vector3(14, 0, 6); // the coral hall, closer: creatures show from here
-            world.MapDistance = 14;
+            world.MapTarget = new Vector3(-7, 0, 1); // the left tanks, closer: creatures show from here
+            world.MapDistance = 27;
             yield return new WaitForSeconds(1.2f);
-            yield return Shot("10c_map_coral_full");
-            yield return Perf("map_coral_full");
+            yield return Shot("10c_map_left_full");
+            yield return Perf("map_left_full");
             world.Observe(world.ViewOf("tank_b"));
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");
