@@ -163,7 +163,11 @@ namespace DearOcean
                 Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#46A6EC" : tankId == "tank_b" ? "#BDF0F5" : "#8FE3F7"),
                 Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#0B4F9E" : tankId == "tank_b" ? "#4FB3D3" : "#2F8FDB"), winter);
             floor.sharedMaterial = Mats.Lit(winter ? Palette.Hex("#FAFCFE") : WaterLook.UnderWater(Palette.Hex("#EBD8B0")));
-            if (water) water.sharedMaterial = Mats.TankGlass(new Color(0.93f, 0.98f, 1f, 0.03f)); // clear face-on, a sheen toward the edges
+            if (water) // clear face-on, a sheen toward the edges; the shell's glass behind it gives the colour from afar
+            {
+                water.sharedMaterial = Mats.TankGlass(new Color(0.93f, 0.98f, 1f, 0.03f));
+                water.sharedMaterial.SetColor("_FarTint", new Color(0.93f, 0.98f, 1f, 0f));
+            }
             winterDecor.SetActive(winter);
             oceanDecor.SetActive(!winter);
             if (winter && !snow.isPlaying) snow.Play();

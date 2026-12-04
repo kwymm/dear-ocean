@@ -2,7 +2,9 @@
 // the reflection probe the renderer already has, and the bright highlight streaks of polished glass: a band where a
 // curved pane turns away (view-space normal) and soft diagonal sheens across flat panes. One pass, no grab of the screen
 // (refraction would cost a copy of the frame; it stays an optional high-quality step). The material's colour is the tint;
-// its alpha how much the glass shows face-on.
+// its alpha how much the glass shows face-on. Seen from afar (the whole map) the glass takes the water's colour, so a
+// tank reads as a body of blue water as in the picked picture rather than pale sand behind clear glass; up close (watching
+// a tank) it stays clear.
 Shader "DearOcean/TankGlass"
 {
     Properties
@@ -14,6 +16,9 @@ Shader "DearOcean/TankGlass"
         _Reflection("Reflection", Float) = 0.6
         _StreakColor("Highlight streaks", Color) = (1, 1, 1, 1)
         _Streak("Streak strength", Float) = 0.35
+        _FarTint("Water colour from afar (alpha: how much)", Color) = (0.3, 0.72, 0.95, 0.3)
+        _FarStart("Afar from (m)", Float) = 16
+        _FarEnd("Fully afar at (m)", Float) = 32
     }
     SubShader
     {
@@ -40,6 +45,8 @@ Shader "DearOcean/TankGlass"
                 half _Reflection;
                 half4 _StreakColor;
                 half _Streak;
+                half4 _FarTint;
+                float _FarStart, _FarEnd;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -70,9 +77,11 @@ Shader "DearOcean/TankGlass"
                 half sheen = 0.15 * smoothstep(0.0, 0.06, diagonal) * (1 - smoothstep(0.1, 0.2, diagonal));
                 half streak = saturate(band + sheen) * _Streak;
                 // the edges in the glass's own tint (half way): a cyan tank keeps its colour where the wall turns away
-                half3 rim = lerp(_RimColor.rgb, _BaseColor.rgb, 0.5h);
-                half3 colour = _BaseColor.rgb + (reflection * _Reflection + rim * _RimStrength) * edge + _StreakColor.rgb * streak;
-                half alpha = saturate(_BaseColor.a + edge * (_RimStrength + _Reflection * 0.4h) + streak * 0.6h);
+                half far = smoothstep(_FarStart, _FarEnd, distance(i.positionWS, _WorldSpaceCameraPos));
+                half4 tint = lerp(_BaseColor, half4(_FarTint.rgb, max(_BaseColor.a, _FarTint.a)), far);
+                half3 rim = lerp(_RimColor.rgb, tint.rgb, 0.5h);
+                half3 colour = tint.rgb + (reflection * _Reflection + rim * _RimStrength) * edge + _StreakColor.rgb * streak;
+                half alpha = saturate(tint.a + edge * (_RimStrength + _Reflection * 0.4h) + streak * 0.6h);
                 return half4(colour, alpha);
             }
             ENDHLSL

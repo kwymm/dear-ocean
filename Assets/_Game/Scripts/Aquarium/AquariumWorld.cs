@@ -336,9 +336,9 @@ namespace DearOcean
                 float r = view.gameObject.activeSelf ? radius + 2 : radius; // a margin, so a tank at the edge does not flicker
                 bool show = view == Focus || d.sqrMagnitude < r * r;
                 if (show != view.gameObject.activeSelf) view.gameObject.SetActive(show);
-                // the creatures show only through the window: from behind the tank's wall (a corridor, the next hall) they
-                // are draw calls nobody sees. The front is local -Z
-                bool inside = show && (view == Focus || view.transform.InverseTransformPoint(eye).z < 0);
+                // up close the creatures show only through the window (the front is local -Z); the map sees every tank
+                // through its glass, and keeps what the user put in them (AGENTS.md 9)
+                bool inside = show && (map || view == Focus || view.transform.InverseTransformPoint(eye).z < 0);
                 if (inside != view.items.gameObject.activeSelf) view.items.gameObject.SetActive(inside);
             }
         }
@@ -414,8 +414,10 @@ namespace DearOcean
             bool map = m == Mode.Map;
             var cull = new float[32];
             cull[HallLook.DecorLayer] = map ? 0 : HallLook.DecorDistance; // the map shows the lamps and plants all over (0: no limit)
-            cull[ItemVisuals.ItemLayer] = map ? MapClosest * 1.25f : 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked
             Cam.layerCullDistances = cull;
+            // creatures are never hidden for distance (their renderers are not on ItemLayer anyway): on the map they
+            // move at a lower rate instead (AGENTS.md 9)
+            CreatureMotion.Far = map;
             ModeChanged?.Invoke();
         }
     }

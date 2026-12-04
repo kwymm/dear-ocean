@@ -7,7 +7,9 @@ namespace DearOcean.Tests
     // LOD levels whose last never hides the model, and with the PBR maps the pipeline wrote set on its material
     public class PipelineModelTests
     {
-        static readonly string[] Representative = { "fish_clownfish", "coral_branch", "plant_tree_large", "plant_flower_round", "prop_bench", "light_post" };
+        // the six of phase 3, then the map's other fixed models (phase 5, docs/graphics_overhaul/phase5_map.md)
+        static readonly string[] Representative = { "fish_clownfish", "coral_branch", "plant_tree_large", "plant_flower_round", "prop_bench", "light_post",
+            "light_sconce", "plant_box_long", "plant_leafy_pot", "door_grand", "sign_banner", "stone_basalt", "stone_limestone", "sign_nameplate" };
 
         [Test]
         public void RepresentativeModelsHaveThreeLods()
@@ -36,7 +38,20 @@ namespace DearOcean.Tests
                 Assert.IsTrue(m.IsKeywordEnabled("_METALLICSPECGLOSSMAP"), id);
                 if (id != "fish_clownfish") Assert.IsTrue(m.IsKeywordEnabled("_NORMALMAP") && m.GetTexture("_BumpMap"), id + ": normal map");
             }
-            Assert.IsTrue(Resources.Load<GameObject>("Models/light_post").GetComponentInChildren<Renderer>().sharedMaterial.IsKeywordEnabled("_EMISSION"), "lamp glow");
+            foreach (var lamp in new[] { "light_post", "light_sconce" })
+                Assert.IsTrue(Resources.Load<GameObject>("Models/" + lamp).GetComponentInChildren<Renderer>().sharedMaterial.IsKeywordEnabled("_EMISSION"), lamp + " glow");
+        }
+
+        [Test]
+        public void GraphicsProfileNamesParse()
+        {
+            Assert.AreEqual(Profile.MobileLow, GraphicsProfile.Parse("mobile-low"));
+            Assert.AreEqual(Profile.MobileStandard, GraphicsProfile.Parse("MobileStandard"));
+            Assert.AreEqual(Profile.WebGLTest, GraphicsProfile.Parse("WebGL Test"));
+            Assert.AreEqual(Profile.DesktopDevelopment, GraphicsProfile.Parse("desktop"));
+            Assert.AreEqual(Profile.MobileHigh, GraphicsProfile.Parse("mobile"), "the first of its kind");
+            Assert.IsNull(GraphicsProfile.Parse("ultra"));
+            Assert.IsNull(GraphicsProfile.Parse("-"));
         }
 
         [Test]

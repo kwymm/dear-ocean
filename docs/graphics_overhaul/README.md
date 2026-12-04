@@ -16,8 +16,8 @@
 | 2 | 수조 렌더링 (중앙 원통 수조 기준) | 완료 (2026-12-04), 휴대폰 성능 UNVERIFIED | [`phase2_tank.md`](phase2_tank.md) |
 | 3 | PBR과 대표 에셋 6종 | 완료 (2026-12-04), 휴대폰 성능 UNVERIFIED | [`phase3_pbr.md`](phase3_pbr.md) |
 | 4 | 고정 환경 편집기 장면, 라이트맵, 라이트 프로브 | 완료 (2026-12-05), 휴대폰 성능 UNVERIFIED | [`phase4_lighting.md`](phase4_lighting.md) |
-| 5 | 지도 전체 완성 (수조·재질 확장, 배경, 카메라) | 진행 전 | `phase5_map.md` |
-| 6 | 최적화 (LOD, 컬링, 휴대폰 프로필, 실측) | 진행 전 | `phase6_perf.md` |
+| 5 | 지도 전체 완성 (수조·재질 확장, 배경, 카메라) | 모델·수조 완료 (2026-12-05). 배경·카메라는 **사용자 선택 대기** | [`phase5_map.md`](phase5_map.md) |
+| 6 | 최적화 (LOD, 컬링, 휴대폰 프로필, 실측) | PC 측정과 프로필 완료 (2026-12-05). 휴대폰 실측 **UNVERIFIED** | [`phase6_perf.md`](phase6_perf.md) |
 
 ## Phase 1: 규칙 정리
 

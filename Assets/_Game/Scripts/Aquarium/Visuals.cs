@@ -542,10 +542,15 @@ namespace DearOcean
         }
     }
 
-    // Idle life for tank residents: wander inside the tank, crawl on the floor, bob or sway.
-    // Runs only while the tank is being watched, not while it is being edited.
+    // Idle life for tank residents: wander inside the tank, crawl on the floor, bob or sway. Not while being edited.
+    // On the map (Far) every creature stays in sight but costs less: a third of the updates, spread over the frames,
+    // and a swimmer's clip rests while its whole body sways (it is a few pixels there).
     public sealed class CreatureMotion : MonoBehaviour
     {
+        public static bool Far;
+        bool far;
+        float owed;
+        int slot;
         string profile;
         Vector3 inner;
         float radius, speed, phase, wait;
@@ -561,6 +566,7 @@ namespace DearOcean
             model = transform.GetChild(0);
             anim = model.GetComponentInChildren<Animation>();
             phase = Random.value * 10f;
+            slot = Random.Range(0, 3);
             speed = profile == "swim" ? 0.18f + radius * 0.6f : profile == "crawl" ? 0.04f + radius * 0.2f : 0.05f + radius * 0.2f;
             // each creature its own tempo and its own place in the clip, so a school does not beat in step
             float tempo = Random.Range(0.85f, 1.15f);
@@ -592,6 +598,16 @@ namespace DearOcean
 
         void Update()
         {
+            owed += Time.deltaTime;
+            if (Far != far)
+            {
+                far = Far;
+                if (anim) anim.enabled = !far;
+                if (anim && !far && profile == "swim") model.localRotation = Quaternion.identity; // the clip bends the spine again
+            }
+            if (far && (Time.frameCount + slot) % 3 != 0) return;
+            float dt = owed;
+            owed = 0;
             float t = Time.time + phase;
             if (profile == "sway")
             {
@@ -604,17 +620,17 @@ namespace DearOcean
             Clip(moving);
             if (!moving)
             {
-                if ((wait -= Time.deltaTime) <= 0) NewTarget();
+                if ((wait -= dt) <= 0) NewTarget();
             }
             else
             {
                 float pace = profile == "float" ? 0.6f + 0.4f * Mathf.Sin(t * 2f) : 1f;
-                transform.localPosition = p + Vector3.ClampMagnitude(to.normalized * speed * pace * Time.deltaTime, to.magnitude);
+                transform.localPosition = p + Vector3.ClampMagnitude(to.normalized * speed * pace * dt, to.magnitude);
                 var heading = new Vector3(to.x, profile == "swim" ? to.y * 0.3f : 0, to.z);
                 if (profile != "float" && heading.sqrMagnitude > 1e-6f)
-                    transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(heading), Time.deltaTime * 3f);
+                    transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(heading), Mathf.Min(1f, dt * 3f));
             }
-            if (profile == "swim" && !anim) model.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 7f) * 7f, 0); // clips bend the spine themselves
+            if (profile == "swim" && (!anim || far)) model.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 7f) * 7f, 0); // clips bend the spine themselves
             if (profile == "float") model.localScale = new Vector3(1, 1 + Mathf.Sin(t * 2f) * 0.06f, 1);
         }
     }

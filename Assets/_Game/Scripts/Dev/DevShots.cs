@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -28,6 +29,7 @@ namespace DearOcean
         {
             this.boot = boot;
             this.dir = dir;
+            Ssao()?.SetActive(false);
             StartCoroutine(Flow());
         }
 
@@ -49,21 +51,20 @@ namespace DearOcean
             using var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             float sum = 0, max = 0;
-            double gpu = 0;
-            int gpuFrames = 0;
+            var gpu = new System.Collections.Generic.List<double>();
             var timing = new FrameTiming[1];
             long b = 0, s = 0, t = 0, g = 0;
             for (int i = 0; i < 60; i++)
             {
                 yield return null;
                 FrameTimingManager.CaptureFrameTimings(); // GPU time where the platform reports it (Player Settings: frame timing stats)
-                if (FrameTimingManager.GetLatestTimings(1, timing) > 0 && timing[0].gpuFrameTime > 0) { gpu += timing[0].gpuFrameTime; gpuFrames++; }
+                if (FrameTimingManager.GetLatestTimings(1, timing) > 0 && timing[0].gpuFrameTime > 0) gpu.Add(timing[0].gpuFrameTime);
                 sum += Time.unscaledDeltaTime;
                 max = Mathf.Max(max, Time.unscaledDeltaTime);
                 b = Math.Max(b, batches.LastValue); s = Math.Max(s, setPass.LastValue); t = Math.Max(t, tris.LastValue); g = Math.Max(g, gc.LastValue);
             }
             File.AppendAllText(Path.Combine(dir, "perf.txt"),
-                $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, gpu {(gpuFrames > 0 ? (gpu / gpuFrames).ToString("F2") + " ms" : "n/a")}, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
+                $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, gpu {(gpu.Count > 0 ? $"{gpu.Average():F2} ms (median {gpu.OrderBy(x => x).ElementAt(gpu.Count / 2):F2})" : "n/a")}, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
         }
 
         // GPU memory of the textures loaded now, worked out from their sizes, formats and mip levels (works in release
@@ -157,17 +158,6 @@ namespace DearOcean
             yield return Shot("00_map");
             yield return Perf("map_whole");
             TextureMemory();
-            // as a phone draws it (GameBootstrap): no HDR buffer, 80% resolution
-            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
-            urp.supportsHDR = false;
-            urp.renderScale = 0.8f;
-            SceneLook.MatchBuffer();
-            yield return new WaitForSeconds(0.2f);
-            yield return Shot("00b_map_phone");
-            yield return Perf("map_whole_phone_buffer");
-            urp.supportsHDR = true;
-            urp.renderScale = 1;
-            SceneLook.MatchBuffer();
             SceneLook.Volume.SetActive(false); // what the post-processing costs here
             yield return Perf("map_whole_without_post");
             SceneLook.Volume.SetActive(true);
@@ -205,6 +195,76 @@ namespace DearOcean
             yield return GoldenShots(world);
             world.ShowWholeFloor();
             yield return new WaitForSeconds(1.2f);
+        }
+
+        // URP's screen-space AO: the dev build ships it switched on to keep its shaders (ProjectSetup.BuildWindows); it
+        // stays off except in Features. The renderer list is not public in URP 14.
+        static ScriptableRendererFeature Ssao()
+        {
+            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            var data = (ScriptableRendererData[])typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(urp);
+            return data[0].rendererFeatures.FirstOrDefault(f => f && f.GetType().Name == "ScreenSpaceAmbientOcclusion");
+        }
+
+        // Phase 6 (docs/graphics_overhaul/phase6_perf.md): each runtime profile, then each effect on its own from
+        // Desktop Development, on the filled map and in a watched tank. PC numbers: they rank the costs, not phone costs.
+        IEnumerator Features(AquariumWorld world)
+        {
+            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            var post = SceneLook.Volume.GetComponent<Volume>().profile;
+            post.TryGet(out Bloom bloom);
+            var cam = world.Cam.GetUniversalAdditionalCameraData();
+            var ao = Ssao();
+            void Aa(int msaa, AntialiasingMode mode) { urp.msaaSampleCount = msaa; cam.antialiasing = mode; }
+            // GPU time again at twice the resolution: at 1280x720 this PC's GPU idles, and its clocks, not the effect, set the time
+            IEnumerator Loaded(string name)
+            {
+                float scale = urp.renderScale;
+                urp.renderScale = Mathf.Min(2f, scale * 2f);
+                yield return new WaitForSeconds(0.3f);
+                yield return Perf(name + "_x2");
+                urp.renderScale = scale;
+            }
+            void Hdr(bool on) { urp.supportsHDR = on; SceneLook.MatchBuffer(); }
+            var effects = new (string name, Action on, Action off)[]
+            {
+                ("base", () => { }, () => { }),
+                ("hdr_off", () => Hdr(false), () => Hdr(true)),
+                ("bloom_off", () => bloom.active = false, () => bloom.active = true),
+                ("tonemap_neutral", () => post.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral), () => post.Remove<Tonemapping>()),
+                ("tonemap_aces", () => post.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES), () => post.Remove<Tonemapping>()),
+                ("post_off", () => SceneLook.Volume.SetActive(false), () => SceneLook.Volume.SetActive(true)),
+                ("ssao", () => ao?.SetActive(true), () => ao?.SetActive(false)),
+                ("msaa_off", () => Aa(1, AntialiasingMode.None), () => Aa(2, AntialiasingMode.None)),
+                ("msaa_4", () => Aa(4, AntialiasingMode.None), () => Aa(2, AntialiasingMode.None)),
+                ("fxaa", () => Aa(1, AntialiasingMode.FastApproximateAntialiasing), () => Aa(2, AntialiasingMode.None)),
+                ("smaa", () => Aa(1, AntialiasingMode.SubpixelMorphologicalAntiAliasing), () => Aa(2, AntialiasingMode.None)),
+                ("base_again", () => { }, () => { }), // how far the same frame drifts between runs
+            };
+            foreach (var (pose, show) in new (string, Action)[] { ("map", world.ShowWholeFloor), ("tank", () => world.Observe(world.ViewOf("tank_b"))) })
+            {
+                show();
+                yield return new WaitForSeconds(2f);
+                foreach (Profile p in Enum.GetValues(typeof(Profile)))
+                {
+                    GraphicsProfile.Apply(p);
+                    yield return new WaitForSeconds(0.6f);
+                    yield return Shot($"20_{pose}_profile_{p}");
+                    yield return Perf($"{pose}_profile_{p}");
+                    yield return Loaded($"{pose}_profile_{p}");
+                }
+                GraphicsProfile.Apply(Profile.DesktopDevelopment);
+                foreach (var (name, on, off) in effects)
+                {
+                    on();
+                    yield return new WaitForSeconds(0.4f);
+                    yield return Shot($"21_{pose}_{name}");
+                    yield return Perf($"{pose}_{name}");
+                    yield return Loaded($"{pose}_{name}");
+                    off();
+                }
+            }
+            world.ExitToMap();
         }
 
         static Vector3 Bearing(float deg) => Quaternion.Euler(0, deg, 0) * Vector3.forward; // 0 north, 90 east (as HallLook)
@@ -333,11 +393,20 @@ namespace DearOcean
             yield return new WaitForSeconds(1.5f);
             yield return Shot("10b_map_full");
             yield return Perf("map_full");
+            // what keeping every creature in sight on the map costs (AGENTS.md 9): the rule before 2026-12-05 hid them
+            // past 1.25 x the closest map distance
+            var hide = world.Cam.layerCullDistances;
+            hide[ItemVisuals.ItemLayer] = world.MapClosest * 1.25f;
+            world.Cam.layerCullDistances = hide;
+            yield return Perf("map_full_creatures_hidden_old_rule");
+            hide[ItemVisuals.ItemLayer] = 0;
+            world.Cam.layerCullDistances = hide;
             world.MapTarget = new Vector3(-7, 0, 1); // the left tanks, closer: creatures show from here
             world.MapDistance = 27;
             yield return new WaitForSeconds(1.2f);
             yield return Shot("10c_map_left_full");
             yield return Perf("map_left_full");
+            yield return Features(world);
             world.Observe(world.ViewOf("tank_b"));
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");

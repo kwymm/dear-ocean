@@ -224,6 +224,22 @@ namespace DearOcean.EditorTools
             }
         }
 
+        // The web build's shadowmask format: DXT1 for desktop browsers, ASTC in the phones' data file (ProjectSetup.BuildWebGL).
+        // A texture's own format wins over the build's texture format, so it is switched for each of the two builds.
+        public static void WebShadowmasks(TextureImporterFormat format)
+        {
+            foreach (var guid in AssetDatabase.FindAssets("shadowmask t:Texture2D", new[] { ScenePath.Replace(".unity", "") }))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                var s = importer.GetPlatformTextureSettings("WebGL");
+                if (s.overridden && s.format == format) continue;
+                s.overridden = true;
+                s.format = format;
+                importer.SetPlatformTextureSettings(s);
+                importer.SaveAndReimport();
+            }
+        }
+
         // as the run-time one (AquariumWorld), baked
         static void Reflection(Transform root)
         {
