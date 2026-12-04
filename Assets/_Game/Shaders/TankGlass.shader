@@ -1,6 +1,8 @@
 // Tank glass for phones: clear where it faces you, brighter and reflecting the hall toward its edges (Fresnel), with
-// the reflection probe the renderer already has. One pass, no grab of the screen (no refraction: it would cost a copy
-// of the frame on phones). The material's colour is the tint; its alpha how much the glass shows face-on.
+// the reflection probe the renderer already has, and the bright highlight streaks of polished glass: a band where a
+// curved pane turns away (view-space normal) and soft diagonal sheens across flat panes. One pass, no grab of the screen
+// (refraction would cost a copy of the frame; it stays an optional high-quality step). The material's colour is the tint;
+// its alpha how much the glass shows face-on.
 Shader "DearOcean/TankGlass"
 {
     Properties
@@ -10,6 +12,8 @@ Shader "DearOcean/TankGlass"
         _RimPower("Edge falloff", Float) = 3
         _RimStrength("Edge strength", Float) = 0.45
         _Reflection("Reflection", Float) = 0.6
+        _StreakColor("Highlight streaks", Color) = (1, 1, 1, 1)
+        _Streak("Streak strength", Float) = 0.35
     }
     SubShader
     {
@@ -34,6 +38,8 @@ Shader "DearOcean/TankGlass"
                 half _RimPower;
                 half _RimStrength;
                 half _Reflection;
+                half4 _StreakColor;
+                half _Streak;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -55,8 +61,18 @@ Shader "DearOcean/TankGlass"
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half edge = pow(1 - saturate(abs(dot(n, v))), _RimPower);
                 half3 reflection = GlossyEnvironmentReflection(reflect(-v, n), 0.05h, 1.0h);
-                half3 colour = _BaseColor.rgb + (reflection * _Reflection + _RimColor.rgb * _RimStrength) * edge;
-                half alpha = saturate(_BaseColor.a + edge * (_RimStrength + _Reflection * 0.4h));
+                // highlight streaks: on a curved pane where it turns about 40 degrees from the eye, a broad band on one side
+                // and a thin one on the other; on flat panes soft diagonal bands across the world
+                float sx = TransformWorldToViewDir(n, true).x;
+                half band = smoothstep(0.52, 0.6, sx) * (1 - smoothstep(0.66, 0.74, sx))
+                          + 0.6 * smoothstep(-0.86, -0.81, sx) * (1 - smoothstep(-0.77, -0.72, sx));
+                float diagonal = frac(dot(i.positionWS, float3(0.28, 0.17, 0.28)));
+                half sheen = 0.15 * smoothstep(0.0, 0.06, diagonal) * (1 - smoothstep(0.1, 0.2, diagonal));
+                half streak = saturate(band + sheen) * _Streak;
+                // the edges in the glass's own tint (half way): a cyan tank keeps its colour where the wall turns away
+                half3 rim = lerp(_RimColor.rgb, _BaseColor.rgb, 0.5h);
+                half3 colour = _BaseColor.rgb + (reflection * _Reflection + rim * _RimStrength) * edge + _StreakColor.rgb * streak;
+                half alpha = saturate(_BaseColor.a + edge * (_RimStrength + _Reflection * 0.4h) + streak * 0.6h);
                 return half4(colour, alpha);
             }
             ENDHLSL

@@ -117,8 +117,35 @@ namespace DearOcean
                 yield return Shot(name);
                 yield return Perf(name.Substring(name.IndexOf('_') + 1));
             }
+            yield return GoldenShots(world);
             world.ShowWholeFloor();
             yield return new WaitForSeconds(1.2f);
+        }
+
+        // Golden scene close-ups for the graphics overhaul (docs/graphics_overhaul): fixed poses, so every run compares
+        // the same frame: the main tank, its water from above, and a drum and a curved tank of the terrace
+        IEnumerator GoldenShots(AquariumWorld world)
+        {
+            world.MapTarget = Vector3.zero; // keeps every tank shown (CullTanks counts from the map's middle)
+            world.MapDistance = world.MapClosest;
+            yield return new WaitForSeconds(0.6f);
+            world.FreeCamera = true;
+            Transform drum = world.ViewOf("tank_a").transform, curve = world.ViewOf("tank_c").transform;
+            foreach (var (name, pos, look, fov) in new[]
+            {
+                ("g1_main_tank", new Vector3(0, 5.2f, -13f), new Vector3(0, 2.4f, 0), 34f),
+                ("g2_main_tank_surface", new Vector3(0, 9.5f, -8.5f), new Vector3(0, 4.2f, 0), 38f),
+                ("g3_drum_tank", drum.TransformPoint(new Vector3(0, 2.2f, -4.2f)), drum.TransformPoint(new Vector3(0, 0.5f, 0)), 38f),
+                ("g4_curved_tank", curve.TransformPoint(new Vector3(0, 2.6f, -5.2f)), curve.TransformPoint(new Vector3(0, 0.5f, 0.6f)), 40f),
+            })
+            {
+                world.Cam.fieldOfView = fov;
+                world.Cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot(name);
+                yield return Perf(name.Substring(3));
+            }
+            world.FreeCamera = false;
         }
 
         IEnumerator Flow()

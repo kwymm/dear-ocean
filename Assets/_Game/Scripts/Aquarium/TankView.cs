@@ -54,7 +54,7 @@ namespace DearOcean
             glow.AddComponent<MeshFilter>().sharedMesh = TankShell.WaterMesh(inner, shape);
             back = glow.AddComponent<MeshRenderer>();
             if (shape == "box") water = P(root, PrimitiveType.Quad, V(0, h / 2, -d / 2 - 0.01f), V(w, h, 1), Color.white, glass: true).GetComponent<Renderer>();
-            bubbles = WaterLook.Build(root, w, h, d);
+            bubbles = WaterLook.Build(root, w, h, d, TankShell.SurfaceMesh(TankShell.Outline(shape, inner, 0f), 0.006f));
 
             items = new GameObject("Items").transform;
             items.SetParent(root, false);
@@ -123,8 +123,6 @@ namespace DearOcean
             if (labelMaterial) Kill(labelMaterial);
         }
 
-        void Update() => WaterLook.Tick();
-
         static ParticleSystem MakeSnow(Transform root, float w, float h, float d)
         {
             var go = new GameObject("Snow");
@@ -160,11 +158,11 @@ namespace DearOcean
         {
             shownTheme = themeId;
             bool winter = themeId == "winter";
-            // pale at the surface, deep at the bottom (map mockup 2-1)
+            // pale at the surface, deep at the bottom (map mockup 2-1); winter water is still, without caustics or beams
             back.sharedMaterial = WaterLook.Back(
                 Palette.Hex(winter ? "#F3F7FB" : tankId == "tank_c" ? "#46A6EC" : tankId == "tank_b" ? "#BDF0F5" : "#8FE3F7"),
-                Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#0B4F9E" : tankId == "tank_b" ? "#4FB3D3" : "#2F8FDB"));
-            floor.sharedMaterial = Mats.Lit(Palette.Hex(winter ? "#FAFCFE" : "#EBD8B0"));
+                Palette.Hex(winter ? "#DCE9F3" : tankId == "tank_c" ? "#0B4F9E" : tankId == "tank_b" ? "#4FB3D3" : "#2F8FDB"), winter);
+            floor.sharedMaterial = Mats.Lit(winter ? Palette.Hex("#FAFCFE") : WaterLook.UnderWater(Palette.Hex("#EBD8B0")));
             if (water) water.sharedMaterial = Mats.TankGlass(new Color(0.93f, 0.98f, 1f, 0.03f)); // clear face-on, a sheen toward the edges
             winterDecor.SetActive(winter);
             oceanDecor.SetActive(!winter);

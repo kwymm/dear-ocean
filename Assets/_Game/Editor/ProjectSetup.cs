@@ -37,8 +37,12 @@ namespace DearOcean.EditorTools
             MakeMaterial("Glass", "Universal Render Pipeline/Lit", true);
             MakeMaterial("Particle", "Universal Render Pipeline/Particles/Unlit", true);
             MakeMaterial("LitGlow", "Universal Render Pipeline/Lit", false, glow: true);
-            var tankGlass = $"{Root}/Resources/Materials/TankGlass.mat"; // its own shader: nothing of BaseShaderGUI to set up
-            if (!File.Exists(tankGlass)) AssetDatabase.CreateAsset(new Material(Shader.Find("DearOcean/TankGlass")), tankGlass);
+            // our own shaders (Shaders/): a material each in Resources, so the shader ships and WaterLook copies it
+            foreach (var own in new[] { "TankGlass", "TankWater", "WaterSurface", "Caustics", "LightShaft" })
+            {
+                var path = $"{Root}/Resources/Materials/{own}.mat";
+                if (!File.Exists(path)) AssetDatabase.CreateAsset(new Material(Shader.Find("DearOcean/" + own)), path);
+            }
 
             if (!File.Exists(ScenePath))
             {

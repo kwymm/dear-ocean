@@ -547,16 +547,14 @@ namespace DearOcean
             for (int i = 0; i < 12; i++)
                 for (int j = 0; j < 3; j++)
                     Put(room, Blob(), at + Dir(i * 30f + 17 + j * 4) * (radius + 0.65f + 0.08f * j) + up * (1.02f + 0.04f * j), S(0.17f), Mats.Lit(j == 1 ? Bloom2 : Bloom), decor: true);
-            // the water: the inside of the far wall glows (front faces culled); sand, rocks, corals and fish in front of it
-            var water = NewMaterial("Lit", H("#3C86E0"));
-            water.SetFloat("_Cull", (float)CullMode.Front);
-            water.EnableKeyword("_EMISSION");
-            water.SetTexture("_EmissionMap", Gradient(H("#1B4FB8"), H("#2E8EE0"), H("#7ED2F4")));
-            water.SetColor("_EmissionColor", Color.white * 1.0f); // brighter, the 5 m tank's upper half blew out to white
-            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2), water);
-            // its surface, bright as in the picture (the map looks at it from the side and above)
-            Put(room, Cylinder(48), at + up * (glassTop - 0.08f), Ring(radius - 0.06f, 0.004f), Mats.Lit(H("#8FDDF8"), 0.8f));
-            Put(room, round, at + up * (baseTop + 0.05f), Ring(radius - 0.08f, 0.05f), Mats.Lit(H("#E8D6A8")));
+            // the water: the inside of the far wall glows (front faces culled), deep at the floor, bright under the surface,
+            // with caustics and beams (TankWater); sand, rocks, corals and fish in front of it
+            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2),
+                WaterLook.Volume(H("#66CDF5"), H("#2A86E6"), H("#154CC0"), inside: true));
+            // its surface: rippling, reflecting, with drifting light lines (WaterSurface), as the picture's bright top
+            Put(room, TankShell.SurfaceMesh(TankShell.Circle(radius - 0.06f), 0), at + up * (glassTop - 0.08f), Vector3.one, WaterLook.Surface());
+            Put(room, round, at + up * (baseTop + 0.05f), Ring(radius - 0.08f, 0.05f), Mats.Lit(WaterLook.UnderWater(H("#E8D6A8"))));
+            Put(room, TankShell.SurfaceMesh(TankShell.Circle(radius - 0.1f), 0), at + up * (baseTop + 0.105f), Vector3.one, WaterLook.SandLight());
             var rocks = new[] // one boulder behind the corals and two small, as drawn
             {
                 (V(0.6f, 0.3f, 0.9f), V(1.6f, 1.0f, 1.3f)), (V(-1.4f, 0.2f, 0.2f), V(0.9f, 0.55f, 0.8f)), (V(1.9f, 0.2f, -0.5f), V(0.8f, 0.5f, 0.7f)),
@@ -602,7 +600,8 @@ namespace DearOcean
                 SetLayer(holder, DecorLayer);
             }
             // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
-            Put(room, round, at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.TankGlass(Palette.A(H("#CFEFFF"), 0.08f)));
+            // open: the surface inside is the water's top now, a lid of glass would cover it
+            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.TankGlass(Palette.A(H("#CFEFFF"), 0.08f)));
             Put(room, round, at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
             Put(room, Cylinder(48, false), at + up * (glassTop + 0.06f), Ring(radius + 0.12f, 0.1f), Mats.Lit(Stone)); // a band: open, the water shows
             // open: as a capped cylinder it was a whole disc at glow 2.2 over the tank, the white blot seen from below
@@ -897,21 +896,6 @@ namespace DearOcean
             marble.SetPixels(px);
             marble.Apply(true, true);
             return marble;
-        }
-
-        static Texture2D Gradient(Color bottom, Color mid, Color top)
-        {
-            const int n = 64;
-            var t = new Texture2D(2, n, TextureFormat.RGBA32, false) { name = "Water glow", wrapMode = TextureWrapMode.Clamp };
-            var px = new Color[2 * n];
-            for (int y = 0; y < n; y++)
-            {
-                float v = (float)y / (n - 1);
-                px[2 * y] = px[2 * y + 1] = v < 0.5f ? Color.Lerp(bottom, mid, v * 2) : Color.Lerp(mid, top, v * 2 - 1);
-            }
-            t.SetPixels(px);
-            t.Apply(false, true);
-            return t;
         }
 
         // A white fish facing right on a coloured card with a border; the fish sits at height `fy` (0..1)

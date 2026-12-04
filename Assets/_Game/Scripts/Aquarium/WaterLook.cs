@@ -4,33 +4,56 @@ using UnityEngine.Rendering;
 
 namespace DearOcean
 {
-    // The look of water and polished floors, after map mockup 2-1 (art/mockups/2026-12-03/map2_1.png). No custom shaders:
-    // - in a tank: a back wall that glows from a pale surface down to deep blue, light rays and a bright band under the
-    //   surface (one mesh), moving light patterns (caustics) on the sand and the back wall (one material for every tank,
-    //   scrolled once a frame), and rising bubbles
+    // The look of water and polished floors, after the picked terrace picture (art/mockups/2026-12-04/overview_2.png):
+    // - in a tank (Shaders/: one material per look, shared by every tank, animated on the GPU):
+    //   - the water: the inside of the far wall, deep at the floor and bright under the surface, deeper straight across,
+    //     with moving caustics and soft beams (TankWater)
+    //   - the surface: rippling, reflecting, glinting, light lines, bright along the glass (WaterSurface)
+    //   - caustics on the sand (Caustics), light rays and a bright band under the surface (LightShaft), rising bubbles
     // - on the floor: soft pools of light under the lamps and in front of the tanks (one mesh), which make the marble read
     //   as polished; the floor's sheen itself is its smoothness plus a reflection probe rendered once (AquariumWorld)
     public static class WaterLook
     {
-        static readonly Dictionary<(Color, Color), Material> backs = new Dictionary<(Color, Color), Material>();
-        static Material rays, caustics, bubbles, shine;
-        static int scrolledFrame = -1;
+        static readonly Dictionary<(Color, Color, Color, bool, bool), Material> volumes = new Dictionary<(Color, Color, Color, bool, bool), Material>();
+        static Material rays, caustics, bubbles, shine, surface;
 
-        public static Material Back(Color top, Color bottom)
+        // A side tank's water, from the surface colour down to the floor's; calm (winter) has no caustics or beams
+        // (deep for longer, brightening toward the surface: the middle a quarter of the way up the colours)
+        public static Material Back(Color top, Color bottom, bool calm = false) => Volume(top, Color.Lerp(bottom, top, 0.25f), bottom, false, calm);
+
+        // The water's glow on the inside of a tank's wall. inside: the wall is a cylinder drawn from within (front faces culled)
+        public static Material Volume(Color shallow, Color mid, Color deep, bool inside, bool calm = false)
         {
-            if (backs.TryGetValue((top, bottom), out var m) && m) return m;
-            var ramp = Ramp(bottom, top);
-            m = Lit();
-            m.color = Color.white;
-            m.mainTexture = ramp;
-            m.EnableKeyword("_EMISSION");
-            m.SetTexture("_EmissionMap", ramp);
-            m.SetColor("_EmissionColor", Color.white * 0.8f);
-            return backs[(top, bottom)] = m;
+            var key = (shallow, mid, deep, inside, calm);
+            if (volumes.TryGetValue(key, out var m) && m) return m;
+            m = FromAsset("TankWater");
+            m.SetColor("_Shallow", shallow);
+            m.SetColor("_Mid", mid);
+            m.SetColor("_Deep", deep);
+            m.SetFloat("_Cull", (float)(inside ? CullMode.Front : CullMode.Back));
+            if (calm) { m.SetFloat("_CausticStrength", 0); m.SetFloat("_RayStrength", 0); }
+            return volumes[key] = m;
         }
 
-        // Local frame of a tank (TankView): origin at the centre of the tank floor, front glass at -z
-        public static ParticleSystem Build(Transform root, float w, float h, float d)
+        // Every tank's water surface (TankShell.SurfaceMesh)
+        public static Material Surface()
+        {
+            if (surface) return surface;
+            surface = FromAsset("WaterSurface");
+            surface.SetColor("_BaseColor", new Color(0.3f, 0.72f, 0.95f, 0.8f)); // a saturated water blue, as the picture's tanks
+            surface.SetFloat("_LineStrength", 0.35f);
+            return surface;
+        }
+
+        // Sand seen through water: the water takes a little of its red (mixing toward blue would turn warm sand grey)
+        public static Color UnderWater(Color c) => new Color(c.r * 0.9f, c.g * 0.97f, c.b, c.a);
+
+        // Caustics on sand: a mesh with TankShell.SurfaceMesh's colours (or black, no fade)
+        public static Material SandLight() => Caustics();
+
+        // Local frame of a tank (TankView): origin at the centre of the tank floor, front glass at -z. sand: the caustics'
+        // mesh, the shape of the tank's floor
+        public static ParticleSystem Build(Transform root, float w, float h, float d, Mesh sand)
         {
             var light = new Quads();
             for (int i = 0; i < 3; i++) // rays slanting down from the surface
@@ -43,25 +66,9 @@ namespace DearOcean
             light.Add(new Vector3(0, h * 0.91f, d / 2 - 0.02f), Vector3.right * (w / 2), Vector3.up * (h * 0.09f), new Color(0.85f, 1, 1, 0.6f), new Vector2(0.5f, 0), new Vector2(0.5f, 1));
             light.Add(new Vector3(0, h - 0.035f, -d / 2 + 0.03f), Vector3.right * (w / 2), Vector3.up * 0.035f, new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.2f), new Vector2(0.5f, 1));
             Renderer(root, "Water light", light.Done("Water light"), Rays());
-
-            var pattern = new Quads();
-            const float tile = 0.45f; // metres per repeat, the same in every tank
-            pattern.Add(new Vector3(0, 0.004f, 0), Vector3.right * (w / 2), Vector3.forward * (d / 2), new Color(1, 1, 1, 0.3f),
-                new Vector2(-w, -d) / (2 * tile), new Vector2(w, d) / (2 * tile));
-            pattern.Add(new Vector3(0, h * 0.3f, d / 2 - 0.004f), Vector3.right * (w / 2), Vector3.up * (h * 0.3f), new Color(1, 1, 1, 0.06f),
-                new Vector2(-w / 2, 0) / tile, new Vector2(w / 2, h * 0.6f) / tile);
-            Renderer(root, "Caustics", pattern.Done("Caustics"), Caustics());
-
+            // the moving light on the sand (the water's own wall draws its caustics itself)
+            Renderer(root, "Caustics", sand, Caustics());
             return Bubbles(root, w, h, d);
-        }
-
-        // Once a frame, whichever tank is drawn first: every tank shares the caustics material
-        public static void Tick()
-        {
-            if (scrolledFrame == Time.frameCount || !caustics) return;
-            scrolledFrame = Time.frameCount;
-            float t = Time.time;
-            caustics.mainTextureOffset = new Vector2(t * 0.035f + 0.05f * Mathf.Sin(t * 0.7f), t * 0.02f + 0.05f * Mathf.Cos(t * 0.5f));
         }
 
         // Light pools on the floor, all in one mesh: (centre on the floor, half size across x and z, turn, colour)
@@ -134,13 +141,30 @@ namespace DearOcean
             return ps;
         }
 
-        static Material Rays() => rays ? rays : rays = Unlit(RayTexture(), "Water light");
+        static Material Rays()
+        {
+            if (rays) return rays;
+            rays = FromAsset("LightShaft");
+            rays.SetTexture("_BaseMap", RayTexture());
+            rays.SetColor("_BaseColor", new Color(0.9f, 1f, 1f, 0.7f));
+            return rays;
+        }
 
         static Material Caustics()
         {
             if (caustics) return caustics;
-            caustics = Unlit(Web(), "Caustics");
+            caustics = FromAsset("Caustics");
+            caustics.SetColor("_BaseColor", new Color(0.7f, 0.97f, 1f, 0.26f));
             return caustics;
+        }
+
+        // A copy of a material ProjectSetup writes to Resources/Materials for one of our shaders (so the shader ships)
+        static Material FromAsset(string name)
+        {
+            var src = Resources.Load<Material>("Materials/" + name);
+            var m = src ? new Material(src) : new Material(Shader.Find("DearOcean/" + name));
+            m.name = name;
+            return m;
         }
 
         static void Renderer(Transform parent, string name, Mesh mesh, Material m)
@@ -152,12 +176,6 @@ namespace DearOcean
             r.sharedMaterial = m;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
-        }
-
-        static Material Lit()
-        {
-            var src = Resources.Load<Material>("Materials/Lit");
-            return src ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
         }
 
         // A see-through unlit material from the Particle base (it multiplies the texture by the vertex colour), both sides drawn
@@ -208,21 +226,6 @@ namespace DearOcean
         static Texture2D New(int w, int h, string name, TextureWrapMode wrap) =>
             new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = wrap };
 
-        static Texture2D Ramp(Color bottom, Color top)
-        {
-            const int n = 64;
-            var t = New(2, n, "Water ramp", TextureWrapMode.Clamp);
-            var px = new Color[2 * n];
-            for (int y = 0; y < n; y++)
-            {
-                float v = (float)y / (n - 1);
-                px[2 * y] = px[2 * y + 1] = Color.Lerp(bottom, top, v * v); // deep for longer, brightening toward the surface
-            }
-            t.SetPixels(px);
-            t.Apply(false, true);
-            return t;
-        }
-
         // Soft across, bright at the top fading down
         static Texture2D RayTexture()
         {
@@ -234,38 +237,6 @@ namespace DearOcean
                 {
                     float across = Mathf.Sin(Mathf.PI * (x + 0.5f) / w), down = (y + 0.5f) / h;
                     px[y * w + x] = new Color(1, 1, 1, across * across * down * down);
-                }
-            t.SetPixels(px);
-            t.Apply(false, true);
-            return t;
-        }
-
-        // A tiling web of bright lines: the edges between cells of a wrapped Voronoi pattern
-        static Texture2D Web()
-        {
-            const int n = 128, cells = 12;
-            var rng = new System.Random(7);
-            var pts = new Vector2[cells];
-            for (int i = 0; i < cells; i++) pts[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
-            var t = New(n, n, "Caustics", TextureWrapMode.Repeat);
-            t.filterMode = FilterMode.Bilinear;
-            var px = new Color[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    var p = new Vector2((x + 0.5f) / n, (y + 0.5f) / n);
-                    float f1 = 9, f2 = 9;
-                    foreach (var q in pts)
-                    {
-                        var dlt = p - q;
-                        dlt.x -= Mathf.Round(dlt.x);
-                        dlt.y -= Mathf.Round(dlt.y);
-                        float dist = dlt.magnitude;
-                        if (dist < f1) { f2 = f1; f1 = dist; }
-                        else if (dist < f2) f2 = dist;
-                    }
-                    float edge = (f2 - f1) / 0.035f;
-                    px[y * n + x] = new Color(1, 1, 1, Mathf.Exp(-edge * edge));
                 }
             t.SetPixels(px);
             t.Apply(false, true);

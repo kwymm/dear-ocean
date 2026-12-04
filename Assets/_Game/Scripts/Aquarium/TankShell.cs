@@ -16,8 +16,9 @@ namespace DearOcean
         // "stone" sandstone with boulders at its feet. TankView adds the floor, the backdrop and the box's front tint.
         public const float Stand = 0.18f; // how far the stand reaches out round the glass
         public const float Bend = 5.5f; // a curved tank bends round a point this far behind its water's middle
-        // the water reads as a cyan body from the map, as in the picture: both sides of the glass tinted, a bright top
-        static readonly Color Water = Palette.A(Palette.Hex("#8FD8F8"), 0.18f), Surface = Palette.A(Palette.Hex("#C4F2FF"), 0.6f);
+        // the glass: barely tinted face-on (TankGlass brightens its edges and adds highlight streaks); the water's body is
+        // its glowing far wall (TankWater) and its rippling surface (WaterSurface)
+        static readonly Color GlassTint = Palette.A(Palette.Hex("#5EC2F0"), 0.2f); // the water's cyan, as the picture's tanks
 
         // The radius of a drum's glass: round the water's box, which the creatures and the editor keep to
         public static float DrumRadius(Vector3 inner) => new Vector2(inner.x / 2, inner.z / 2).magnitude + 0.05f;
@@ -96,9 +97,9 @@ namespace DearOcean
             // the stand, a ledge on it, the glass, a slate rim round the top and the water's surface
             Put(shell, Solid(Outline(shape, inner, Stand), -ground, standTop), Mats.Lit(body));
             Put(shell, Solid(Outline(shape, inner, Stand + 0.03f), standTop - 0.03f, standTop + 0.03f), Mats.Lit(trim));
-            Put(shell, Make(m => AddSides(m, Outline(shape, inner, 0.05f), -0.06f, h, false)), Mats.Glass(Water));
+            Put(shell, Make(m => AddSides(m, Outline(shape, inner, 0.05f), -0.06f, h, false)), Mats.TankGlass(GlassTint));
             Put(shell, Rim(Outline(shape, inner, 0.03f), Outline(shape, inner, 0.09f), h - 0.02f, h + 0.05f), Mats.Lit(HallLook.Stone));
-            Put(shell, Cap(Outline(shape, inner, 0.04f), h * 0.95f), Mats.Glass(Surface));
+            Put(shell, SurfaceMesh(Outline(shape, inner, 0.04f), h * 0.95f), WaterLook.Surface());
 
             // the name plate on the stand's front (TankView puts the text on it): the nameplate model, else a plain card
             var at = LabelAt(inner, shape);
@@ -121,9 +122,29 @@ namespace DearOcean
 
         // ---- meshes from outlines ----
 
+        // A circle outline (local x, z), as Outline gives them: from the front toward +x
+        public static Vector2[] Circle(float radius, int n = 48)
+        {
+            var o = new Vector2[n];
+            for (int i = 0; i < n; i++) o[i] = Polar(i * 360f / n) * radius;
+            return o;
+        }
+
+        // A flat water surface (or sand light) over an outline, fanned from the middle: vertex colour red is 0 there and 1 at
+        // the outline, which WaterSurface brightens along the glass and Caustics fades out toward it
+        public static Mesh SurfaceMesh(Vector2[] o, float y)
+        {
+            var m = Make(d => AddCap(d, o, y));
+            var colours = new Color[o.Length + 1];
+            colours[0] = new Color(0, 0, 0, 1);
+            for (int i = 1; i < colours.Length; i++) colours[i] = new Color(1, 0, 0, 1);
+            m.colors = colours;
+            m.name = "Water surface";
+            return m;
+        }
+
         // An outline as a solid: its sides and its top
         static Mesh Solid(Vector2[] o, float y0, float y1) => Make(m => { AddSides(m, o, y0, y1, false); AddCap(m, o, y1); });
-        static Mesh Cap(Vector2[] o, float y) => Make(m => AddCap(m, o, y));
         // A rim: the inside and outside of a band from y0 to y1 and its top
         static Mesh Rim(Vector2[] inner, Vector2[] outer, float y0, float y1) => Make(m =>
         {
