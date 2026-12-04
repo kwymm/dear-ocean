@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -50,7 +51,7 @@ namespace DearOcean.EditorTools
                 new GameObject("Game").AddComponent<GameBootstrap>();
                 EditorSceneManager.SaveScene(scene, ScenePath);
             }
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EditorBuildSettings.scenes = Scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
 
             PlayerSettings.productName = "Dear Ocean";
             PlayerSettings.companyName = "DearOcean";
@@ -104,15 +105,18 @@ namespace DearOcean.EditorTools
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.defaultWebScreenWidth = 960; // landscape, fits a 1080p browser window
             PlayerSettings.defaultWebScreenHeight = 540;
-            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/WebGL", BuildTarget.WebGL, BuildOptions.None);
+            var report = BuildPipeline.BuildPlayer(Scenes, "Builds/WebGL", BuildTarget.WebGL, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("WebGL build failed: " + report.summary.result);
         }
+
+        // the bootstrap, and the golden scene (the terrace with baked light) once GoldenSceneBuilder has made it
+        static string[] Scenes => File.Exists(GoldenSceneBuilder.ScenePath) ? new[] { ScenePath, GoldenSceneBuilder.ScenePath } : new[] { ScenePath };
 
         [MenuItem("Dear Ocean/Build Windows (dev)")]
         public static void BuildWindows()
         {
             Run();
-            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/Windows/DearOcean.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            var report = BuildPipeline.BuildPlayer(Scenes, "Builds/Windows/DearOcean.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("Windows build failed: " + report.summary.result);
         }
     }

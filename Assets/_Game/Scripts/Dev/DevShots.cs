@@ -70,15 +70,19 @@ namespace DearOcean
         // builds, unlike the profiler's per-object sizes). Download size is measured apart, on the web build's files.
         void TextureMemory()
         {
-            long bytes = 0;
-            int count = 0;
-            foreach (var tex in Resources.FindObjectsOfTypeAll<Texture2D>())
+            long Size(Texture2D tex)
             {
-                count++;
+                long n = 0;
                 for (int m = 0; m < tex.mipmapCount; m++)
-                    bytes += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(Mathf.Max(1, tex.width >> m), Mathf.Max(1, tex.height >> m), tex.graphicsFormat);
+                    n += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(Mathf.Max(1, tex.width >> m), Mathf.Max(1, tex.height >> m), tex.graphicsFormat);
+                return n;
             }
-            File.AppendAllText(Path.Combine(dir, "perf.txt"), $"textures loaded: {count}, about {bytes / 1048576f:F1} MB of GPU memory\n");
+            var all = Resources.FindObjectsOfTypeAll<Texture2D>();
+            // the baked light's share (golden scene): lightmaps and shadowmasks
+            var baked = LightmapSettings.lightmaps.SelectMany(m => new[] { m.lightmapColor, m.shadowMask }).Where(x => x).ToArray();
+            File.AppendAllText(Path.Combine(dir, "perf.txt"), $"textures loaded: {all.Length}, about {all.Sum(Size) / 1048576f:F1} MB of GPU memory; " +
+                $"lightmaps {baked.Sum(Size) / 1048576f:F1} MB ({string.Join(", ", baked.Select(x => $"{x.width} {x.graphicsFormat}"))})\n");
+            Debug.Log("[DearOcean] biggest textures: " + string.Join("; ", all.OrderByDescending(Size).Take(10).Select(x => $"{x.name} {x.width} {x.graphicsFormat} {Size(x) / 1048576f:F1}")));
         }
 
         // The map as the game opens (the whole floor), as a phone draws it, closer in, and whether a tap on each tank

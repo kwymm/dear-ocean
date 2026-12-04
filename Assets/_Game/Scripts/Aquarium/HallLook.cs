@@ -85,6 +85,13 @@ namespace DearOcean
         }
 
 
+        // Baked: the terrace is being built into the golden scene (Editor/GoldenSceneBuilder.cs) or that scene is in use.
+        // Its lamps and tanks then light the floor with baked lights instead of the drawn pools and contact shadows, and
+        // the atrium's fish, bubbles and light are left to AtriumLife at run time.
+        public static bool Baked;
+        public static readonly List<(Vector3 at, Color color, float range, float intensity)> BakedLights = new List<(Vector3, Color, float, float)>();
+        static readonly Color LampLight = H("#FFC98A"), TankLight = H("#7CC4F4"), AtriumLight = H("#5FB0FF");
+
         // light pools for the polished floor, gathered while the lamps and tanks are placed, and contact shadows (drawn first)
         static readonly List<(Vector3 at, Vector2 half, float yaw, Color c)> shine = new List<(Vector3, Vector2, float, Color)>();
         static readonly List<(Vector3 at, Vector2 half, float yaw, Color c)> shade = new List<(Vector3, Vector2, float, Color)>();
@@ -305,8 +312,18 @@ namespace DearOcean
                 Shade(slot.ground, half + Vector2.one * 0.12f, slot.yaw);
                 shine.Add((slot.ground + rot * Vector3.back * (half.y + 0.55f), new Vector2(half.x, 0.55f), slot.yaw, TankShine));
             }
-            WaterLook.FloorShine(room, shade.Concat(shine).ToList());
-            WaterLook.WallGlow(room, wash);
+            if (Baked)
+            {
+                // a light over each pool: the lamps at lamp height, the tanks' water low in front of the glass
+                foreach (var (at, half, _, c) in shine)
+                    BakedLights.Add(c == TankShine ? (at + Vector3.up * 0.9f, TankLight, half.x + 2.2f, 1.1f) : (at + Vector3.up * 1.5f, LampLight, 3.2f, 1.3f));
+                shine.Clear();
+            }
+            else
+            {
+                WaterLook.FloorShine(room, shade.Concat(shine).ToList());
+                WaterLook.WallGlow(room, wash);
+            }
             shade.Clear();
             wash.Clear();
         }
@@ -529,9 +546,10 @@ namespace DearOcean
         // `swimmers` is a parent outside the static-batched room, for the circling fish. A drum of glowing water on a
         // planter, open at the top for the map to look into: sand, rocks, corals and fish in it (the user asked for a huge
         // one, 2026-12-03; the middle of the terrace, 2026-12-04)
+        const float baseTop = 0.6f, glassTop = 4.6f; // the atrium tank's sand and rim heights
+
         public static void Atrium(Transform room, Transform swimmers, Vector3 at, float radius)
         {
-            const float baseTop = 0.6f, glassTop = 4.6f;
             float k = radius / 3.4f; // the rocks and corals were laid out for a 3.4 m tank
             Vector3 up = Vector3.up;
             Vector3 Ring(float r, float y) => V(2 * r, y, 2 * r);
@@ -581,6 +599,24 @@ namespace DearOcean
                 Put(room, Blob(), p, V(0.5f, 0.6f, 0.5f) * (i % 3 == 0 ? 1.3f : 1.0f) * k, Mats.Lit(c), decor: true);
                 Put(room, Cylinder(), p + up * 0.4f * k + Dir(i * 70f) * 0.1f, V(0.08f, 0.32f, 0.08f) * k, Mats.Lit(c), Tilt(Dir(i * 70f), 20), decor: true);
             }
+            BakedLights.Clear();
+            if (Baked) BakedLights.Add((at + up * 1.9f, AtriumLight, radius + 2f, 1.2f)); // its blue light on the planter
+            else AtriumLife(swimmers, at, radius);
+            // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
+            // open: the surface inside is the water's top now, a lid of glass would cover it
+            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.TankGlass(Palette.A(H("#CFEFFF"), 0.08f)));
+            Put(room, round, at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
+            Put(room, Cylinder(48, false), at + up * (glassTop + 0.06f), Ring(radius + 0.12f, 0.1f), Mats.Lit(Stone)); // a band: open, the water shows
+            // open: as a capped cylinder it was a whole disc at glow 2.2 over the tank, the white blot seen from below
+            Put(room, Cylinder(48, false), at + up * (glassTop - 0.03f), Ring(radius + 0.1f, 0.035f), Mats.Lit(H("#B9C6FF"), 2.2f));
+            WaterLook.Shafts(room, at + up * baseTop, radius * 0.85f, glassTop - baseTop);
+        }
+
+        // What moves in the atrium tank: its fish and bubbles, and (unless the floor's light is baked) its blue light on
+        // what stands round it. Run time only: the golden scene holds the rest of the tank.
+        public static void AtriumLife(Transform swimmers, Vector3 at, float radius)
+        {
+            Vector3 up = Vector3.up;
             var school = new GameObject("Atrium fish").transform;
             school.SetParent(swimmers, false);
             school.localPosition = at;
@@ -600,21 +636,13 @@ namespace DearOcean
                 ModelLibrary.Attach(fish, holder, big ? 0.55f : 0.2f, false, false, "swim");
                 SetLayer(holder, DecorLayer);
             }
-            // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
-            // open: the surface inside is the water's top now, a lid of glass would cover it
-            Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius, (glassTop - baseTop) / 2), Mats.TankGlass(Palette.A(H("#CFEFFF"), 0.08f)));
-            Put(room, round, at + up * (baseTop + 0.04f), Ring(radius + 0.06f, 0.06f), Mats.Lit(Stone));
-            Put(room, Cylinder(48, false), at + up * (glassTop + 0.06f), Ring(radius + 0.12f, 0.1f), Mats.Lit(Stone)); // a band: open, the water shows
-            // open: as a capped cylinder it was a whole disc at glow 2.2 over the tank, the white blot seen from below
-            Put(room, Cylinder(48, false), at + up * (glassTop - 0.03f), Ring(radius + 0.1f, 0.035f), Mats.Lit(H("#B9C6FF"), 2.2f));
-            WaterLook.Shafts(room, at + up * baseTop, radius * 0.85f, glassTop - baseTop);
             var bubbles = new GameObject("Atrium bubbles").transform;
             bubbles.SetParent(swimmers, false);
             bubbles.localPosition = at + up * baseTop;
             WaterLook.Bubbles(bubbles, radius * 1.2f, glassTop - baseTop, radius * 0.8f);
             // its blue light on the planter, the benches and whoever stands by it (the only point light: SceneLook)
             // low and short, and not on decor (lamps, bushes, the tank's rocks): each object it reaches splits the static batches
-            SceneLook.Point(swimmers, at + up * 1.9f, H("#5FB0FF"), radius + 2f, 2.0f).cullingMask = ~(1 << DecorLayer);
+            if (!Baked) SceneLook.Point(swimmers, at + up * 1.9f, AtriumLight, radius + 2f, 2.0f).cullingMask = ~(1 << DecorLayer);
         }
 
         // ---- meshes, textures, materials ----

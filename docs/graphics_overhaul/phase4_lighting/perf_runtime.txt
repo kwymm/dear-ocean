@@ -1,0 +1,31 @@
+map_whole: frame avg 16.8 ms max 17.1 ms, gpu 4.79 ms, batches 391, setpass 72, tris 344892, gc/frame 0 B
+textures loaded: 113, about 28.5 MB of GPU memory; lightmaps 0.0 MB ()
+map_whole_phone_buffer: frame avg 16.8 ms max 17.3 ms, gpu 5.33 ms, batches 391, setpass 72, tris 344892, gc/frame 0 B
+map_whole_without_post: frame avg 16.8 ms max 17.2 ms, gpu 5.74 ms, batches 381, setpass 62, tris 344882, gc/frame 0 B
+map_whole_without_decor: frame avg 16.8 ms max 17.2 ms, gpu 4.39 ms, batches 327, setpass 65, tris 217224, gc/frame 0 B
+map_whole_without_tanks: frame avg 16.7 ms max 17.0 ms, gpu 2.81 ms, batches 120, setpass 33, tris 143558, gc/frame 0 B
+tap tank_a from the whole map: ok
+tap hall_moon from the whole map: ok
+tap hall_jelly from the whole map: ok
+tap hall_tropic from the whole map: ok
+tap tank_c from the whole map: ok
+tap hall_reef from the whole map: ok
+tap tank_b from the whole map: ok
+tap hall_kelp from the whole map: ok
+tap hall_coast from the whole map: ok
+tap hall_deep from the whole map: ok
+map_atrium: frame avg 16.7 ms max 17.1 ms, gpu 3.93 ms, batches 378, setpass 66, tris 328389, gc/frame 0 B
+map_left_tanks: frame avg 16.8 ms max 17.1 ms, gpu 4.24 ms, batches 248, setpass 62, tris 212184, gc/frame 0 B
+map_closest: frame avg 16.8 ms max 17.6 ms, gpu 3.65 ms, batches 219, setpass 59, tris 160559, gc/frame 0 B
+main_tank: frame avg 16.8 ms max 17.2 ms, gpu 4.28 ms, batches 292, setpass 60, tris 222071, gc/frame 0 B
+main_tank_surface: frame avg 16.7 ms max 17.1 ms, gpu 4.58 ms, batches 265, setpass 53, tris 220116, gc/frame 0 B
+drum_tank: frame avg 16.8 ms max 17.1 ms, gpu 4.50 ms, batches 270, setpass 65, tris 226158, gc/frame 0 B
+curved_tank: frame avg 16.8 ms max 17.0 ms, gpu 5.15 ms, batches 376, setpass 91, tris 290998, gc/frame 0 B
+hall_props: frame avg 16.7 ms max 17.1 ms, gpu 2.62 ms, batches 160, setpass 44, tris 102281, gc/frame 0 B
+main_tank_close: frame avg 16.8 ms max 17.3 ms, gpu 4.36 ms, batches 230, setpass 50, tris 215762, gc/frame 0 B
+observe_tank_c: frame avg 16.8 ms max 17.1 ms, gpu 5.53 ms, batches 389, setpass 88, tris 313228, gc/frame 0 B
+stress_plus_10_fish: frame avg 16.7 ms max 17.3 ms, gpu 5.75 ms, batches 400, setpass 88, tris 333230, gc/frame 0 B
+stress_plus_30_fish: frame avg 16.7 ms max 17.2 ms, gpu 4.80 ms, batches 420, setpass 88, tris 376331, gc/frame 0 B
+stress_plus_50_fish: frame avg 16.7 ms max 17.0 ms, gpu 5.13 ms, batches 441, setpass 88, tris 416526, gc/frame 0 B
+map_full: frame avg 16.8 ms max 17.1 ms, gpu 2.98 ms, batches 425, setpass 75, tris 374429, gc/frame 0 B
+map_left_full: frame avg 16.8 ms max 17.0 ms, gpu 4.72 ms, batches 288, setpass 66, tris 249502, gc/frame 0 B

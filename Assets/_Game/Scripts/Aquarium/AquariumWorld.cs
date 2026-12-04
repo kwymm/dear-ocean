@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using static DearOcean.Shapes;
 
 namespace DearOcean
@@ -47,11 +48,19 @@ namespace DearOcean
         Game game;
         Vector3 camVelocity;
 
+        // The golden scene (Scenes/Golden_Terrace.unity, Editor/GoldenSceneBuilder.cs): the terrace's fixed parts with
+        // baked light, in place of building them here (docs/graphics_overhaul/phase4_lighting.md). A build without it,
+        // or -runtime, builds the terrace here with the drawn light pools, as before phase 4
+        public const string GoldenScene = "Golden_Terrace";
+        public static bool Golden { get; private set; }
+
         public void Init(Game game)
         {
             this.game = game;
             HallLook.Finishes();
-            SceneLook.Lighting(transform);
+            Golden = Array.IndexOf(Environment.GetCommandLineArgs(), "-runtime") < 0 && Application.CanStreamedLevelBeLoaded(GoldenScene);
+            HallLook.Baked = Golden;
+            if (!Golden) SceneLook.Lighting(transform); // the golden scene has its own lights and ambient
             BuildFloor();
             foreach (var tank in game.Data.tanks)
             {
@@ -95,16 +104,18 @@ namespace DearOcean
         // The terrace (HallLook), its stone texture, one reflection of it, then batched
         void BuildFloor()
         {
+            if (Golden)
+            {
+                // its lighting (ambient, probes, reflection) is the scene's own: made active once loaded
+                SceneManager.sceneLoaded += GoldenLoaded;
+                SceneManager.LoadScene(GoldenScene, LoadSceneMode.Additive);
+                HallLook.AtriumLife(transform, Vector3.zero, Floor1.MainTankRadius);
+                return;
+            }
             var room = new GameObject("Floor1").transform;
             room.SetParent(transform, false);
             HallLook.Terrace(room, transform);
-            // the main tank and its planter: a capsule much taller than the room is a plain cylinder (named here, so web
-            // stripping keeps it); a slab under the terrace for taps (PickTank)
-            var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
-            solid.transform.SetParent(room, false);
-            solid.radius = Floor1.MainTankRadius + 1.2f;
-            solid.height = 20f;
-            Kill(P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(2 * Floor1.Radius + 1, 0.2f, 2 * Floor1.Radius + 1), Color.white, solid: true).GetComponent<Renderer>());
+            FloorColliders(room);
             HallLook.Surfaces(room);
             // One reflection of the terrace from the main tank, rendered once: the polished floor and glass pick it up
             var probe = new GameObject("Hall reflection").AddComponent<ReflectionProbe>();
@@ -121,6 +132,27 @@ namespace DearOcean
             probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
             probe.RenderProbe();
             StaticBatchingUtility.Combine(room.gameObject);
+        }
+
+        void GoldenLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != GoldenScene) return;
+            SceneManager.sceneLoaded -= GoldenLoaded;
+            SceneManager.SetActiveScene(scene);
+            LightProbes.Tetrahedralize(); // probes of an additively loaded scene join only after this
+            Debug.Log($"[DearOcean] golden scene in: active {SceneManager.GetActiveScene().name}, ambient {RenderSettings.ambientMode} {RenderSettings.ambientEquatorColor}, " +
+                      $"lightmaps {LightmapSettings.lightmaps.Length}, probes {(LightmapSettings.lightProbes ? LightmapSettings.lightProbes.count : 0)}");
+        }
+
+        // the main tank and its planter: a capsule much taller than the room is a plain cylinder (named here, so web
+        // stripping keeps it); a slab under the terrace for taps (PickTank)
+        public static void FloorColliders(Transform room)
+        {
+            var solid = new GameObject("AtriumTankCollider").AddComponent<CapsuleCollider>();
+            solid.transform.SetParent(room, false);
+            solid.radius = Floor1.MainTankRadius + 1.2f;
+            solid.height = 20f;
+            Kill(P(room, PrimitiveType.Cube, V(0, -0.1f, 0), V(2 * Floor1.Radius + 1, 0.2f, 2 * Floor1.Radius + 1), Color.white, solid: true).GetComponent<Renderer>());
         }
 
         internal static Transform Prop(Transform room, string id, Vector3 position, float size, bool byHeight, float angle, Vector3 colliderSize = default)

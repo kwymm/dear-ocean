@@ -8,4 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Bootstrap.unity
     guid: 5716a6c5a218ce847b1fd697f4b021fa
+  - enabled: 1
+    path: Assets/_Game/Scenes/Golden_Terrace.unity
+    guid: 2589ce83b7ec1914485ab88f2a4723b1
   m_configObjects: {}
