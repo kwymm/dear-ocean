@@ -66,32 +66,59 @@ namespace DearOcean
                 $"{name}: frame avg {sum / 60 * 1000:F1} ms max {max * 1000:F1} ms, gpu {(gpuFrames > 0 ? (gpu / gpuFrames).ToString("F2") + " ms" : "n/a")}, batches {b}, setpass {s}, tris {t}, gc/frame {g} B\n");
         }
 
-        void Teleport(Vector3 ground)
-        {
-            var cc = boot.World.Player.GetComponent<CharacterController>();
-            cc.enabled = false;
-            boot.World.Player.transform.position = new Vector3(ground.x, 0, ground.z);
-            cc.enabled = true;
-        }
-
-        // The whole floor from straight above with the ceiling off and every tank shown, to hold against the map
-        IEnumerator MapShot()
+        // The map as the game opens (the whole floor), as a phone draws it, closer in, and whether a tap on each tank
+        // opens that tank. The whole-floor view is the golden scene since the walking character went (2026-12-04).
+        IEnumerator MapShots()
         {
             var world = boot.World;
-            var cam = world.Cam;
-            world.FreeCamera = true;
-            world.CullRadius = 1000;
-            world.Ceiling.enabled = false;
-            cam.orthographic = true;
-            cam.orthographicSize = Floor1.Rows * Floor1.Cell / 2 + 1;
-            cam.transform.SetPositionAndRotation(new Vector3(0, 30, 0), Quaternion.Euler(90, 0, 0));
-            yield return new WaitForSeconds(0.6f);
             yield return Shot("00_map");
-            yield return Perf("map_all_tanks");
-            cam.orthographic = false;
-            world.Ceiling.enabled = true;
-            world.CullRadius = AquariumWorld.DefaultCullRadius;
-            world.FreeCamera = false;
+            yield return Perf("map_whole");
+            // as a phone draws it (GameBootstrap): no HDR buffer, 80% resolution
+            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            urp.supportsHDR = false;
+            urp.renderScale = 0.8f;
+            SceneLook.MatchBuffer();
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("00b_map_phone");
+            yield return Perf("map_whole_phone_buffer");
+            urp.supportsHDR = true;
+            urp.renderScale = 1;
+            SceneLook.MatchBuffer();
+            SceneLook.Volume.SetActive(false); // what the post-processing costs here
+            yield return Perf("map_whole_without_post");
+            SceneLook.Volume.SetActive(true);
+            // what the hall's decor (lamps, plants, signs, the atrium's rocks and fish) and the tanks each cost here
+            var cull = world.Cam.layerCullDistances;
+            var keep = cull[HallLook.DecorLayer];
+            cull[HallLook.DecorLayer] = 0.01f;
+            world.Cam.layerCullDistances = cull;
+            yield return Perf("map_whole_without_decor");
+            cull[HallLook.DecorLayer] = keep;
+            world.Cam.layerCullDistances = cull;
+            var tankParts = world.Tanks.SelectMany(v => v.GetComponentsInChildren<Renderer>()).Where(r => r.enabled).ToList();
+            tankParts.ForEach(r => r.enabled = false);
+            yield return Perf("map_whole_without_tanks");
+            tankParts.ForEach(r => r.enabled = true);
+            foreach (var view in world.Tanks)
+            {
+                var at = world.Cam.WorldToScreenPoint(view.transform.position + Vector3.up * 0.8f);
+                var picked = at.z > 0 ? world.PickTank(at) : null;
+                File.AppendAllText(Path.Combine(dir, "perf.txt"), $"tap {view.tankId} from the whole map: {(picked == view ? "ok" : "picked " + (picked ? picked.tankId : "nothing"))}\n");
+            }
+            foreach (var (name, target, distance) in new[]
+            {
+                ("01_map_atrium", new Vector3(0, 0, -6), 20f), ("01b_map_coral_hall", new Vector3(14, 0, 6), 14f),
+                ("01c_map_closest", new Vector3(-29, 0, -2), AquariumWorld.MapClosest),
+            })
+            {
+                world.MapTarget = target;
+                world.MapDistance = distance;
+                yield return new WaitForSeconds(1.2f);
+                yield return Shot(name);
+                yield return Perf(name.Substring(name.IndexOf('_') + 1));
+            }
+            world.ShowWholeFloor();
+            yield return new WaitForSeconds(1.2f);
         }
 
         IEnumerator Flow()
@@ -100,79 +127,7 @@ namespace DearOcean
             var world = boot.World;
             var ui = boot.Ui;
             yield return new WaitForSeconds(1.5f);
-            yield return MapShot();
-            yield return new WaitForSeconds(0.8f);
-            yield return Shot("01_hall");
-            yield return Perf("hall_start");
-            // the golden scene (lobby and atrium tank) from a fixed camera: the walk camera's pose here before the look
-            // pass of 2026-12-03, so looks can be compared at the same pose; then its cost without the look's extras
-            world.FreeCamera = true;
-            var fixedRot = Quaternion.Euler(12, 0, 0);
-            world.Cam.fieldOfView = 48;
-            world.Cam.transform.SetPositionAndRotation(Floor1.Start + Vector3.up * 1.25f + fixedRot * new Vector3(0.45f, 0, -3.2f), fixedRot);
-            yield return new WaitForSeconds(0.3f);
-            yield return Shot("01g_golden_fixed");
-            yield return Perf("golden_fixed");
-            var extras = FindObjectsOfType<Light>().Where(l => l.type == LightType.Point).ToList();
-            SceneLook.Volume.SetActive(false);
-            extras.ForEach(l => l.enabled = false);
-            yield return new WaitForSeconds(0.2f);
-            yield return Shot("01h_golden_fixed_plain");
-            yield return Perf("golden_fixed_without_post_and_point_lights");
-            SceneLook.Volume.SetActive(true);
-            extras.ForEach(l => l.enabled = true);
-            // as a phone draws it (GameBootstrap): no HDR buffer, 80% resolution
-            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
-            urp.supportsHDR = false;
-            urp.renderScale = 0.8f;
-            SceneLook.MatchBuffer();
-            yield return new WaitForSeconds(0.2f);
-            yield return Shot("01i_golden_fixed_phone");
-            yield return Perf("golden_fixed_phone_buffer");
-            urp.supportsHDR = true;
-            urp.renderScale = 1;
-            SceneLook.MatchBuffer();
-            // the tall hall: the tank, its crown and the ring of ceiling, looked up at from the plaza's south side
-            world.Cam.transform.SetPositionAndRotation(new Vector3(0, 1.5f, -13.5f), Quaternion.Euler(-14, 0, 0));
-            yield return new WaitForSeconds(0.3f);
-            yield return Shot("01j_rotunda_up");
-            yield return Perf("rotunda_up");
-            world.FreeCamera = false;
-            // the walk camera turns round: the side and the front of the hall must be closed too
-            foreach (var turn in new[] { 90f, 180f })
-            {
-                world.ViewYaw = turn;
-                yield return new WaitForSeconds(0.6f);
-                yield return Shot($"01b_hall_turned_{turn:0}");
-            }
-            // more of the floor at walking height: the atrium, the long corridor, inside a hall, the lobby from the back
-            foreach (var (name, spot, yaw) in new[]
-            {
-                ("01c_atrium", new Vector3(0, 0, -8.5f), 0f), ("01d_corridor", new Vector3(-33, 0, 6), 90f),
-                ("01e_hall_subtropical", new Vector3(-29, 0, -2), -90f), ("01f_lobby_entrance", new Vector3(0, 0, -12), 180f),
-            })
-            {
-                Teleport(spot);
-                world.ViewYaw = yaw;
-                yield return new WaitForSeconds(1.2f);
-                yield return Shot(name);
-                yield return Perf("floor_" + name.Substring(4));
-                SceneLook.Volume.SetActive(false); // what the post-processing costs in this view
-                yield return Perf("floor_" + name.Substring(4) + "_without_post");
-                SceneLook.Volume.SetActive(true);
-                if (name != "01d_corridor") continue;
-                var points = FindObjectsOfType<Light>().Where(l => l.type == LightType.Point).ToList();
-                points.ForEach(l => l.enabled = false);
-                yield return Perf("floor_corridor_without_point_lights");
-                points.ForEach(l => l.enabled = true);
-                world.Pitch = 12;
-                yield return new WaitForSeconds(0.6f);
-                yield return Perf("floor_corridor_pitch12");
-                world.Pitch = 7;
-            }
-            Teleport(Floor1.Start);
-            world.ViewYaw = 0;
-            yield return new WaitForSeconds(1f);
+            yield return MapShots();
 
             Click("일기장");
             var fields = FindObjectsOfType<InputField>();
@@ -196,22 +151,6 @@ namespace DearOcean
             yield return new WaitForSeconds(0.5f);
             yield return Shot("05_bag");
             ui.bag.Close();
-
-            var cc = world.Player.GetComponent<CharacterController>();
-            cc.enabled = false;
-            var tankC = world.ViewOf("tank_c");
-            var front = tankC.transform.TransformPoint(new Vector3(0, 0, -tankC.inner.z / 2 - 0.8f));
-            world.Player.transform.position = new Vector3(front.x, 0, front.z);
-            cc.enabled = true;
-            yield return new WaitForSeconds(1.2f);
-            yield return Shot("06_near_tank");
-            world.Player.transform.rotation = Quaternion.LookRotation(Vector3.back); // face the camera to check the model's facing
-            yield return new WaitForSeconds(0.8f);
-            yield return Shot("06b_player_front");
-            world.Player.SetModel("player_male");
-            yield return new WaitForSeconds(0.8f);
-            yield return Shot("06c_player_male_front");
-            world.Player.SetModel(game.Data.settings.character);
 
             world.Observe(world.ViewOf("tank_c"));
             world.BeginEdit();
@@ -273,33 +212,20 @@ namespace DearOcean
             foreach (var item in game.QueryItems(BagView.BAG, "ALL", BagSort.NEWEST).Take(10)) world.Editor.Add(item);
             world.Editor.Save();
             world.EndEdit();
-            world.ExitToWalk();
+            world.ExitToMap();
             yield return new WaitForSeconds(1.5f);
-            yield return Shot("10b_hall_full");
-            yield return Perf("hall_full");
-            // From a couple of metres out in the hall, walk up to each tank's front: can the button be reached at every tank?
-            foreach (var view in world.Tanks)
-            {
-                view.gameObject.SetActive(true); // a far tank is switched off, and so is its collider
-                Teleport(view.transform.TransformPoint(new Vector3(0, 0, -view.inner.z / 2 - 2.2f)));
-                var goal = view.transform.TransformPoint(new Vector3(0, 0, -view.inner.z / 2 - 0.6f));
-                for (int i = 0; i < 600; i++)
-                {
-                    var d = goal - world.Player.transform.position;
-                    d.y = 0;
-                    if (d.magnitude < 0.05f) break;
-                    cc.Move(Vector3.ClampMagnitude(d, 0.04f) + Vector3.down * 0.01f);
-                }
-                File.AppendAllText(Path.Combine(dir, "perf.txt"), $"walk to {view.tankId}: front distance {view.FrontDistance(world.Player.transform.position):F2} (button shows under 1.6)\n");
-            }
+            yield return Shot("10b_map_full");
+            yield return Perf("map_full");
+            world.MapTarget = new Vector3(14, 0, 6); // the coral hall, closer: creatures show from here
+            world.MapDistance = 14;
+            yield return new WaitForSeconds(1.2f);
+            yield return Shot("10c_map_coral_full");
+            yield return Perf("map_coral_full");
             world.Observe(world.ViewOf("tank_b"));
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");
-            world.ExitToWalk();
-            Teleport(new Vector3(14, 0, 0)); // the coral hall A, facing tank_b
-            world.ViewYaw = 90;
-            yield return new WaitForSeconds(1.5f);
-            yield return Shot("13_coral_hall");
+            world.ExitToMap();
+            world.ShowWholeFloor();
 
             // the three first tanks (one per size) in every shell style, then once more
             foreach (var pass in new[] { TankStyles.All.Length, 1 })
@@ -314,9 +240,9 @@ namespace DearOcean
                         yield return new WaitForSeconds(1.2f);
                         if (pass > 1) yield return Shot($"15_{view.tankId}_{game.FindTank(view.tankId).styleId}");
                     }
-            world.ExitToWalk();
+            world.ExitToMap();
             yield return new WaitForSeconds(1.5f);
-            yield return Shot("16_hall_restyled");
+            yield return Shot("16_map_restyled");
 
             Click("도감");
             yield return new WaitForSeconds(0.5f);

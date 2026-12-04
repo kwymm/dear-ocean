@@ -499,36 +499,6 @@ namespace DearOcean
         }
     }
 
-    public sealed class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
-    {
-        public RectTransform knob;
-        public float radius = 110f;
-        public Vector2 Value { get; private set; }
-
-        public void OnPointerDown(PointerEventData e) => OnDrag(e);
-
-        public void OnDrag(PointerEventData e)
-        {
-            var rt = (RectTransform)transform;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out var p);
-            var v = Vector2.ClampMagnitude(p - rt.rect.center, radius); // from the circle's centre: the pivot sits in a corner
-            knob.anchoredPosition = v;
-            Value = v / radius;
-        }
-
-        public void OnPointerUp(PointerEventData e)
-        {
-            knob.anchoredPosition = Vector2.zero;
-            Value = Vector2.zero;
-        }
-
-        void OnDisable()
-        {
-            if (knob) knob.anchoredPosition = Vector2.zero;
-            Value = Vector2.zero;
-        }
-    }
-
     // Tiny synthesized sounds so the prototype needs no audio assets. shortcut: replace with recorded SFX.
     public static class Sfx
     {

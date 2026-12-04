@@ -119,9 +119,9 @@ namespace DearOcean
 
         void Update() => WaterLook.Tick();
 
-        public void SetWalkPresentation(bool walking)
+        public void SetHallPresentation(bool shown)
         {
-            if (canopy) canopy.SetActive(walking);
+            if (canopy) canopy.SetActive(shown);
         }
 
         static ParticleSystem MakeSnow(Transform root, float w, float h, float d)

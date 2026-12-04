@@ -7,21 +7,21 @@ using static DearOcean.Shapes;
 
 namespace DearOcean
 {
-    // Floor 1 of the aquarium (Floor1's map: halls, corridors and 30 tank slots), a walkable character and a following camera.
+    // Floor 1 of the aquarium (Floor1's map: halls, corridors and 30 tank slots) seen as a whole from a diagonal camera, roof
+    // off: one finger moves the view, two pinch it closer, a tap opens a tank (the user dropped the walking character for
+    // this, 2026-12-04, from their two reference images)
     public sealed class AquariumWorld : MonoBehaviour
     {
-        public enum Mode { Walk, Observe, Edit }
+        public enum Mode { Map, Observe, Edit }
 
         public Mode CurrentMode { get; private set; }
         public Camera Cam { get; private set; }
-        public PlayerController Player { get; private set; }
         public TankEditor Editor { get; private set; }
         public TankView Focus { get; private set; }
-        public TankView Nearby { get; private set; }
         public readonly List<TankView> Tanks = new List<TankView>();
         public bool InputLocked;
         public event Action ModeChanged;
-        public string PlaceName { get; private set; } = Floor1.Halls['L'].name; // the hall the character is in, for the HUD
+        public string PlaceName { get; private set; } = Floor1.Halls['L'].name; // the hall in the middle of the view, for the HUD
         public Renderer Ceiling { get; private set; }
         public bool FreeCamera; // dev shots move the camera themselves
 
@@ -30,13 +30,18 @@ namespace DearOcean
         public float CullRadius = DefaultCullRadius;
         float nextCull;
         static readonly (int dr, int dc)[] Around = { (-1, 0), (1, 0), (0, -1), (0, 1) };
-        // Walk camera: behind the character at eye level, a little to its right (left joystick moves, a drag on the view turns)
-        const float CamDistance = 3.3f, CamHeight = 1.2f, CamShoulder = 0.45f;
-        const int NoDrag = -2, MouseDrag = -1;
-        public float ViewYaw; // camera heading, degrees about the vertical
-        public float Pitch = 7f; // nearly level, as in the mockup: the tanks, columns and ceiling lights in view, not mostly floor
-        int dragFinger = NoDrag;
-        Vector2 dragStart, dragLast;
+
+        // Map camera: looks north and down at MapTarget from MapDistance; steeper when far, flatter when close so the tank
+        // fronts show. Everything above the walls (ceilings, hung lamps, the tall hall's upper walls) is hidden meanwhile.
+        public Vector3 MapTarget = new Vector3(0, 0, -2);
+        public float MapDistance = float.MaxValue; // clamped to the whole floor's fit on the first frame
+        public const float MapClosest = 9f;
+        float mapFarthest = 60f;
+        readonly List<Renderer> roof = new List<Renderer>();
+        bool gesture, tapping;
+        int lastTouches;
+        Vector2 gestureLast, tapAt;
+        float pinchSpan;
 
         Game game;
         Vector3 camVelocity;
@@ -57,7 +62,6 @@ namespace DearOcean
                 view.ShowSaved(game);
                 Tanks.Add(view);
             }
-            Player = PlayerController.Create(transform, Floor1.Start, game.Data.settings.character);
 
             Cam = new GameObject("Main Camera").AddComponent<Camera>();
             Cam.tag = "MainCamera";
@@ -65,19 +69,17 @@ namespace DearOcean
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = Palette.Hex("#211B1A");
             Cam.nearClipPlane = 0.1f;
-            Cam.farClipPlane = 80f;
-            var cull = new float[32];
-            cull[HallLook.DecorLayer] = HallLook.DecorDistance;
-            cull[ItemVisuals.ItemLayer] = 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked 14, not 16: the stocked corridor view was 132k of 125k triangles
-            Cam.layerCullDistances = cull;
+            Cam.farClipPlane = 150f; // the whole floor from the map camera, about 50 m out
             Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
             SceneLook.PostProcessing(Cam, transform);
-            WalkPose(out var camPos, out var camRot);
-            Cam.transform.SetPositionAndRotation(camPos, camRot);
 
             Editor = gameObject.AddComponent<TankEditor>();
             Editor.Init(game, this);
             game.Changed += RefreshTanks;
+            Set(Mode.Map);
+            FitMap();
+            MapPose(out var camPos, out var camRot);
+            Cam.transform.SetPositionAndRotation(camPos, camRot);
         }
 
         void RefreshTanks()
@@ -193,6 +195,8 @@ namespace DearOcean
             probe.farClipPlane = 60f;
             probe.cullingMask = ~(1 << ItemVisuals.ItemLayer);
             probe.RenderProbe();
+            foreach (var r in room.GetComponentsInChildren<Renderer>())
+                if (r.bounds.min.y > Floor1.WallHeight - 0.6f) roof.Add(r); // near the top of the walls or above: the roof the map lifts off, with its downlights (3.44 m)
             StaticBatchingUtility.Combine(room.gameObject);
         }
 
@@ -220,69 +224,149 @@ namespace DearOcean
 
         void Update()
         {
-            Player.inputEnabled = CurrentMode == Mode.Walk && !InputLocked;
-            Player.viewYaw = ViewYaw;
-            Nearby = CurrentMode == Mode.Walk ? FindNearby() : null;
-            var place = Floor1.PlaceAt(Focus ? Focus.transform.position : Player.transform.position); // a watched tank's hall
+            var place = Floor1.PlaceAt(Focus ? Focus.transform.position : MapTarget); // a watched tank's hall
             if (place != null) PlaceName = place;
             CullTanks(false);
-            if (CurrentMode == Mode.Walk && !InputLocked) Drag();
-            else dragFinger = NoDrag;
+            if (CurrentMode == Mode.Map && !InputLocked && !FreeCamera) MapInput();
+            else { gesture = false; lastTouches = 0; }
         }
 
-        // One finger that starts on the 3D view turns the camera; the joystick finger starts on UI and is left alone.
-        // A short tap on the tank in front opens it.
-        void Drag()
+        // One finger pans (the ground under it stays under it), two pinch and pan, the wheel zooms; a short still tap
+        // opens the tank under it. A gesture that starts on the UI is left to the UI.
+        void MapInput()
         {
-            if (Input.touchCount > 0)
+            int n = Input.touchCount;
+            if (n > 0)
             {
-                var es = EventSystem.current;
-                for (int i = 0; i < Input.touchCount; i++)
+                var first = Input.GetTouch(0);
+                if (lastTouches == 0)
                 {
-                    var t = Input.GetTouch(i);
-                    if (t.phase == TouchPhase.Began && dragFinger == NoDrag && !(es && es.IsPointerOverGameObject(t.fingerId)))
-                    {
-                        dragFinger = t.fingerId;
-                        dragStart = dragLast = t.position;
-                    }
-                    else if (t.fingerId == dragFinger)
-                    {
-                        Turn(t.position);
-                        if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) Release(t.position);
-                    }
+                    var es = EventSystem.current;
+                    gesture = tapping = !(es && es.IsPointerOverGameObject(first.fingerId));
+                    tapAt = first.position;
+                }
+                var at = n == 1 ? first.position : (first.position + Input.GetTouch(1).position) / 2;
+                float span = n >= 2 ? (first.position - Input.GetTouch(1).position).magnitude : 0;
+                if (gesture && n == lastTouches) // a finger coming or going starts the gesture over from where they are
+                {
+                    if (span > 1 && pinchSpan > 1) Zoom(pinchSpan / span, at);
+                    Pan(gestureLast, at);
+                }
+                if (n >= 2 || (at - tapAt).magnitude > Screen.height * 0.02f) tapping = false;
+                gestureLast = at;
+                pinchSpan = span;
+                lastTouches = n;
+                if (n == 1 && (first.phase == TouchPhase.Ended || first.phase == TouchPhase.Canceled))
+                {
+                    if (gesture && tapping && first.phase == TouchPhase.Ended) Tap(at);
+                    gesture = false; // the mouse events touches also raise must not tap again
                 }
                 return;
             }
-            if (dragFinger >= 0) dragFinger = NoDrag; // its touch ended unseen
+            lastTouches = 0;
             Vector2 m = Input.mousePosition;
-            if (Input.GetMouseButtonDown(0) && !UIKit.PointerOverUI())
+            if (Input.GetMouseButtonDown(0))
             {
-                dragFinger = MouseDrag;
-                dragStart = dragLast = m;
+                gesture = tapping = !UIKit.PointerOverUI();
+                tapAt = gestureLast = m;
             }
-            else if (dragFinger == MouseDrag)
+            else if (gesture && Input.GetMouseButton(0))
             {
-                Turn(m);
-                if (!Input.GetMouseButton(0)) Release(m);
+                Pan(gestureLast, m);
+                gestureLast = m;
+                if ((m - tapAt).magnitude > Screen.height * 0.02f) tapping = false;
             }
+            else if (gesture && Input.GetMouseButtonUp(0))
+            {
+                if (tapping) Tap(m);
+                gesture = false;
+            }
+            float wheel = Input.mouseScrollDelta.y;
+            if (wheel != 0 && !UIKit.PointerOverUI()) Zoom(Mathf.Pow(0.88f, wheel), m);
         }
 
-        // A swipe across the screen's height turns half a circle
-        void Turn(Vector2 p)
+        float MapPitch => Mathf.Lerp(30f, 48f, Mathf.InverseLerp(MapClosest, mapFarthest, MapDistance));
+
+        void MapPose(out Vector3 pos, out Quaternion rot)
         {
-            var d = (p - dragLast) / Mathf.Max(1, Screen.height);
-            dragLast = p;
-            ViewYaw += d.x * 180f;
-            Pitch = Mathf.Clamp(Pitch - d.y * 90f, 2f, 35f);
+            rot = Quaternion.Euler(MapPitch, 0, 0);
+            pos = MapTarget - rot * Vector3.forward * MapDistance;
         }
 
-        void Release(Vector2 p)
+        // Where a screen point meets the floor, seen from the map pose the camera is heading to (not its smoothed one, so a
+        // drag does not feed back on itself)
+        Vector3 Ground(Vector2 screen)
         {
-            dragFinger = NoDrag;
-            if ((p - dragStart).magnitude < Screen.height * 0.02f && Nearby
-                && Physics.Raycast(Cam.ScreenPointToRay(p), out var hit, 100f, ~(1 << ItemVisuals.ItemLayer | 1 << HallLook.DecorLayer))
-                && hit.collider.GetComponent<TankView>() == Nearby)
-                Observe(Nearby);
+            MapPose(out var pos, out var rot);
+            float halfV = Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var ndc = new Vector2(screen.x / Screen.width * 2 - 1, screen.y / Screen.height * 2 - 1);
+            var dir = rot * new Vector3(ndc.x * halfV * Cam.aspect, ndc.y * halfV, 1);
+            return dir.y < -1e-3f ? pos - dir * (pos.y / dir.y) : MapTarget;
+        }
+
+        void Pan(Vector2 from, Vector2 to) => MoveTarget(Ground(from) - Ground(to));
+
+        // Closer by `factor` < 1, keeping the ground under `at` where it is
+        void Zoom(float factor, Vector2 at)
+        {
+            var before = Ground(at);
+            MapDistance = Mathf.Clamp(MapDistance * factor, MapClosest, mapFarthest);
+            MoveTarget(before - Ground(at));
+        }
+
+        // The middle of the view stays over the floor
+        void MoveTarget(Vector3 by)
+        {
+            float hx = Floor1.Cols * Floor1.Cell / 2, hz = Floor1.Rows * Floor1.Cell / 2;
+            MapTarget = new Vector3(Mathf.Clamp(MapTarget.x + by.x, -hx, hx), 0, Mathf.Clamp(MapTarget.z + by.z, -hz, hz));
+        }
+
+        void Tap(Vector2 screen)
+        {
+            var t = PickTank(screen);
+            if (t) Observe(t);
+        }
+
+        // The tank at a screen point: the one hit, else the nearest within 2.5 m of what was hit (a wall by a small tank)
+        public TankView PickTank(Vector2 screen)
+        {
+            var hits = Physics.RaycastAll(Cam.ScreenPointToRay(screen), 200f, ~(1 << ItemVisuals.ItemLayer | 1 << HallLook.DecorLayer), QueryTriggerInteraction.Ignore);
+            if (hits.Length == 0) return null;
+            var hit = hits[0];
+            foreach (var h in hits) if (h.distance < hit.distance) hit = h;
+            var direct = hit.collider.GetComponentInParent<TankView>();
+            if (direct) return direct;
+            TankView best = null;
+            float bestDistance = 2.5f;
+            foreach (var t in Tanks)
+            {
+                var d = t.transform.position - hit.point;
+                d.y = 0;
+                if (d.magnitude < bestDistance) { best = t; bestDistance = d.magnitude; }
+            }
+            return best;
+        }
+
+        void FitMap()
+        {
+            Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
+            mapFarthest = Mathf.Max(MapClosest, FitDistance());
+            MapDistance = Mathf.Clamp(MapDistance, MapClosest, mapFarthest);
+        }
+
+        // Back out to the whole floor ("전체 보기")
+        public void ShowWholeFloor()
+        {
+            MapTarget = new Vector3(0, 0, -2);
+            MapDistance = float.MaxValue; // FitMap clamps it to the fit
+        }
+
+        // The distance that fits the whole floor in the view
+        float FitDistance()
+        {
+            float halfV = Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect, pitch = 48f * Mathf.Deg2Rad;
+            float w = Floor1.Cols * Floor1.Cell / 2 + 1, d = Floor1.Rows * Floor1.Cell / 2 + 1;
+            return Mathf.Max(w / halfH, d * Mathf.Sin(pitch) / halfV) * 1.05f;
         }
 
         void CullTanks(bool now)
@@ -290,11 +374,14 @@ namespace DearOcean
             if (!now && Time.unscaledTime < nextCull) return;
             nextCull = Time.unscaledTime + 0.25f;
             var eye = Cam.transform.position;
+            bool map = CurrentMode == Mode.Map;
+            var middle = map ? MapTarget : eye; // the map shows what is round the middle of the view, however far out it is
+            float radius = map ? Mathf.Max(CullRadius, MapDistance * 1.4f + 4) : CullRadius;
             foreach (var view in Tanks)
             {
-                var d = view.transform.position - eye;
+                var d = view.transform.position - middle;
                 d.y = 0;
-                float r = view.gameObject.activeSelf ? CullRadius + 2 : CullRadius; // a margin, so a tank at the edge does not flicker
+                float r = view.gameObject.activeSelf ? radius + 2 : radius; // a margin, so a tank at the edge does not flicker
                 bool show = view == Focus || d.sqrMagnitude < r * r;
                 if (show != view.gameObject.activeSelf) view.gameObject.SetActive(show);
                 // the creatures show only through the window: from behind the tank's wall (a corridor, the next hall) they
@@ -304,47 +391,22 @@ namespace DearOcean
             }
         }
 
-        TankView FindNearby()
-        {
-            TankView best = null;
-            float bestDistance = 1.6f;
-            foreach (var t in Tanks)
-            {
-                float d = t.FrontDistance(Player.transform.position);
-                if (d < bestDistance) { best = t; bestDistance = d; }
-            }
-            return best;
-        }
-
         void LateUpdate()
         {
             if (FreeCamera) return;
-            Cam.fieldOfView = Cam.aspect < 1 ? 62f : 48f; // portrait needs a taller view to keep some width
+            FitMap(); // the screen may turn
             Vector3 pos;
             Quaternion rot;
-            bool walk = CurrentMode == Mode.Walk || !Focus;
-            if (walk) WalkPose(out pos, out rot);
+            bool map = CurrentMode == Mode.Map || !Focus;
+            if (map) MapPose(out pos, out rot);
             else
             {
                 FocusPose(Focus, CurrentMode == Mode.Edit, out pos, out var look);
                 rot = Quaternion.LookRotation(look - pos);
             }
             var cam = Cam.transform;
-            cam.position = Vector3.SmoothDamp(cam.position, pos, ref camVelocity, walk ? 0.08f : 0.28f);
-            cam.rotation = Quaternion.Slerp(cam.rotation, rot, 1 - Mathf.Exp((walk ? -20f : -8f) * Time.deltaTime));
-        }
-
-        // Behind the character's head, pulled in front of any wall between them
-        void WalkPose(out Vector3 pos, out Quaternion rot)
-        {
-            rot = Quaternion.Euler(Pitch, ViewYaw, 0);
-            var pivot = Player.transform.position + Vector3.up * CamHeight;
-            var back = rot * V(CamShoulder, 0, -CamDistance);
-            float d = back.magnitude;
-            // the cast starts inside the character's own capsule, which casts ignore
-            if (Physics.SphereCast(pivot, 0.2f, back / d, out var hit, d, ~(1 << ItemVisuals.ItemLayer | 1 << HallLook.DecorLayer), QueryTriggerInteraction.Ignore))
-                d = hit.distance;
-            pos = pivot + back.normalized * d;
+            cam.position = Vector3.SmoothDamp(cam.position, pos, ref camVelocity, map ? 0.08f : 0.28f);
+            cam.rotation = Quaternion.Slerp(cam.rotation, rot, 1 - Mathf.Exp((map ? -20f : -8f) * Time.deltaTime));
         }
 
         // Width of UiRoot's edit panel on the right, in canvas units (1080 = the screen's height)
@@ -384,11 +446,11 @@ namespace DearOcean
             Set(Mode.Observe);
         }
 
-        public void ExitToWalk()
+        public void ExitToMap()
         {
             if (CurrentMode == Mode.Edit) Editor.End();
             Focus = null;
-            Set(Mode.Walk);
+            Set(Mode.Map);
         }
 
         public TankView ViewOf(string tankId) => Tanks.Find(t => t.tankId == tankId);
@@ -396,107 +458,14 @@ namespace DearOcean
         void Set(Mode m)
         {
             CurrentMode = m;
-            foreach (var view in Tanks) view.SetWalkPresentation(m == Mode.Walk || view != Focus);
-            Player.gameObject.SetActive(m == Mode.Walk); // the character stands right in front of the glass, so hide it while looking in
+            bool map = m == Mode.Map;
+            foreach (var view in Tanks) view.SetHallPresentation(map || view != Focus);
+            foreach (var r in roof) r.enabled = !map;
+            var cull = new float[32];
+            cull[HallLook.DecorLayer] = map ? 0 : HallLook.DecorDistance; // the map shows the lamps and plants all over (0: no limit)
+            cull[ItemVisuals.ItemLayer] = 14f; // creatures in tanks: from further away they are a few pixels, and every tank is stocked
+            Cam.layerCullDistances = cull;
             ModeChanged?.Invoke();
-        }
-    }
-
-    public sealed class PlayerController : MonoBehaviour
-    {
-        const float Speed = 3.2f, Accel = 14f;
-        public bool inputEnabled = true;
-        public Joystick joystick;
-        public float viewYaw; // the camera's heading: the stick and keys move relative to the view
-        CharacterController body;
-        Transform model, armL, armR;
-        Animation anim;
-        string clip;
-        Vector3 velocity;
-        float walkPhase;
-
-        // The pipeline character (Resources/Models/player.fbx) when present, else a round 2~3-head-tall placeholder (PRD §14).
-        public static PlayerController Create(Transform parent, Vector3 position, string modelId)
-        {
-            var go = new GameObject("Player");
-            go.transform.SetParent(parent, false);
-            go.transform.position = position;
-            var p = go.AddComponent<PlayerController>();
-            p.body = go.AddComponent<CharacterController>();
-            p.body.height = 1.2f;
-            p.body.radius = 0.32f;
-            p.body.center = V(0, 0.6f, 0);
-            p.SetModel(modelId);
-            return p;
-        }
-
-        // Swaps the body (settings: character choice); falls back to the default character, then to the placeholder.
-        public void SetModel(string modelId)
-        {
-            if (model) Destroy(model.gameObject);
-            var m = model = new GameObject("Model").transform;
-            m.SetParent(transform, false);
-            anim = null;
-            var prefab = ModelLibrary.Get(string.IsNullOrEmpty(modelId) ? Characters.Default : modelId) ?? ModelLibrary.Get(Characters.Default);
-            if (prefab)
-            {
-                anim = ModelLibrary.Attach(prefab, m, 1.3f, true, true, "idle");
-                clip = "idle";
-                return;
-            }
-            Color skin = Palette.Hex("#F6D7BE"), hair = Palette.Hex("#6B4A3A"), shirt = Palette.Hex("#8CC7E8"), pants = Palette.Hex("#F2E3C9");
-            P(m, PrimitiveType.Capsule, V(0, 0.42f, 0), V(0.52f, 0.3f, 0.46f), shirt, shadows: true);
-            foreach (var s in new[] { -1f, 1f }) P(m, PrimitiveType.Capsule, V(s * 0.12f, 0.12f, 0), V(0.17f, 0.12f, 0.17f), pants, shadows: true);
-            armL = P(m, PrimitiveType.Capsule, V(-0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, 20));
-            armR = P(m, PrimitiveType.Capsule, V(0.3f, 0.45f, 0), V(0.13f, 0.16f, 0.13f), shirt, V(0, 0, -20));
-            // A little satchel and shoes remain readable from the overhead walking camera.
-            P(m, PrimitiveType.Sphere, V(0, 0.43f, -0.24f), V(0.35f, 0.34f, 0.14f), Palette.Hex("#E4B58E"));
-            P(m, PrimitiveType.Cube, V(0, 0.48f, -0.32f), V(0.25f, 0.06f, 0.025f), Palette.Hex("#F5D8B1"));
-            foreach (var s in new[] { -1f, 1f })
-                P(m, PrimitiveType.Sphere, V(s * 0.12f, 0.08f, 0.05f), V(0.19f, 0.12f, 0.25f), Palette.Hex("#B68162"));
-            P(m, PrimitiveType.Sphere, V(0, 0.98f, 0), S(0.64f), skin, shadows: true);
-            P(m, PrimitiveType.Sphere, V(0, 1.08f, -0.05f), V(0.68f, 0.52f, 0.64f), hair);
-            P(m, PrimitiveType.Sphere, V(0, 1.15f, 0.16f), V(0.52f, 0.2f, 0.32f), hair);
-            P(m, PrimitiveType.Sphere, V(-0.15f, 1.22f, -0.10f), V(0.2f, 0.12f, 0.18f), Palette.Hex("#8A6250"));
-            foreach (var s in new[] { -1f, 1f })
-            {
-                P(m, PrimitiveType.Sphere, V(s * 0.11f, 0.97f, 0.29f), V(0.07f, 0.1f, 0.05f), Shapes.Dark);
-                P(m, PrimitiveType.Sphere, V(s * 0.19f, 0.89f, 0.26f), V(0.09f, 0.05f, 0.04f), Palette.Hex("#F4A7A0"));
-            }
-        }
-
-        void Update()
-        {
-            var input = Vector2.zero;
-            if (inputEnabled)
-            {
-                if (joystick) input = joystick.Value;
-                var keys = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-                if (keys.sqrMagnitude > input.sqrMagnitude) input = Vector2.ClampMagnitude(keys, 1f);
-            }
-            var move = Quaternion.Euler(0, viewYaw, 0) * new Vector3(input.x, 0, input.y);
-            velocity = Vector3.MoveTowards(velocity, move * Speed, Accel * Time.deltaTime);
-            body.Move((velocity + Vector3.down * 2f) * Time.deltaTime); // light gravity keeps it grounded
-            float speed = velocity.magnitude, amount = Mathf.Clamp01(speed / Speed);
-            if (speed > 0.05f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(velocity), 600f * Time.deltaTime);
-            if (anim)
-            {
-                var want = amount > 0.15f ? "walk" : "idle";
-                if (want != clip && anim.GetClip(want))
-                {
-                    anim.CrossFade(want, 0.2f);
-                    clip = want;
-                }
-                if (clip == "walk") anim["walk"].speed = Mathf.Lerp(0.6f, 1.15f, amount); // feet keep pace with the actual speed
-                return;
-            }
-            // placeholder: procedural bob and arm swing scale with speed
-            walkPhase += Time.deltaTime * (5f + speed * 3f);
-            model.localPosition = V(0, Mathf.Abs(Mathf.Sin(walkPhase)) * 0.06f * amount, 0);
-            model.localScale = V(1, 1 + Mathf.Sin(Time.time * 2f) * 0.012f * (1 - amount), 1);
-            armL.localEulerAngles = V(Mathf.Sin(walkPhase) * 35f * amount, 0, 20);
-            armR.localEulerAngles = V(-Mathf.Sin(walkPhase) * 35f * amount, 0, -20);
         }
     }
 }

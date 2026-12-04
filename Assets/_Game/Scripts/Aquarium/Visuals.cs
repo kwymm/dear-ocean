@@ -130,7 +130,7 @@ namespace DearOcean
     }
 
     // Finished models from the art pipeline (tools/blender_finalize.py) live in Resources/Models/<id>.fbx:
-    // "player" for the character, an item's template id for creatures and decor. Without one, code builds a placeholder.
+    // an item's template id for creatures and decor, a prop's name for the hall. Without one, code builds a placeholder.
     public static class ModelLibrary
     {
         static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();

@@ -19,9 +19,9 @@ namespace DearOcean
         public SettingsScreen settings;
 
         // HUD
-        Button bagButton, interactButton;
+        Button bagButton, wholeButton;
         Text bagBadge, dexBadge;
-        GameObject joystickGo, observeBar, editBar, chooser, confirm, unhide, rotateNotice;
+        GameObject observeBar, editBar, chooser, confirm, unhide, rotateNotice;
         Text observeTitle, editTitle, editHint, themeLabel, styleLabel, placeLabel;
         string shownPlace;
         RectTransform chooserList;
@@ -97,18 +97,9 @@ namespace DearOcean
             dexBadge = Label(dot.transform, "N", 24, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Button(right, "설정", () => settings.Open(), Ivory, 40);
 
-            var stickBase = Img(safe, new Color(1, 1, 1, 0.45f), Circle, "Joystick");
-            stickBase.RT().At(new Vector2(0, 0), new Vector2(70, 90), new Vector2(300, 300));
-            var knob = Img(stickBase.transform, new Color(1, 1, 1, 0.9f), Circle, "Knob");
-            knob.raycastTarget = false;
-            knob.RT().At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(130, 130));
-            var stick = stickBase.gameObject.AddComponent<Joystick>();
-            stick.knob = knob.RT();
-            world.Player.joystick = stick;
-            joystickGo = stickBase.gameObject;
-
-            interactButton = Button(safe, "수조 보기", () => { if (world.Nearby) world.Observe(world.Nearby); }, Sky, 40);
-            interactButton.RT().At(new Vector2(1, 0), new Vector2(-70, 140), new Vector2(320, 180));
+            // the map: tap a tank to open it, drag to move, pinch to zoom; this button backs out to the whole floor
+            wholeButton = Button(safe, "전체 보기", () => world.ShowWholeFloor(), Ivory, 40);
+            wholeButton.RT().At(new Vector2(1, 0), new Vector2(-40, 40), new Vector2(300, 130));
         }
 
         void OpenBagFromHud()
@@ -130,7 +121,7 @@ namespace DearOcean
             row.At(new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1000, 150));
             Button(row, "꾸미기", () => world.BeginEdit(), Sky, 44);
             Button(row, "화면만 보기", () => SetHidden(true), Ivory, 40);
-            Button(row, "나가기", () => world.ExitToWalk(), Line, 44);
+            Button(row, "나가기", () => world.ExitToMap(), Line, 44);
 
             var edit = Img(safe, new Color(1, 0.98f, 0.94f, 0.96f), null, "EditBar");
             edit.RT().Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-AquariumWorld.EditPanelUnits - 20, 20), new Vector2(-20, -180));
@@ -177,7 +168,7 @@ namespace DearOcean
             var mode = world.CurrentMode;
             observeBar.SetActive(mode == AquariumWorld.Mode.Observe);
             editBar.SetActive(mode == AquariumWorld.Mode.Edit);
-            joystickGo.SetActive(mode == AquariumWorld.Mode.Walk);
+            wholeButton.gameObject.SetActive(mode == AquariumWorld.Mode.Map);
             if (world.Focus)
             {
                 var t = game.FindTank(world.Focus.tankId);
@@ -199,7 +190,7 @@ namespace DearOcean
         {
             var list = chooserList;
             Clear(list);
-            var here = world.Player.transform.position;
+            var here = world.MapTarget; // the tanks round the middle of the map first
             foreach (var t in game.Data.tanks.OrderBy(t => world.ViewOf(t.id) ? (world.ViewOf(t.id).transform.position - here).sqrMagnitude : float.MaxValue))
             {
                 var tank = t;
@@ -315,9 +306,6 @@ namespace DearOcean
             bagBadge.text = unseen > 99 ? "99+" : unseen.ToString();
             dexBadge.transform.parent.gameObject.SetActive(game.Data.collection.Any(c => !c.seen));
             bagButton.transform.localScale = Vector3.one * (Time.unscaledTime < bagPulseUntil ? 1 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12f)) * 0.08f : 1f);
-            bool showInteract = world.CurrentMode == AquariumWorld.Mode.Walk && world.Nearby;
-            interactButton.gameObject.SetActive(showInteract);
-            if (showInteract) interactButton.SetLabel("수조 보기\n<size=32>" + world.Nearby.tank.name + "</size>");
             if (toast.transform.parent.gameObject.activeSelf && Time.unscaledTime > toastUntil) toast.transform.parent.gameObject.SetActive(false);
         }
     }

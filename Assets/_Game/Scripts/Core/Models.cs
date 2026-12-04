@@ -113,20 +113,6 @@ namespace DearOcean
     {
         public bool soundOn = true;
         public bool reduceEffects;
-        public string character = Characters.Default;
-    }
-
-    // Player bodies: model ids under Resources/Models.
-    public static class Characters
-    {
-        public const string Default = "player";
-        public static readonly (string id, string label)[] All = { ("player", "여자아이"), ("player_male", "남자아이") };
-
-        public static string Label(string id)
-        {
-            foreach (var c in All) if (c.id == id) return c.label;
-            return All[0].label;
-        }
     }
 
     [Serializable]
