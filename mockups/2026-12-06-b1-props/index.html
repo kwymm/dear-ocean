@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>지하 1층 소품: 3D로 만들 그림 확인</title><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9f7,#1d1828);--card:light-dark(#fff,#2a2338);--ink:light-dark(#2a2140,#efe9f7);--soft:light-dark(#6b6082,#b9afcc);--brass:light-dark(#a8741f,#e0b25c);--line:light-dark(#ddd3ec,#3b3250)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:24px 14px 48px}
+h1,h2{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,7vw,42px)}h2{font-size:25px;margin:38px 0 6px}
+.lead,.note{color:var(--soft);margin:8px 0 16px}
+a{color:var(--brass)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.card button{display:block;width:100%;padding:0;border:0;background:#fbf6ee;cursor:zoom-in}
+.card img{display:block;width:100%;height:auto}
+.txt{padding:12px 16px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.num{grid-row:span 2;font:26px/1 Jua,sans-serif;color:var(--card);background:var(--ink);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+.name{font:20px/1.2 Jua,sans-serif;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick{font:14px/1 "Gowun Dodum",sans-serif;color:var(--brass);border:1.5px solid var(--brass);border-radius:99px;padding:4px 9px}
+.desc{color:var(--soft)}
+.tip{font-size:14px;color:var(--soft)}
+#big{position:fixed;inset:0;background:rgba(20,16,30,.94);display:none;flex-direction:column;z-index:9}
+#big.on{display:flex}
+#big .pan{flex:1;overflow:auto;display:flex;align-items:center}
+#big img{width:220%;max-width:none;height:auto;display:block}
+@media(min-width:900px){#big img{width:100%}}
+#big .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;color:#fff}
+#big .bar button{font:18px Jua,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#2a2140}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+li{margin:10px 0;font-size:18px}
+</style></head><body><div class="wrap"><p><a href="../">← 시안 목록</a></p><h1>지하 1층 소품: 3D로 만들 그림 확인</h1><p class="lead">주신 지하 1층 시안에서 소품 8가지를 뽑아 3D로 바꿀 그림으로 그렸어요. 시안의 모양과 색을 그대로 따랐습니다. 괜찮으면 &#x27;좋아&#x27;라고, 고칠 것이 있으면 번호와 함께 알려 주세요. 등불의 불빛과 진열장·벽감 안의 물빛은 게임에서 넣어요(그림에는 일부러 넣지 않았어요).</p><p class="tip">그림을 누르면 크게 보고 옆으로 밀어 볼 수 있어요</p><h2>지금 화면</h2><p class="note">비교용 지금 게임 화면이에요. 등불, 진열장, 바위, 식물이 아직 단순한 도형이에요.</p><div class="card"><button type="button" data-src="01.jpg" data-title="지금 화면 1. 지금: 지하 1층 지도"><img src="01.jpg" alt="지금 화면 1. 지금: 지하 1층 지도" width="1280" height="720" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">지금: 지하 1층 지도</span><span class="desc">수조 자리, 통로, 계단, 터널은 시안대로 놓였고, 소품은 이 그림들로 바꿔요.</span></div></div><h2>소품 8가지</h2><p class="note">만든 방법: Codex 이미지 생성. 실제 입력으로 주신 지하 1층 시안과 참고 이미지 폴더 8장(4장씩 두 장으로 묶어서)을 넘겼어요. 참고 그림과 시안은 공개하지 않아요.</p><div class="card"><button type="button" data-src="02.jpg" data-title="소품 8가지 1. 네모 돌 등불"><img src="02.jpg" alt="소품 8가지 1. 네모 돌 등불" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">네모 돌 등불</span><span class="desc">난간 기둥과 계단 옆에 놓는 등불(높이 0.55 m). 게임에서 따뜻한 불빛과 바닥 빛 웅덩이를 넣어요.</span></div></div><div class="card"><button type="button" data-src="03.jpg" data-title="소품 8가지 2. 작은 장식 진열장"><img src="03.jpg" alt="소품 8가지 2. 작은 장식 진열장" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">2</span><span class="name">작은 장식 진열장</span><span class="desc">벽과 통로를 따라 놓인 작은 수조 34개의 틀. 안에 빛나는 물, 모래, 산호·수초 빛깔을 넣어요(생물 없음, 꾸미기 대상 아님).</span></div></div><div class="card"><button type="button" data-src="04.jpg" data-title="소품 8가지 3. 아치 벽감"><img src="04.jpg" alt="소품 8가지 3. 아치 벽감" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">3</span><span class="name">아치 벽감</span><span class="desc">뒤쪽 통로 양 끝의 돌 아치. 안쪽은 물빛으로 빛나게 해요.</span></div></div><div class="card"><button type="button" data-src="05.jpg" data-title="소품 8가지 4. 동굴 큰 바위"><img src="05.jpg" alt="소품 8가지 4. 동굴 큰 바위" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">4</span><span class="name">동굴 큰 바위</span><span class="desc">동굴 벽과 앞쪽 물가를 두르는 푸른 보라빛 바위.</span></div></div><div class="card"><button type="button" data-src="06.jpg" data-title="소품 8가지 5. 동굴 바위 무더기"><img src="06.jpg" alt="소품 8가지 5. 동굴 바위 무더기" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">5</span><span class="name">동굴 바위 무더기</span><span class="desc">낮은 바위 무더기. 큰 바위와 섞어 놓아요.</span></div></div><div class="card"><button type="button" data-src="07.jpg" data-title="소품 8가지 6. 열대 식물"><img src="07.jpg" alt="소품 8가지 6. 열대 식물" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">6</span><span class="name">열대 식물</span><span class="desc">통로 끝, 계단 옆, 입구에 놓는 잎 큰 식물. 지금의 1층 화분을 대신해요.</span></div></div><div class="card"><button type="button" data-src="08.jpg" data-title="소품 8가지 7. 산호 무더기"><img src="08.jpg" alt="소품 8가지 7. 산호 무더기" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">7</span><span class="name">산호 무더기</span><span class="desc">앞쪽 물가와 수조 가장자리의 분홍·보라·하늘색 산호. 게임에서 은은하게 빛나게 해요.</span></div></div><div class="card"><button type="button" data-src="09.jpg" data-title="소품 8가지 8. 타원 화단"><img src="09.jpg" alt="소품 8가지 8. 타원 화단" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">8</span><span class="name">타원 화단</span><span class="desc">터널 앞에 놓는 낮은 돌 화단과 열대 식물, 꽃.</span></div></div></div><div id="big" role="dialog" aria-modal="true" aria-label="크게 보기"><div class="bar"><span id="bigTitle"></span><button type="button" id="close">닫기</button></div><div class="pan"><img id="bigImg" alt=""></div></div><script>{
+const big=document.getElementById("big"),img=document.getElementById("bigImg"),title=document.getElementById("bigTitle"),close=document.getElementById("close");
+let opener=null;
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-src]");if(!b)return;opener=b;img.src=b.dataset.src;img.alt=b.dataset.title;title.textContent=b.dataset.title;big.classList.add("on");close.focus();});
+const hide=()=>{big.classList.remove("on");if(opener)opener.focus();};
+close.addEventListener("click",hide);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&big.classList.contains("on"))hide();});
+}</script></body></html>

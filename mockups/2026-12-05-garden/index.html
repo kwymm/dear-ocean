@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>1층 정원 (배경 1번 골라 주심): 3D로 만들 그림 확인</title><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9f7,#1d1828);--card:light-dark(#fff,#2a2338);--ink:light-dark(#2a2140,#efe9f7);--soft:light-dark(#6b6082,#b9afcc);--brass:light-dark(#a8741f,#e0b25c);--line:light-dark(#ddd3ec,#3b3250)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:24px 14px 48px}
+h1,h2{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,7vw,42px)}h2{font-size:25px;margin:38px 0 6px}
+.lead,.note{color:var(--soft);margin:8px 0 16px}
+a{color:var(--brass)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.card button{display:block;width:100%;padding:0;border:0;background:#fbf6ee;cursor:zoom-in}
+.card img{display:block;width:100%;height:auto}
+.txt{padding:12px 16px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.num{grid-row:span 2;font:26px/1 Jua,sans-serif;color:var(--card);background:var(--ink);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+.name{font:20px/1.2 Jua,sans-serif;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick{font:14px/1 "Gowun Dodum",sans-serif;color:var(--brass);border:1.5px solid var(--brass);border-radius:99px;padding:4px 9px}
+.desc{color:var(--soft)}
+.tip{font-size:14px;color:var(--soft)}
+#big{position:fixed;inset:0;background:rgba(20,16,30,.94);display:none;flex-direction:column;z-index:9}
+#big.on{display:flex}
+#big .pan{flex:1;overflow:auto;display:flex;align-items:center}
+#big img{width:220%;max-width:none;height:auto;display:block}
+@media(min-width:900px){#big img{width:100%}}
+#big .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;color:#fff}
+#big .bar button{font:18px Jua,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#2a2140}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+li{margin:10px 0;font-size:18px}
+</style></head><body><div class="wrap"><p><a href="../">← 시안 목록</a></p><h1>1층 정원 (배경 1번 골라 주심): 3D로 만들 그림 확인</h1><p class="lead">골라 주신 배경 1번 &#x27;정원 숲&#x27;의 나무·덤불·바위를 3D로 만들기 위해 하나씩 다시 그렸어요. 새 디자인이 아니라 같은 시안을 3D 입력용 그림으로 옮긴 것이라 한 장으로 확인받아요. 이대로 좋으면 3D로 만들어 난간 바깥에 놓을게요.</p><p class="tip">그림을 누르면 크게 보고 옆으로 밀어 볼 수 있어요</p><h2>골라 주신 배경</h2><div class="card"><button type="button" data-src="01.jpg" data-title="골라 주신 배경 1. 정원 숲"><img src="01.jpg" alt="골라 주신 배경 1. 정원 숲" width="1600" height="900" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">정원 숲<span class="pick">추천</span></span><span class="desc">둥근 잎 나무, 라벤더·분홍 수국, 흰 데이지, 이끼 낀 연보라 바위, 이끼 잔디.</span></div></div><h2>3D로 만들 그림</h2><p class="note">단색 배경, 그림자 없음, 가는 줄기 없음: 3D로 바꿀 때 구멍이나 얼룩이 생기지 않게 그린 그림이에요. 등불빛과 저녁 빛은 게임 조명이 맡아요. 만든 방법: Codex 이미지 생성. 실제 입력으로 골라 주신 배경 1번, 식물 시안 1번(plants_1.png), 참고 이미지 폴더 8장(KakaoTalk_20261202_194511771.jpg, _01~_07을 4장씩 두 장으로 묶어서)을 넘겼고, 그림마다 art/concepts/&lt;이름&gt;.refs.txt에 적었어요.</p><div class="card"><button type="button" data-src="02.jpg" data-title="3D로 만들 그림 1. 정원 나무 (높이 4.5 m)"><img src="02.jpg" alt="3D로 만들 그림 1. 정원 나무 (높이 4.5 m)" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">정원 나무 (높이 4.5 m)</span><span class="desc">휘어진 갈색 줄기와 둥근 연두 잎 덩어리. 난간 바깥과 뒤쪽 벽 너머에 여러 그루 놓아요.</span></div></div><div class="card"><button type="button" data-src="03.jpg" data-title="3D로 만들 그림 2. 라벤더 수국 덤불 (높이 0.9 m)"><img src="03.jpg" alt="3D로 만들 그림 2. 라벤더 수국 덤불 (높이 0.9 m)" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">2</span><span class="name">라벤더 수국 덤불 (높이 0.9 m)</span><span class="desc">테라스 둘레를 따라 놓아요.</span></div></div><div class="card"><button type="button" data-src="04.jpg" data-title="3D로 만들 그림 3. 분홍 수국 덤불 (높이 0.9 m)"><img src="04.jpg" alt="3D로 만들 그림 3. 분홍 수국 덤불 (높이 0.9 m)" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">3</span><span class="name">분홍 수국 덤불 (높이 0.9 m)</span><span class="desc">라벤더 수국과 번갈아 놓아요.</span></div></div><div class="card"><button type="button" data-src="05.jpg" data-title="3D로 만들 그림 4. 흰 데이지 무리 (높이 0.35 m)"><img src="05.jpg" alt="3D로 만들 그림 4. 흰 데이지 무리 (높이 0.35 m)" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">4</span><span class="name">흰 데이지 무리 (높이 0.35 m)</span><span class="desc">덤불 사이와 잔디에 흩어 놓아요.</span></div></div><div class="card"><button type="button" data-src="06.jpg" data-title="3D로 만들 그림 5. 이끼 낀 연보라 바위 (폭 1.6 m)"><img src="06.jpg" alt="3D로 만들 그림 5. 이끼 낀 연보라 바위 (폭 1.6 m)" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">5</span><span class="name">이끼 낀 연보라 바위 (폭 1.6 m)</span><span class="desc">덤불 사이에 드문드문.</span></div></div><div class="card"><button type="button" data-src="07.jpg" data-title="3D로 만들 그림 6. 잔디 바닥 무늬"><img src="07.jpg" alt="3D로 만들 그림 6. 잔디 바닥 무늬" width="1254" height="1254" loading="lazy"></button><div class="txt"><span class="num">6</span><span class="name">잔디 바닥 무늬</span><span class="desc">위에서 본 이끼 잔디와 작은 흰 꽃. 게임에서는 시안처럼 조금 차분한 초록으로 맞춰요.</span></div></div></div><div id="big" role="dialog" aria-modal="true" aria-label="크게 보기"><div class="bar"><span id="bigTitle"></span><button type="button" id="close">닫기</button></div><div class="pan"><img id="bigImg" alt=""></div></div><script>{
+const big=document.getElementById("big"),img=document.getElementById("bigImg"),title=document.getElementById("bigTitle"),close=document.getElementById("close");
+let opener=null;
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-src]");if(!b)return;opener=b;img.src=b.dataset.src;img.alt=b.dataset.title;title.textContent=b.dataset.title;big.classList.add("on");close.focus();});
+const hide=()=>{big.classList.remove("on");if(opener)opener.focus();};
+close.addEventListener("click",hide);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&big.classList.contains("on"))hide();});
+}</script></body></html>

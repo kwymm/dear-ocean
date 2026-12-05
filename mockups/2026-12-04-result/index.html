@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>캐릭터·수조 장식 결과</title><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9f7,#1d1828);--card:light-dark(#fff,#2a2338);--ink:light-dark(#2a2140,#efe9f7);--soft:light-dark(#6b6082,#b9afcc);--brass:light-dark(#a8741f,#e0b25c);--line:light-dark(#ddd3ec,#3b3250)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:24px 14px 48px}
+h1,h2{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,7vw,42px)}h2{font-size:25px;margin:38px 0 6px}
+.lead,.note{color:var(--soft);margin:8px 0 16px}
+a{color:var(--brass)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.card button{display:block;width:100%;padding:0;border:0;background:#fbf6ee;cursor:zoom-in}
+.card img{display:block;width:100%;height:auto}
+.txt{padding:12px 16px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.num{grid-row:span 2;font:26px/1 Jua,sans-serif;color:var(--card);background:var(--ink);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+.name{font:20px/1.2 Jua,sans-serif;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick{font:14px/1 "Gowun Dodum",sans-serif;color:var(--brass);border:1.5px solid var(--brass);border-radius:99px;padding:4px 9px}
+.desc{color:var(--soft)}
+.tip{font-size:14px;color:var(--soft)}
+#big{position:fixed;inset:0;background:rgba(20,16,30,.94);display:none;flex-direction:column;z-index:9}
+#big.on{display:flex}
+#big .pan{flex:1;overflow:auto;display:flex;align-items:center}
+#big img{width:220%;max-width:none;height:auto;display:block}
+@media(min-width:900px){#big img{width:100%}}
+#big .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;color:#fff}
+#big .bar button{font:18px Jua,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#2a2140}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+li{margin:10px 0;font-size:18px}
+</style></head><body><div class="wrap"><p><a href="../">← 시안 목록</a></p><h1>캐릭터·수조 장식 결과</h1><p class="lead">고르신 ③(매끈하게 다시 그린 그림 + 1024 변환)으로 두 캐릭터를 게임에 넣었고, 남은 수조 장식·안내판 16종도 3D 모델로 넣었습니다.</p><p class="tip">그림을 누르면 크게 보고 옆으로 밀어 볼 수 있어요</p><h2>게임 속 캐릭터: 전과 후</h2><p class="note">같은 카메라. 왼쪽이 예전, 오른쪽이 지금입니다.</p><div class="card"><button type="button" data-src="01.jpg" data-title="게임 속 캐릭터: 전과 후 1. 여자"><img src="01.jpg" alt="게임 속 캐릭터: 전과 후 1. 여자" width="800" height="600" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">여자</span><span class="desc">예전에는 무릎 아래가 비쳐 보였습니다. 지금은 흰 양말이 단단하게 나오고 머리·옷 끝단이 매끈합니다.</span></div></div><div class="card"><button type="button" data-src="02.jpg" data-title="게임 속 캐릭터: 전과 후 2. 남자"><img src="02.jpg" alt="게임 속 캐릭터: 전과 후 2. 남자" width="800" height="600" loading="lazy"></button><div class="txt"><span class="num">2</span><span class="name">남자</span><span class="desc">머리 덩어리와 신발이 깔끔해졌습니다. 반바지 끝단에 작은 주황 얼룩이 남아 있습니다.</span></div></div><h2>3D 모델</h2><p class="note">왼쪽부터 앞, 옆, 뒤, 위, 게임 카메라, 와이어프레임. 걷기·달리기·서기 동작이 들어 있습니다.</p><div class="card"><button type="button" data-src="03.jpg" data-title="3D 모델 1. 여자 (7,999 삼각형)"><img src="03.jpg" alt="3D 모델 1. 여자 (7,999 삼각형)" width="1600" height="229" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">여자 (7,999 삼각형)</span><span class="desc">새 그림의 시드 1. 등과 앞머리가 가장 깨끗했습니다.</span></div></div><div class="card"><button type="button" data-src="04.jpg" data-title="3D 모델 2. 남자 (7,998 삼각형)"><img src="04.jpg" alt="3D 모델 2. 남자 (7,998 삼각형)" width="1600" height="229" loading="lazy"></button><div class="txt"><span class="num">2</span><span class="name">남자 (7,998 삼각형)</span><span class="desc">새 그림의 시드 3. 시드 1은 눈이 파랗게 나왔습니다.</span></div></div><h2>수조 장식</h2><p class="note">512에서 조각났던 6종을 1024로 다시 만들었습니다. 휴대폰 부하에 맞춰 개당 900 삼각형입니다.</p><div class="card"><button type="button" data-src="05.jpg" data-title="수조 장식 1. 나뭇가지·뿌리·보물상자·난파선·동굴·등대·돌 무더기·마리모"><img src="05.jpg" alt="수조 장식 1. 나뭇가지·뿌리·보물상자·난파선·동굴·등대·돌 무더기·마리모" width="1600" height="400" loading="lazy"></button><div class="txt"><span class="num">1</span><span class="name">나뭇가지·뿌리·보물상자·난파선·동굴·등대·돌 무더기·마리모</span><span class="desc">위: 정면, 아래: 비스듬히. 뿌리는 아직 끝이 조금 거칩니다.</span></div></div><div class="card"><button type="button" data-src="06.jpg" data-title="수조 장식 2. 중앙 수조"><img src="06.jpg" alt="수조 장식 2. 중앙 수조" width="1280" height="720" loading="lazy"></button><div class="txt"><span class="num">2</span><span class="name">중앙 수조</span><span class="desc">바위 7개가 돌 모델로 바뀌었습니다.</span></div></div><div class="card"><button type="button" data-src="07.jpg" data-title="수조 장식 3. 수조 이름판"><img src="07.jpg" alt="수조 장식 3. 수조 이름판" width="1280" height="720" loading="lazy"></button><div class="txt"><span class="num">3</span><span class="name">수조 이름판</span><span class="desc">수조 위의 이름 카드가 이름판 모델로 바뀌었습니다.</span></div></div></div><div id="big" role="dialog" aria-modal="true" aria-label="크게 보기"><div class="bar"><span id="bigTitle"></span><button type="button" id="close">닫기</button></div><div class="pan"><img id="bigImg" alt=""></div></div><script>{
+const big=document.getElementById("big"),img=document.getElementById("bigImg"),title=document.getElementById("bigTitle"),close=document.getElementById("close");
+let opener=null;
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-src]");if(!b)return;opener=b;img.src=b.dataset.src;img.alt=b.dataset.title;title.textContent=b.dataset.title;big.classList.add("on");close.focus();});
+const hide=()=>{big.classList.remove("on");if(opener)opener.focus();};
+close.addEventListener("click",hide);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&big.classList.contains("on"))hide();});
+}</script></body></html>
