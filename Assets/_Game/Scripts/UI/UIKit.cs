@@ -372,7 +372,7 @@ namespace DearOcean
         public static InputField Input(Transform parent, string placeholder, bool multiline, int limit, int size = 38)
         {
             var img = Img(parent, Color.white, null, "Input");
-            var field = img.gameObject.AddComponent<InputField>();
+            var field = img.gameObject.AddComponent<WebInputField>();
             var align = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
             var text = Label(img.transform, "", size, Ink, align);
             text.supportRichText = false;

@@ -18,7 +18,7 @@ mergeInto(LibraryManager.library, {
     s.top = (r.top + (canvas.height - y - h) * sy) + 'px'; // Unity rects start bottom-left, CSS top-left
     s.width = (w * sx) + 'px';
     s.height = (h * sy) + 'px';
-    s.fontSize = Math.max(12, fontSize * sy) + 'px';
+    s.fontSize = Math.max(16, fontSize * sy) + 'px'; // under 16px an iPhone zooms the page in when the box takes the focus
     s.padding = Math.max(4, fontSize * 0.6 * sy) + 'px';
     s.border = '2px solid #6FB3D6';
     s.borderRadius = Math.max(6, 16 * sy) + 'px';
@@ -32,16 +32,32 @@ mergeInto(LibraryManager.library, {
     var id = Module.doInputs.next++;
     var item = { el: el, open: true };
     Module.doInputs.items[id] = item;
-    el.addEventListener('blur', function () {
+    // A touch elsewhere in the game closes the box, as a click there does on a computer (by taking the focus).
+    function outside(e) { if (e.target !== el) item.close(); }
+    item.close = function () {
+      if (!item.open) return;
       item.open = false;
+      window.removeEventListener('touchstart', outside, true);
       if (el.parentNode) el.parentNode.removeChild(el);
-    });
+    };
+    el.addEventListener('blur', item.close);
+    window.addEventListener('touchstart', outside, true);
     if (!multiline) {
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.isComposing) el.blur();
       });
     }
-    el.focus();
+    if (matchMedia('(pointer: coarse)').matches) {
+      // A phone opens its keyboard only for focus given inside a touch, and the box opens while the finger is still
+      // down: focus it as the finger lifts, and keep that lift from becoming a click that gives the canvas the focus.
+      window.addEventListener('touchend', function (e) {
+        if (!item.open) return;
+        e.preventDefault();
+        el.focus();
+      }, { capture: true, once: true, passive: false });
+    } else {
+      el.focus();
+    }
     return id;
   },
 
@@ -66,7 +82,7 @@ mergeInto(LibraryManager.library, {
 
   DO_CloseTextInput: function (id) {
     var item = Module.doInputs && Module.doInputs.items[id];
-    if (item && item.open) item.el.blur();
+    if (item) item.close();
   },
 
   // persistentDataPath lives in IndexedDB; flush after each save so a closed tab keeps the data.
