@@ -36,17 +36,18 @@ float DoCellEdge(float2 p, float t)
     return f2 - f1;
 }
 
-// Caustics: bright webs where light focused by a moving surface lands, 0..1. A slow warp keeps the cells from reading
-// as a grid; up close a second, finer web crosses the first
+// Caustics: bright webs where light focused by a moving surface lands, 0..1. Two slow warps of different sizes keep the
+// cells from reading as a grid, the lines are thin and fade in and out along their length; up close a second, finer web
+// crosses the first (visual polish 2026-12-05: the web was thick, bright and regular)
 float DoCaustics(float2 p, float t, float detail)
 {
-    p += 0.18 * sin(p.yx * 1.7 + t * 0.35);
+    p += 0.32 * sin(p.yx * 1.3 + t * 0.31) + 0.14 * sin(p.yx * 3.1 - t * 0.47);
     float e = DoCellEdge(p, t);
-    float c = exp(-e * e * 55.0);
+    float c = exp(-e * e * 110.0) * (0.55 + 0.45 * sin(dot(p, float2(1.7, 2.3)) + t * 0.6));
     if (detail > 0.01)
     {
-        float e2 = DoCellEdge(p * 1.85 + 7.3, t * 1.25);
-        c = saturate(c + 0.55 * detail * exp(-e2 * e2 * 80.0));
+        float e2 = DoCellEdge(p * 1.9 + 7.3, t * 1.25);
+        c = saturate(c + 0.4 * detail * exp(-e2 * e2 * 120.0));
     }
     return c;
 }

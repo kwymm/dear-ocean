@@ -39,9 +39,10 @@ namespace DearOcean
         public static Material Surface()
         {
             if (surface) return surface;
+            // calm water with fine ripples (tools/water_normal.py), lit by the room; its colours are the shader's (visual polish
+            // 2026-12-05: a saturated blue at 0.8 alpha with a light web on top read as a glowing tile and hid the tank's life)
             surface = FromAsset("WaterSurface");
-            surface.SetColor("_BaseColor", new Color(0.3f, 0.72f, 0.95f, 0.8f)); // a saturated water blue, as the picture's tanks
-            surface.SetFloat("_LineStrength", 0.35f);
+            surface.SetTexture("_RippleMap", Resources.Load<Texture2D>("Textures/water_normal"));
             return surface;
         }
 
@@ -154,7 +155,7 @@ namespace DearOcean
         {
             if (caustics) return caustics;
             caustics = FromAsset("Caustics");
-            caustics.SetColor("_BaseColor", new Color(0.7f, 0.97f, 1f, 0.26f));
+            caustics.SetColor("_BaseColor", new Color(0.7f, 0.97f, 1f, 0.2f)); // 0.26 before the thinner web (visual polish)
             return caustics;
         }
 

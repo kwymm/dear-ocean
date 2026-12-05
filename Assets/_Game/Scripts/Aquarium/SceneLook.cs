@@ -33,18 +33,22 @@ namespace DearOcean
             var key = new GameObject("Key light").AddComponent<Light>();
             key.type = LightType.Directional;
             key.useColorTemperature = true;
-            key.colorTemperature = 4800f; // 3800 K turned the lavender floor peach: the warmth is in the lamps (~2700 K)
+            // early evening, as the picked picture (visual polish 2026-12-05): at 1.0 and 52 degrees (midday) the key alone
+            // took the map from 139 to 182 mean brightness and clipped 37% of it to white. Lower and a little warmer; the
+            // lamps and the tanks' water carry the light (3800 K turned the lavender floor peach)
+            key.colorTemperature = 4400f;
             key.color = Color.white;
-            key.intensity = 1.0f;
+            key.intensity = 0.62f;
             key.shadows = LightShadows.Soft;
-            key.shadowStrength = 0.6f;
-            key.transform.rotation = Quaternion.Euler(52f, -28f, 0);
+            key.shadowStrength = 0.85f;
+            key.transform.rotation = Quaternion.Euler(40f, -28f, 0);
             key.transform.SetParent(parent, true);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             // lavender, after the chosen map mockup (2-1); the ground colour sets how dark the undersides stay
-            RenderSettings.ambientSkyColor = Palette.Hex("#BDB4D2");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#9A92B2");
-            RenderSettings.ambientGroundColor = Palette.Hex("#4F4862");
+            // dusk: a little bluer and lower than the day's (#BDB4D2 / #9A92B2 / #4F4862)
+            RenderSettings.ambientSkyColor = Palette.Hex("#A89FC8");
+            RenderSettings.ambientEquatorColor = Palette.Hex("#8A82A8");
+            RenderSettings.ambientGroundColor = Palette.Hex("#433C58");
         }
 
         public static void PostProcessing(Camera cam, Transform parent)
@@ -63,8 +67,12 @@ namespace DearOcean
             bloom.maxIterations.Override(4); // fewer passes; the glow stays short and soft
             // no tonemapping: the scene is lit to stay under 1, and Neutral washed the pastels out (tried 2026-12-03)
             var grade = p.Add<ColorAdjustments>(true);
-            grade.contrast.Override(12f);
-            grade.saturation.Override(14f);
+            // visual polish 2026-12-05: contrast 12 and saturation 14 pushed a quarter of the clipped pixels to white and
+            // oversaturated the garden; a touch under the light's own level keeps the floor's highlights (Neutral
+            // tonemapping kept them too, but greyed the tanks' blue)
+            grade.postExposure.Override(-0.1f);
+            grade.contrast.Override(6f);
+            grade.saturation.Override(6f);
             p.Add<WhiteBalance>(true).temperature.Override(3f);
             var vignette = p.Add<Vignette>(true);
             vignette.intensity.Override(0.16f);

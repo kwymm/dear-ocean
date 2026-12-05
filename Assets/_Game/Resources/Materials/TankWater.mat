@@ -25,8 +25,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _CausticScale: 1.5
-    - _CausticStrength: 0.35
+    - _CausticScale: 1.9
+    - _CausticStrength: 0.24
     - _Cull: 2
     - _Glow: 1
     - _RayStrength: 0.22

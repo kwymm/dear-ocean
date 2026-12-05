@@ -179,18 +179,30 @@ namespace DearOcean.EditorTools
             bool Inside(Vector3 p) => axes.Count(d => Physics.Raycast(p, d, out var hit, 40f) && Vector3.Dot(hit.normal, d) > 0) >= 3;
             var points = new List<Vector3>();
             int dropped = 0;
+            void Add(Vector3 p)
+            {
+                if (Inside(p)) dropped++;
+                else points.Add(p);
+            }
             float r0 = Floor1.Radius + 0.5f;
             for (float x = -r0; x <= r0; x += 2f)
                 for (float z = -r0; z <= r0; z += 2f)
                 {
                     if (x * x + z * z > r0 * r0) continue;
-                    foreach (float y in new[] { 0.08f, 0.6f, 1.3f, 2.8f, 4.8f })
-                    {
-                        var p = new Vector3(x, y, z);
-                        if (Inside(p)) dropped++;
-                        else points.Add(p);
-                    }
+                    foreach (float y in new[] { 0.08f, 0.6f, 1.3f, 2.8f, 4.8f }) Add(new Vector3(x, y, z));
                 }
+            // a ring at the terrace's edge (the railing, its lanterns and the pots and trees by it) and over the garden
+            // just outside, and the gate and its stairs: past the grid these sampled outside the probes' hull and went
+            // black in the key light's shadow (visual polish 2026-12-05: the gate's pots and banners, a tree by the railing)
+            for (int i = 0; i < 48; i++)
+            {
+                var d = Quaternion.Euler(0, i * 7.5f, 0) * Vector3.forward;
+                foreach (float y in new[] { 0.08f, 0.6f, 1.3f, 2.8f }) Add(d * (Floor1.Radius - 0.4f) + Vector3.up * y);
+                foreach (float y in new[] { 0.3f, 1.4f, 2.6f }) Add(d * (Floor1.Radius + 2.2f) + Vector3.up * (HallLook.Garden + y));
+            }
+            for (float x = -3f; x <= 3f; x += 1.5f)
+                for (float z = -15f; z <= -11f; z += 1.3f)
+                    foreach (float y in new[] { 0.4f, 1.3f, 2.4f, 3.6f }) Add(new Vector3(x, HallLook.Garden + y, z));
             Physics.queriesHitBackfaces = backfaces;
             foreach (var c in temp) Object.DestroyImmediate(c);
             var group = new GameObject("Light probes").AddComponent<LightProbeGroup>();
@@ -273,9 +285,10 @@ namespace DearOcean.EditorTools
             s.directionalityMode = LightmapsMode.NonDirectional; // half the memory; the surfaces are smooth
             s.lightmapCompression = LightmapCompression.NormalQuality;
             s.ao = true;
-            s.aoMaxDistance = 0.8f;
-            s.aoExponentIndirect = 1f;
-            s.aoExponentDirect = 0.3f;
+            // contact shadows where things stand on the floor and meet the walls (visual polish 2026-12-05: 0.8 m, 1, 0.3)
+            s.aoMaxDistance = 1.0f;
+            s.aoExponentIndirect = 1.5f;
+            s.aoExponentDirect = 0.6f;
             s.maxBounces = 2;
             s.directSampleCount = 32;
             s.indirectSampleCount = 256;

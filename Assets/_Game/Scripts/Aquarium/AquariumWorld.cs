@@ -38,7 +38,8 @@ namespace DearOcean
         // the camera comparison, 2026-12-05: open on A, zoomed out B (docs/graphics_overhaul/phase5_map.md)
         public Vector3 MapTarget = HomeTarget;
         public float MapDistance = -1; // below zero: the opening view (FitMap)
-        static readonly Vector3 HomeTarget = new Vector3(0, 0, 1.7f);
+        // 1.7 m north of the middle before the visual polish (2026-12-05): A cut the gate's steps off the bottom
+        static readonly Vector3 HomeTarget = new Vector3(0, 0, -0.8f);
         float MapFov => Cam.aspect < 1 ? 40f : 19f; // portrait needs a taller view to keep the width
         float ViewFov => Cam.aspect < 1 ? 62f : 48f; // watching a tank
         public float MapClosest => 4f / Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad); // 4 m from the middle of the view to its top
@@ -79,7 +80,9 @@ namespace DearOcean
             Cam.tag = "MainCamera";
             Cam.gameObject.AddComponent<AudioListener>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
-            Cam.backgroundColor = Palette.Hex("#2C4A40"); // the garden's green past the lawn, as in the picture
+            // the garden's far grey-green past the lawn and trees, where the far trees fade to (Shaders/GardenCard: haze);
+            // #2C4A40 before the visual polish read as dark gaps over the map
+            Cam.backgroundColor = Palette.Hex("#557069");
             Cam.nearClipPlane = 0.1f;
             Cam.farClipPlane = 150f; // the whole floor from the map camera, about 50 m out
             Cam.layerCullSpherical = true; // turning on the spot does not pop decor in and out
@@ -333,11 +336,11 @@ namespace DearOcean
         }
 
         // The distance that frames the whole terrace as the picture does: the railing to the sides, the back wall's top to
-        // the stairs up and down (7 m either side of the middle, across the view)
+        // the gate's last step up and down (7.7 m either side of the middle, across the view; 7 cut the steps)
         float FitDistance()
         {
             float halfV = Mathf.Tan(MapFov * 0.5f * Mathf.Deg2Rad), halfH = halfV * Cam.aspect;
-            return Mathf.Max((Floor1.Radius + 1.4f) / halfH, 7f / halfV);
+            return Mathf.Max((Floor1.Radius + 1.4f) / halfH, 7.7f / halfV);
         }
 
         // B's: the terrace's rim and railing, the back wall's top, the gate's steps down to the garden

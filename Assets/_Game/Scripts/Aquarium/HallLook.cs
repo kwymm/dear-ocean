@@ -83,7 +83,7 @@ namespace DearOcean
                 if (map.id == Ground) // one painting, not a repeating map: centred on the terrace, white so it shows as painted
                 {
                     m.mainTextureOffset = GroundCentre;
-                    m.color = Color.white;
+                    m.color = new Color(0.8f, 0.92f, 0.88f); // the painting's lime lawn toward the garden's cooler green (visual polish)
                     continue;
                 }
                 m.color /= mean;
@@ -215,22 +215,14 @@ namespace DearOcean
             shine.Add((at + outward * 0.6f, Vector2.one * 0.6f, 0, LampShine));
         }
 
+        // A cream post with a lantern on it, as along the railing (visual polish 2026-12-05: the image-to-3D lamp post here
+        // was thin and dark beside the picked map's lanterns)
         static void Bollard(Transform room, Vector3 at)
         {
-            var lamp = LampModel(room, "light_post", at, 1.15f, Vector3.back);
-            if (lamp)
-            {
-                var solid = lamp.gameObject.AddComponent<CapsuleCollider>();
-                solid.radius = 0.16f;
-                solid.height = 1.15f;
-                solid.center = V(0, 0.575f, 0);
-            }
-            else
-            {
-                var post = P(room, PrimitiveType.Cylinder, at + Vector3.up * 0.33f, V(0.13f, 0.33f, 0.13f), Stone, solid: true);
-                post.gameObject.layer = DecorLayer;
-                Lantern(room, at + Vector3.up * 0.82f, 0.2f);
-            }
+            var face = Quaternion.LookRotation(at).eulerAngles;
+            P(room, PrimitiveType.Cube, at + Vector3.up * 0.4f, V(0.28f, 0.8f, 0.28f), Trim, face, solid: true).gameObject.layer = DecorLayer;
+            P(room, PrimitiveType.Cube, at + Vector3.up * 0.83f, V(0.36f, 0.06f, 0.36f), StoneTrim, face).gameObject.layer = DecorLayer;
+            if (!LampModel(room, "light_lantern", at + Vector3.up * 0.86f, 0.45f, Vector3.back)) Lantern(room, at + Vector3.up * 1.08f, 0.2f);
             shine.Add((at, Vector2.one * 0.55f, 0, LampShine));
             Shade(at, Vector2.one * 0.3f, 0);
         }
@@ -241,15 +233,26 @@ namespace DearOcean
         {
             var box = V(radius * 1.7f, 1, radius * 1.7f);
             if (tree) Plant(room, "plant_tree_large", at, Mathf.Min(3.2f, radius * 5.2f), true, seed, box);
-            else Plant(room, "plant_flower_round", at, radius * 1.05f, false, seed, box);
+            else
+            {
+                // the pot in the cream of its concept (tools/recolor_pot.py): the model's darker tan read as brown wicker
+                var pot = Plant(room, "plant_flower_round", at, radius * 1.05f, false, seed, box);
+                if (pot) foreach (var r in pot.GetComponentsInChildren<Renderer>())
+                {
+                    if (!creamPot) creamPot = new Material(r.sharedMaterial) { mainTexture = Resources.Load<Texture2D>("Models/plant_flower_round_cream") };
+                    r.sharedMaterial = creamPot;
+                }
+            }
         }
+        static Material creamPot;
 
         // `size` is the model's height, or else its largest half-extent; `box` the collider and the shadow under it
-        static void Plant(Transform room, string id, Vector3 at, float size, bool byHeight, int seed, Vector3 box, float yaw = float.NaN)
+        static Transform Plant(Transform room, string id, Vector3 at, float size, bool byHeight, int seed, Vector3 box, float yaw = float.NaN)
         {
             var plant = AquariumWorld.Prop(room, id, at, size, byHeight, float.IsNaN(yaw) ? seed * 37 % 360 : yaw, box);
             if (plant) SetLayer(plant, DecorLayer);
             Shade(at, new Vector2(box.x, box.z) * 0.95f, float.IsNaN(yaw) ? 0 : yaw);
+            return plant;
         }
 
         static void Planterbox(Transform room, Vector3 at) => Plant(room, "plant_box_long", at, 0.62f, false, 0, V(1.2f, 1, 0.6f), 0);
@@ -280,7 +283,7 @@ namespace DearOcean
                 Bench(room, Dir(s * 88) * 5.5f, s * 140);
                 // two lanterns on the front of the main tank's planter
                 var rim = Dir(s * 110) * (Floor1.MainTankRadius + 1.05f);
-                if (LampModel(room, "light_post", rim + Vector3.up * 0.6f, 0.55f, rim)) shine.Add((rim * 1.2f, Vector2.one * 0.6f, 0, LampShine));
+                if (LampModel(room, "light_lantern", rim + Vector3.up * 0.6f, 0.55f, rim)) shine.Add((rim * 1.2f, Vector2.one * 0.6f, 0, LampShine));
                 // trees in cream pots by the railing, at the back wall's end and beside the curved tank
                 RoundPlanter(room, Dir(s * 64) * 10.4f, 0.5f, true, s * 64);
                 RoundPlanter(room, Dir(s * 94) * 10.2f, 0.5f, true, s * 94);
@@ -306,8 +309,11 @@ namespace DearOcean
             if (Baked)
             {
                 // a light over each pool: the lamps at lamp height, the tanks' water low in front of the glass
+                // visual polish 2026-12-05: with the evening key light (SceneLook) the lamps' and the water's own light carry the
+                // terrace, as in the picture: warm pools under the lamps, the tanks' blue on the floor in front (1.3 and 1.1 at midday;
+                // 2.1 and 1.6 burnt the gate's piers and the floor by the lamps white again)
                 foreach (var (at, half, _, c) in shine)
-                    BakedLights.Add(c == TankShine ? (at + Vector3.up * 0.9f, TankLight, half.x + 2.2f, 1.1f) : (at + Vector3.up * 1.5f, LampLight, 3.2f, 1.3f));
+                    BakedLights.Add(c == TankShine ? (at + Vector3.up * 0.9f, TankLight, half.x + 2.4f, 1.4f) : (at + Vector3.up * 1.5f, LampLight, 3.5f, 1.7f));
                 shine.Clear();
             }
             else
@@ -321,7 +327,8 @@ namespace DearOcean
 
         static void Bench(Transform room, Vector3 at, float facing)
         {
-            AquariumWorld.Prop(room, "prop_bench", at, 0.85f, false, facing, V(1.7f, 0.75f, 0.55f));
+            // light natural wood in slats (tools/blender_props.py; the image-to-3D bench was dark, carved and cushioned)
+            AquariumWorld.Prop(room, "prop_bench_slat", at, 0.85f, false, facing, V(1.7f, 0.75f, 0.55f));
             Shade(at, new Vector2(1.05f, 0.45f), facing);
         }
 
@@ -330,7 +337,7 @@ namespace DearOcean
         {
             P(room, PrimitiveType.Cube, at + Vector3.up * 0.55f, V(0.36f, 1.1f, 0.36f), Trim, Quaternion.LookRotation(at).eulerAngles);
             P(room, PrimitiveType.Cube, at + Vector3.up * 1.14f, V(0.46f, 0.08f, 0.46f), StoneTrim, Quaternion.LookRotation(at).eulerAngles);
-            if (!LampModel(room, "light_post", at + Vector3.up * 1.18f, 0.5f, -at)) Lantern(room, at + Vector3.up * 1.45f, 0.22f);
+            if (!LampModel(room, "light_lantern", at + Vector3.up * 1.18f, 0.5f, -at)) Lantern(room, at + Vector3.up * 1.45f, 0.22f);
             shine.Add((at * 0.97f, Vector2.one * 0.5f, 0, LampShine));
         }
 
@@ -451,11 +458,11 @@ namespace DearOcean
                 // the column and lantern before the inner pier
                 var column = V(s * inner, 0, z - 0.55f);
                 Column(room, column, 0.16f, 1.55f);
-                if (LampModel(room, "light_post", column + Vector3.up * 1.55f, 0.55f, Vector3.back)) shine.Add((column + V(0, 0, -0.4f), Vector2.one * 0.7f, 0, LampShine));
+                if (LampModel(room, "light_lantern", column + Vector3.up * 1.55f, 0.55f, Vector3.back)) shine.Add((column + V(0, 0, -0.4f), Vector2.one * 0.7f, 0, LampShine));
                 // the lantern post at the railing's end
                 var post = Dir(180 - s * GateHalf) * (Floor1.Radius + 0.2f);
                 Column(room, post, 0.2f, 1.5f);
-                if (LampModel(room, "light_post", post + Vector3.up * 1.5f, 0.55f, Vector3.back)) shine.Add((post * 0.96f, Vector2.one * 0.6f, 0, LampShine));
+                if (LampModel(room, "light_lantern", post + Vector3.up * 1.5f, 0.55f, Vector3.back)) shine.Add((post * 0.96f, Vector2.one * 0.6f, 0, LampShine));
             }
             Put(room, ArchBand(inner - 0.16f, 0.34f, 0.62f), V(0, spring, z), Vector3.one, Mats.Lit(Trim));
             // four steps of 0.24 m and the garden as the fifth, 0.55 m deep
@@ -606,6 +613,14 @@ namespace DearOcean
                 mesh.SetTriangles(tris, 0);
                 mesh.bounds = bounds; // the cards stand up in the shader, round their feet
                 var m = new Material(src) { mainTexture = tex };
+                if (kind >= Card.PlanterLavender)
+                {
+                    // the main tank's planter is on the terrace, not the garden: its own colours, no haze
+                    m.SetFloat("_Saturation", 1f);
+                    m.SetFloat("_LeafRed", 1f);
+                    m.SetColor("_Grade", Color.white);
+                    m.SetColor("_Haze", Color.clear);
+                }
                 var go = new GameObject("Garden " + kind, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(root, false);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -621,7 +636,8 @@ namespace DearOcean
         // A banner of the picked signage set on a wall or pier face, facing south (the camera), its top at `top`
         static void Banner(Transform room, Vector3 at, float top)
         {
-            var model = AquariumWorld.Prop(room, "sign_banner", at + Vector3.up * (top - 1.38f), 1.38f, true, 0);
+            // sky blue with a white fish on a bronze rod (tools/blender_props.py; the image-to-3D one was navy and blotched)
+            var model = AquariumWorld.Prop(room, "sign_banner_fish", at + Vector3.up * (top - 1.38f), 1.38f, true, 180);
             if (model) { SetLayer(model, DecorLayer); return; }
             if (!bannerMat)
             {
@@ -687,7 +703,7 @@ namespace DearOcean
                 Put(room, Cylinder(), p + up * 0.4f * k + Dir(i * 70f) * 0.1f, V(0.08f, 0.32f, 0.08f) * k, Mats.Lit(c), Tilt(Dir(i * 70f), 20), decor: true);
             }
             BakedLights.Clear();
-            if (Baked) BakedLights.Add((at + up * 1.9f, AtriumLight, radius + 2f, 1.2f)); // its blue light on the planter
+            if (Baked) BakedLights.Add((at + up * 1.9f, AtriumLight, radius + 2.5f, 1.7f)); // its blue light on the planter
             else AtriumLife(swimmers, at, radius);
             // glass (bright at the edges, TankGlass), the stone rims and a glowing band under the top
             // open: the surface inside is the water's top now, a lid of glass would cover it

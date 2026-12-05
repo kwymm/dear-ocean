@@ -18,7 +18,9 @@ namespace DearOcean
         public const float Bend = 5.5f; // a curved tank bends round a point this far behind its water's middle
         // the glass: barely tinted face-on (TankGlass brightens its edges and adds highlight streaks); the water's body is
         // its glowing far wall (TankWater) and its rippling surface (WaterSurface)
-        static readonly Color GlassTint = Palette.A(Palette.Hex("#5EC2F0"), 0.2f); // the water's cyan, as the picture's tanks
+        // the water's cyan, as the picture's tanks. Faint up close (0.2 before the visual polish was the main veil over a
+        // watched tank's life: z_ shots, docs/graphics_overhaul/polish.md); from the map the glass's far tint gives the colour
+        static readonly Color GlassTint = Palette.A(Palette.Hex("#5EC2F0"), 0.07f);
 
         // The radius of a drum's glass: round the water's box, which the creatures and the editor keep to
         public static float DrumRadius(Vector3 inner) => new Vector2(inner.x / 2, inner.z / 2).magnitude + 0.05f;

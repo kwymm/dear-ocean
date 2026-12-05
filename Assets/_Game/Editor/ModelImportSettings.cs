@@ -59,6 +59,9 @@ namespace DearOcean.EditorTools
 
         void OnPreprocessTexture()
         {
+            // the water's ripples (tools/water_normal.py)
+            if (assetPath.StartsWith("Assets/_Game/Resources/Textures/") && assetPath.EndsWith("_normal.png"))
+                ((TextureImporter)assetImporter).textureType = TextureImporterType.NormalMap;
             if (!assetPath.StartsWith(Folder)) return;
             bool close = assetPath.StartsWith(Folder + "player") || assetPath.StartsWith(Folder + "tank_");
             bool item = IsTankItem(assetPath);

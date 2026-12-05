@@ -8,8 +8,9 @@ namespace DearOcean.Tests
     public class PipelineModelTests
     {
         // the six of phase 3, then the map's other fixed models (phase 5, docs/graphics_overhaul/phase5_map.md)
-        static readonly string[] Representative = { "fish_clownfish", "coral_branch", "plant_tree_large", "plant_flower_round", "prop_bench", "light_post",
-            "light_sconce", "plant_box_long", "plant_leafy_pot", "door_grand", "sign_banner", "stone_basalt", "stone_limestone", "sign_nameplate" };
+        static readonly string[] Representative = { "fish_clownfish", "coral_branch", "plant_tree_large", "plant_flower_round", "prop_bench_slat",
+            "light_sconce", "plant_box_long", "plant_leafy_pot", "door_grand", "sign_banner_fish", "stone_basalt", "stone_limestone", "sign_nameplate",
+            "light_lantern" }; // the bench, banner and lantern (for the lamp post too) modelled in Blender since the visual polish (tools/blender_props.py)
 
         [Test]
         public void RepresentativeModelsHaveThreeLods()
@@ -38,7 +39,7 @@ namespace DearOcean.Tests
                 Assert.IsTrue(m.IsKeywordEnabled("_METALLICSPECGLOSSMAP"), id);
                 if (id != "fish_clownfish") Assert.IsTrue(m.IsKeywordEnabled("_NORMALMAP") && m.GetTexture("_BumpMap"), id + ": normal map");
             }
-            foreach (var lamp in new[] { "light_post", "light_sconce" })
+            foreach (var lamp in new[] { "light_sconce", "light_lantern" })
                 Assert.IsTrue(Resources.Load<GameObject>("Models/" + lamp).GetComponentInChildren<Renderer>().sharedMaterial.IsKeywordEnabled("_EMISSION"), lamp + " glow");
         }
 

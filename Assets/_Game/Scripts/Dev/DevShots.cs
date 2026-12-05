@@ -30,7 +30,198 @@ namespace DearOcean
             this.boot = boot;
             this.dir = dir;
             Ssao()?.SetActive(false);
-            StartCoroutine(Flow());
+            StartCoroutine(Array.IndexOf(Environment.GetCommandLineArgs(), "-polish") >= 0 ? Polish() : Flow());
+        }
+
+        // Visual polish (docs/graphics_overhaul/polish.md): run with "-shots <dir> -polish". The same fixed views every
+        // step (same camera, same 1280x720), the lighting and materials actually in force, and each light source turned
+        // off on its own on three views, to see what makes the terrace too bright. Ends the run.
+        IEnumerator Polish()
+        {
+            var world = boot.World;
+            yield return new WaitForSeconds(1.5f);
+            Settings();
+            Transform drum = world.ViewOf("tank_a").transform, curve = world.ViewOf("tank_c").transform;
+            IEnumerator Map(Vector3 target, float distance)
+            {
+                if (world.CurrentMode != AquariumWorld.Mode.Map) world.ExitToMap();
+                world.FreeCamera = false;
+                world.MapTarget = target;
+                world.MapDistance = distance;
+                yield return new WaitForSeconds(1.5f);
+            }
+            IEnumerator Free(Vector3 pos, Vector3 look, float fov)
+            {
+                if (world.CurrentMode != AquariumWorld.Mode.Map) world.ExitToMap();
+                world.FreeCamera = false;
+                world.MapTarget = Vector3.zero; // every tank shown (CullTanks counts from the map's middle)
+                world.MapDistance = world.MapClosest;
+                yield return new WaitForSeconds(0.6f);
+                world.FreeCamera = true;
+                world.Cam.fieldOfView = fov;
+                world.Cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+                yield return new WaitForSeconds(0.5f);
+            }
+            IEnumerator Watch(string tank)
+            {
+                world.FreeCamera = false;
+                world.Observe(world.ViewOf(tank));
+                yield return new WaitForSeconds(2.5f);
+            }
+            var views = new (string name, Func<IEnumerator> pose)[]
+            {
+                ("p01_map_open", () => { world.ShowOpening(); return Map(world.MapTarget, world.MapDistance); }),
+                ("p02_map_whole", () => { world.ShowWholeFloor(); return Map(world.MapTarget, world.MapDistance); }),
+                ("p03_map_atrium", () => Map(Vector3.zero, 32f)),
+                ("p04_map_closest", () => Map(new Vector3(-2.9f, 0, -6.2f), world.MapClosest)),
+                ("p05_gate", () => Free(new Vector3(0, 3.4f, -19.5f), new Vector3(0, 1.4f, -10.5f), 40f)),
+                ("p06_hall_props", () => Free(Bearing(122f) * 5.4f + Vector3.up * 2.2f, Bearing(80f) * 8.4f + Vector3.up * 0.8f, 48f)),
+                ("p07_main_tank", () => Free(new Vector3(0, 5.2f, -13f), new Vector3(0, 2.4f, 0), 34f)),
+                ("p08_main_tank_close", () => Free(new Vector3(0, 2.1f, -6.6f), new Vector3(0, 1.5f, 0), 40f)),
+                ("p09_surface", () => Free(new Vector3(0, 9.5f, -8.5f), new Vector3(0, 4.2f, 0), 38f)),
+                ("p10_drum_tank", () => Free(drum.TransformPoint(new Vector3(0, 2.2f, -4.2f)), drum.TransformPoint(new Vector3(0, 0.5f, 0)), 38f)),
+                ("p11_curved_tank", () => Free(curve.TransformPoint(new Vector3(0, 2.6f, -5.2f)), curve.TransformPoint(new Vector3(0, 0.5f, 0.6f)), 40f)),
+                ("p12_garden_edge", () => Free(Bearing(-120f) * 14.5f + Vector3.up * 4.5f, Bearing(-100f) * 8f, 44f)),
+                ("p13_observe_b", () => Watch("tank_b")),
+                ("p14_observe_c", () => Watch("tank_c")),
+            };
+            foreach (var (name, pose) in views)
+            {
+                yield return pose();
+                yield return Shot(name);
+            }
+
+            // each source off on its own, on the opening map, the gate and a watched tank
+            var key = FindObjectsOfType<Light>().FirstOrDefault(l => l.type == LightType.Directional);
+            var post = SceneLook.Volume.GetComponent<Volume>().profile;
+            post.TryGet(out Bloom bloom);
+            var grade = post.components.Where(c => !(c is Bloom)).ToList();
+            var probes = FindObjectsOfType<ReflectionProbe>();
+            LightmapData[] maps = null;
+            float reflection = RenderSettings.reflectionIntensity;
+            var parts = new (string name, Action off, Action on)[]
+            {
+                ("base", () => { }, () => { }),
+                ("key_off", () => key.enabled = false, () => key.enabled = true),
+                ("baked_off", () => { maps = LightmapSettings.lightmaps; LightmapSettings.lightmaps = new LightmapData[0]; }, () => LightmapSettings.lightmaps = maps),
+                ("reflections_off", () => { foreach (var p in probes) p.enabled = false; RenderSettings.reflectionIntensity = 0; },
+                    () => { foreach (var p in probes) p.enabled = true; RenderSettings.reflectionIntensity = reflection; }),
+                ("bloom_off", () => bloom.active = false, () => bloom.active = true),
+                ("grade_off", () => grade.ForEach(c => c.active = false), () => grade.ForEach(c => c.active = true)),
+                ("post_off", () => SceneLook.Volume.SetActive(false), () => SceneLook.Volume.SetActive(true)),
+            };
+            foreach (var i in new[] { 0, 4, 12 })
+            {
+                yield return views[i].pose();
+                foreach (var (name, off, on) in parts)
+                {
+                    off();
+                    yield return new WaitForSeconds(0.4f);
+                    yield return Shot($"x_{views[i].name.Substring(4)}_{name}");
+                    on();
+                }
+            }
+            // what veils a tank's life (step 4): each layer in front of it or over it off on its own
+            Renderer[] With(string shader) => FindObjectsOfType<Renderer>().Where(r => r.enabled && r.sharedMaterials.Any(m => m && m.shader.name == shader)).ToArray();
+            var glassMats = With("DearOcean/TankGlass").SelectMany(r => r.sharedMaterials).Where(m => m && m.shader.name == "DearOcean/TankGlass").Distinct().ToList();
+            var glassSaved = glassMats.Select(m => (m, tint: m.GetColor("_BaseColor"), far: m.GetColor("_FarTint"))).ToList();
+            Renderer[] hidden = null;
+            var layers = new (string name, Action off, Action on)[]
+            {
+                ("base", () => { }, () => { }),
+                ("glass_off", () => { hidden = With("DearOcean/TankGlass"); foreach (var r in hidden) r.enabled = false; }, () => { foreach (var r in hidden) r.enabled = true; }),
+                ("glass_tint_off", () => glassSaved.ForEach(g => g.m.SetColor("_BaseColor", new Color(g.tint.r, g.tint.g, g.tint.b, 0))), () => glassSaved.ForEach(g => g.m.SetColor("_BaseColor", g.tint))),
+                ("glass_far_off", () => glassSaved.ForEach(g => g.m.SetColor("_FarTint", new Color(g.far.r, g.far.g, g.far.b, 0))), () => glassSaved.ForEach(g => g.m.SetColor("_FarTint", g.far))),
+                ("surface_off", () => { hidden = With("DearOcean/WaterSurface"); foreach (var r in hidden) r.enabled = false; }, () => { foreach (var r in hidden) r.enabled = true; }),
+                ("rays_off", () => { hidden = With("DearOcean/LightShaft"); foreach (var r in hidden) r.enabled = false; }, () => { foreach (var r in hidden) r.enabled = true; }),
+                ("caustics_off", () => { hidden = With("DearOcean/Caustics"); foreach (var r in hidden) r.enabled = false; }, () => { foreach (var r in hidden) r.enabled = true; }),
+            };
+            foreach (var i in new[] { 1, 3, 12 })
+            {
+                yield return views[i].pose();
+                foreach (var (name, layerOff, layerOn) in layers)
+                {
+                    layerOff();
+                    yield return new WaitForSeconds(0.3f);
+                    yield return Shot($"z_{views[i].name.Substring(4)}_{name}");
+                    layerOn();
+                }
+            }
+            // the map camera's framings beside the picked map (directive 8; runtime only, nothing kept): A moved back and
+            // down to take in the gate's steps, and B's framing in orthographic and in a narrow perspective (A and B as
+            // they are: p01, p02)
+            IEnumerator Frame(Vector3 pos, Vector3 forward, float fov, float ortho)
+            {
+                yield return Free(pos, pos + forward, fov);
+                world.Cam.orthographic = ortho > 0;
+                world.Cam.orthographicSize = ortho;
+                yield return new WaitForSeconds(0.3f);
+            }
+            var a = Quaternion.Euler(19f, 0, 0) * Vector3.forward;
+            yield return Frame(new Vector3(0, 0, -0.8f) - a * 46f, a, 19f, 0);
+            yield return Shot("c_map_open_with_steps");
+            yield return views[1].pose();
+            var b = world.Cam.transform.forward;
+            var eye = world.Cam.transform.position;
+            float toGround = eye.y / -b.y, half = Mathf.Tan(19f * 0.5f * Mathf.Deg2Rad);
+            var middle = eye + b * toGround;
+            yield return Frame(eye, b, 19f, toGround * half);
+            yield return Shot("c_map_whole_ortho");
+            yield return Frame(middle - b * toGround * half / Mathf.Tan(5.5f * Mathf.Deg2Rad), b, 11f, 0);
+            yield return Shot("c_map_whole_narrow11");
+            world.Cam.orthographic = false;
+            yield return views[0].pose();
+            yield return Perf("map_open");
+            yield return views[1].pose();
+            yield return Perf("map_whole");
+            yield return views[12].pose();
+            yield return Perf("observe_b");
+            Application.Quit();
+        }
+
+        // The lighting, post-processing and materials in force (settings.txt, materials.txt): read before changing them
+        void Settings()
+        {
+            var s = new System.Text.StringBuilder();
+            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            s.AppendLine($"quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}, shadowmask {QualitySettings.shadowmaskMode}, lod bias {QualitySettings.lodBias}; " +
+                         $"URP HDR {urp.supportsHDR}, render scale {urp.renderScale}, MSAA {urp.msaaSampleCount}, shadow distance {urp.shadowDistance}, color space {QualitySettings.activeColorSpace}");
+            var lights = FindObjectsOfType<Light>();
+            foreach (var l in lights.Where(l => l.type == LightType.Directional || !l.bakingOutput.isBaked))
+                s.AppendLine($"light {l.name} {l.type} {l.bakingOutput.lightmapBakeType} baked {l.bakingOutput.isBaked} {l.bakingOutput.mixedLightingMode}: intensity {l.intensity}, " +
+                             $"colour {l.color} temp {(l.useColorTemperature ? l.colorTemperature : 0)}, euler {l.transform.eulerAngles}, shadows {l.shadows} strength {l.shadowStrength}, range {l.range}");
+            var baked = lights.Where(l => l.bakingOutput.isBaked && l.type != LightType.Directional).ToList();
+            s.AppendLine($"baked point lights {baked.Count}: " + string.Join("; ", baked.GroupBy(l => (l.color, l.intensity, l.range)).Select(g => $"{g.Count()} x colour {g.Key.color} intensity {g.Key.intensity} range {g.Key.range}")));
+            s.AppendLine($"ambient {RenderSettings.ambientMode} sky {RenderSettings.ambientSkyColor} equator {RenderSettings.ambientEquatorColor} ground {RenderSettings.ambientGroundColor} " +
+                         $"intensity {RenderSettings.ambientIntensity}; reflection {RenderSettings.defaultReflectionMode} intensity {RenderSettings.reflectionIntensity} bounces {RenderSettings.reflectionBounces}; fog {RenderSettings.fog}");
+            s.AppendLine($"lightmaps {LightmapSettings.lightmaps.Length} ({string.Join(", ", LightmapSettings.lightmaps.Select(m => m.lightmapColor ? $"{m.lightmapColor.width} {m.lightmapColor.graphicsFormat}" : "-"))}), " +
+                         $"mode {LightmapSettings.lightmapsMode}, probes {(LightmapSettings.lightProbes ? LightmapSettings.lightProbes.count : 0)}");
+            var renderers = FindObjectsOfType<Renderer>();
+            s.AppendLine($"renderers {renderers.Length}: lightmapped {renderers.Count(r => r.lightmapIndex >= 0 && r.lightmapIndex < 65534)}, " +
+                         $"probe-lit {renderers.Count(r => r.lightProbeUsage != LightProbeUsage.Off && (r.lightmapIndex < 0 || r.lightmapIndex >= 65534))}");
+            foreach (var p in FindObjectsOfType<ReflectionProbe>())
+                s.AppendLine($"reflection probe {p.name} {p.mode} intensity {p.intensity} resolution {p.resolution} hdr {p.hdr} size {p.size} baked {(p.bakedTexture ? p.bakedTexture.name : "-")}");
+            foreach (var c in SceneLook.Volume.GetComponent<Volume>().profile.components)
+                s.AppendLine($"post {c.GetType().Name} active {c.active}: " + string.Join(", ", c.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(f => typeof(VolumeParameter).IsAssignableFrom(f.FieldType)).Select(f => (f.Name, p: (VolumeParameter)f.GetValue(c)))
+                    .Where(x => x.p.overrideState).Select(x => $"{x.Name} {x.p.GetType().GetProperty("value")?.GetValue(x.p)}")));
+            var cam = boot.World.Cam;
+            s.AppendLine($"camera fov {cam.fieldOfView}, position {cam.transform.position}, euler {cam.transform.eulerAngles}, post {cam.GetUniversalAdditionalCameraData().renderPostProcessing}, " +
+                         $"AA {cam.GetUniversalAdditionalCameraData().antialiasing}, clear {cam.clearFlags} {cam.backgroundColor}");
+            File.WriteAllText(Path.Combine(dir, "settings.txt"), s.ToString());
+
+            // every material on screen once: shader, base colour, texture, smoothness, metallic, emission
+            var m = new System.Text.StringBuilder();
+            foreach (var g in renderers.SelectMany(r => r.sharedMaterials.Where(x => x).Select(x => (x, r))).GroupBy(x => x.x).OrderBy(g => g.Key.shader.name))
+            {
+                var mat = g.Key;
+                string F(string p) => mat.HasProperty(p) ? mat.GetFloat(p).ToString("F2") : "-";
+                string C(string p) => mat.HasProperty(p) ? "#" + ColorUtility.ToHtmlStringRGB(mat.GetColor(p)) : "-";
+                m.AppendLine($"{mat.name} | {mat.shader.name} | base {C("_BaseColor")} tex {(mat.mainTexture ? mat.mainTexture.name : "-")} | smooth {F("_Smoothness")} metal {F("_Metallic")} " +
+                             $"metalmap {(mat.HasProperty("_MetallicGlossMap") && mat.GetTexture("_MetallicGlossMap") ? "yes" : "no")} | emission {(mat.IsKeywordEnabled("_EMISSION") ? C("_EmissionColor") : "off")} | " +
+                             $"{g.Count()} renderers, e.g. {g.First().r.name}");
+            }
+            File.WriteAllText(Path.Combine(dir, "materials.txt"), m.ToString());
         }
 
         static void Click(string label) => FindObjectsOfType<Button>(true).First(b => b.name == "Button:" + label).onClick.Invoke();

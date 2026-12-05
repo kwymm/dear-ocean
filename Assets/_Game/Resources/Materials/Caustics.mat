@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Scale: 2.2
+    - _Scale: 2.8
     - _Speed: 1
     m_Colors:
     - _BaseColor: {r: 0.85, g: 1, b: 1, a: 0.45}
