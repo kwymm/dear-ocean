@@ -1,0 +1,15 @@
+Prompt:
+Create a single complete centered low planter clump, uncropped, 3/4 front view about 20 degrees above, flat bottom, on a plain solid #F5F1EA background. No pot, soil, ground, shadows, water, text or logos. Even soft studio lighting without cast shadows or strong specular hotspots. Match the main tank planter in the first two references and the plant style in the remaining references; leaves thin and waxy, petals soft. Lush rounded green glossy leaves with small pink flower clusters, 0.5 m tall and 0.8 m wide. High-quality polished stylized 3D game asset, charming miniature proportions, refined rounded silhouettes, clean and detailed geometry, rich harmonious colors, carefully defined surface materials, subtle surface variation, smooth curved edges, premium cozy game aesthetic, material-aware highlights, crisp and readable details. Avoid matte clay appearance, chunky primitive shapes, excessive simplification, muddy colors, flat shading, melted geometry, and photorealistic textures. Do not copy any existing game's assets or exact scenes.
+
+Reference inputs:
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-04/overview_2.png
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-05/background_1.png
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-03/plants_1.png
+C:/Users/woo/Desktop/코딩/app01/art/concepts/shrub_hydrangea_lavender.png
+C:/Users/woo/AppData/Local/Temp/claude/2c81a31b19905d2e/7d42ca21-686d-462b-8f80-3250eb91a4f4/scratchpad/refsheets/refs_1.jpg
+
+Private folder files represented in refs_1.jpg:
+KakaoTalk_20261202_194511771.jpg
+KakaoTalk_20261202_194511771_01.jpg
+KakaoTalk_20261202_194511771_02.jpg
+KakaoTalk_20261202_194511771_03.jpg

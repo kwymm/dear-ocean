@@ -130,6 +130,142 @@ namespace DearOcean
             return t;
         }
 
+        // ---- button styles: the user picked two of the HUD mockups (2026-12-05) and switches them in 설정 ----
+        // 0 = cream marble and brass (art/mockups/2026-12-05/hud_1_*, the default), 1 = pearl and seashell (hud_2_*).
+        // The plates are Codex pictures (art/concepts/ui1_*, ui2_*, cut out by tools/ui_pieces.py into Resources/UI);
+        // style 1's icons are the same drawings recoloured (*_pearl). The choice is a PlayerPrefs key, not in the save.
+        public enum Piece { Plaque, Square, Round }
+        const string StyleKey = "ui.buttonStyle";
+        static int style = -1;
+        public static int Style => style >= 0 ? style : style = Mathf.Clamp(PlayerPrefs.GetInt(StyleKey, 0), 0, 1);
+        public static readonly string[] StyleNames = { "대리석·황동", "진주·조개" };
+        sealed class Skin { public Image img; public Piece piece; public Color bg, tint, fg; public Text text; }
+        static readonly List<Skin> skins = new List<Skin>();
+        static readonly List<(Image img, string id)> icons = new List<(Image, string)>();
+        static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>();
+
+        static Color StyleInk => Style == 0 ? Ink : Palette.Hex("#5A4672");
+
+        // a picture in Resources/UI as a sprite; a plaque keeps its round ends when stretched (160 px tall, ends 80 px)
+        static Sprite Art(string id, bool plaque = false)
+        {
+            if (art.TryGetValue(id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("UI/" + id);
+            if (tex) tex.wrapMode = TextureWrapMode.Clamp;
+            return art[id] = !tex ? null : Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0,
+                SpriteMeshType.FullRect, plaque ? new Vector4(80, 80, 80, 80) : Vector4.zero);
+        }
+
+        static void Apply(Skin k)
+        {
+            var name = k.piece == Piece.Plaque ? "plaque" : k.piece == Piece.Square ? "square" : "round";
+            var sprite = Art($"ui{Style + 1}_{name}", k.piece == Piece.Plaque);
+            if (sprite)
+            {
+                k.img.sprite = sprite;
+                k.img.type = k.piece == Piece.Plaque ? Image.Type.Sliced : Image.Type.Simple;
+                k.img.preserveAspect = k.piece != Piece.Plaque;
+                k.img.pixelsPerUnitMultiplier = 1.6f; // the 80 px ends drawn 50 units wide: a plaque 100 units tall as drawn
+                k.img.color = k.tint;
+                if (k.text) k.text.color = StyleInk;
+            }
+            else // no picture yet: the flat look
+            {
+                k.img.sprite = k.piece == Piece.Round ? Circle : Rounded;
+                k.img.type = k.piece == Piece.Round ? Image.Type.Simple : Image.Type.Sliced;
+                k.img.pixelsPerUnitMultiplier = 0.5f;
+                k.img.color = k.bg;
+                if (k.text) k.text.color = k.fg;
+            }
+        }
+
+        // a plate of the current style; tint carries the meaning of the old flat colours (Sky, Coral …) as a light wash
+        static Image Skinned(Image img, Piece piece, Color bg, Color tint, Text text = null, Color? fg = null)
+        {
+            var k = new Skin { img = img, piece = piece, bg = bg, tint = tint, text = text, fg = fg ?? Ink };
+            skins.Add(k);
+            Apply(k);
+            return img;
+        }
+
+        static Color Wash(Color c) => new Color(Mathf.Lerp(1, c.r, 0.4f), Mathf.Lerp(1, c.g, 0.4f), Mathf.Lerp(1, c.b, 0.4f), c.a);
+
+        // a plain plaque (a place name, a title) with its text
+        public static Text Plaque(Transform parent, string name, int size, Color flatBg, Color flatInk)
+        {
+            var img = Img(parent, flatBg, null, name);
+            img.raycastTarget = false;
+            var t = Label(img.transform, "", size, flatInk, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.RT().Fill(18);
+            Skinned(img, Piece.Plaque, flatBg, Color.white, t, flatInk);
+            return t;
+        }
+
+        // a content card (an item, a diary page) keeps the flat look of its own
+        public static Button Plain(this Button b)
+        {
+            var k = skins.Find(x => x.img == b.targetGraphic);
+            if (k != null)
+            {
+                skins.Remove(k);
+                k.img.sprite = Rounded;
+                k.img.type = Image.Type.Sliced;
+                k.img.pixelsPerUnitMultiplier = 0.5f;
+                k.img.color = k.bg;
+                if (k.text) k.text.color = k.fg;
+            }
+            return b;
+        }
+
+        public static void SetStyle(int style)
+        {
+            UIKit.style = Mathf.Clamp(style, 0, 1);
+            PlayerPrefs.SetInt(StyleKey, Style);
+            PlayerPrefs.Save();
+            skins.RemoveAll(k => !k.img);
+            icons.RemoveAll(i => !i.img);
+            foreach (var k in skins) Apply(k);
+            foreach (var (img, id) in icons) img.sprite = IconArt(id);
+        }
+
+        static Sprite IconArt(string id) => Style == 1 && Art(id + "_pearl") ? Art(id + "_pearl") : Art(id);
+
+        static Image IconImage(Transform parent, string id, float size, Vector2 anchor, Vector2 pos)
+        {
+            var sprite = IconArt(id);
+            if (!sprite) return null;
+            var pic = Img(parent, Color.white, sprite, "Icon:" + id);
+            pic.raycastTarget = false;
+            pic.preserveAspect = true;
+            pic.RT().At(anchor, pos, new Vector2(size, size));
+            icons.Add((pic, id));
+            return pic;
+        }
+
+        // a round plate with an icon and its name on a small plaque under it (나가기, 꾸미기, 화면만 보기, 전체 보기)
+        public static Button IconButton(Transform parent, string label, string icon, Action onClick, float size, int fontSize = 30)
+        {
+            var img = Img(parent, Ivory, Circle, "Button:" + label);
+            img.type = Image.Type.Simple;
+            Skinned(img, Piece.Round, Ivory, Color.white);
+            img.RT().sizeDelta = new Vector2(size, size);
+            var b = img.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            var colors = b.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            b.colors = colors;
+            IconImage(img.transform, icon, size * 0.62f, new Vector2(0.5f, 0.5f), new Vector2(0, size * 0.04f));
+            var name = Plaque(img.transform, "Name", fontSize, new Color(0.24f, 0.2f, 0.17f, 0.75f), Color.white);
+            name.text = label;
+            name.transform.parent.RT().At(new Vector2(0.5f, 0), new Vector2(0, -34), new Vector2(Mathf.Max(size * 1.2f, label.Length * fontSize * 1.05f + 56), fontSize + 30));
+            b.onClick.AddListener(() =>
+            {
+                Sfx.Click();
+                onClick?.Invoke();
+            });
+            return b;
+        }
+
         public static Button Button(Transform parent, string label, Action onClick, Color? bg = null, int size = 40, Color? fg = null)
         {
             var img = Img(parent, bg ?? Ivory, null, "Button:" + label);
@@ -143,11 +279,14 @@ namespace DearOcean
             colors.disabledColor = new Color(0.8f, 0.8f, 0.8f, 0.6f);
             b.colors = colors;
             var t = Label(img.transform, label, size, fg ?? Ink);
-            t.RT().Fill(8);
-            if (label == "일기장" || label == "가방" || label == "도감" || label == "설정")
+            t.RT().Fill(16);
+            bool hud = HudArt.ContainsKey(label);
+            Skinned(img, hud ? Piece.Square : Piece.Plaque, bg ?? Ivory, hud ? Color.white : Wash(bg ?? Ivory), t, fg ?? Ink);
+            if (hud)
             {
-                t.fontSize = 30;
-                t.RT().Place(new Vector2(0, 0), new Vector2(1, 0.4f), new Vector2(4, 5), new Vector2(-4, 0));
+                t.fontSize = 28;
+                t.fontStyle = FontStyle.Bold;
+                t.RT().Place(new Vector2(0, 0.08f), new Vector2(1, 0.36f), new Vector2(10, 0), new Vector2(-10, 0));
                 HudIcon(img.transform, label);
             }
             b.onClick.AddListener(() =>
@@ -175,14 +314,7 @@ namespace DearOcean
         {
             // the picked icon art (art/mockups/2026-12-03/icons_1.png, cut out by tools/icon_cutout.py); the drawn
             // marks below stay for an icon that has no picture yet
-            var art = Resources.Load<Texture2D>("UI/" + HudArt[label]);
-            if (art)
-            {
-                var pic = Img(parent, Color.white, Sprite.Create(art, new Rect(0, 0, art.width, art.height), new Vector2(0.5f, 0.5f)), "HudIcon");
-                pic.raycastTarget = false;
-                pic.RT().At(new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(72, 72));
-                return;
-            }
+            if (IconImage(parent, HudArt[label], 78, new Vector2(0.5f, 1), new Vector2(0, -14))) return;
             var r = Rect(parent, "HudIcon").At(new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(62, 62));
             var ink = Palette.Hex("#806758");
             if (label == "설정")
@@ -213,7 +345,14 @@ namespace DearOcean
         }
 
         public static void SetLabel(this Button b, string text) => b.GetComponentInChildren<Text>().text = text;
-        public static void SetColor(this Button b, Color c) => ((Image)b.targetGraphic).color = c;
+        public static void SetColor(this Button b, Color c)
+        {
+            var k = skins.Find(x => x.img == b.targetGraphic);
+            if (k == null) { ((Image)b.targetGraphic).color = c; return; }
+            k.bg = c;
+            k.tint = Wash(c);
+            Apply(k);
+        }
 
         public static InputField Input(Transform parent, string placeholder, bool multiline, int limit, int size = 38)
         {

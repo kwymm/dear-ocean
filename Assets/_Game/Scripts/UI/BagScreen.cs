@@ -146,7 +146,7 @@ namespace DearOcean
         public Button Cell(Transform parent, ItemInstance item, Action onClick)
         {
             bool isSelected = selected != null && selected.id == item.id && root.activeSelf;
-            var b = Button(parent, "", onClick, isSelected ? Sky : Ivory, 28);
+            var b = Button(parent, "", onClick, isSelected ? Sky : Ivory, 28).Plain();
             var label = b.GetComponentInChildren<Text>();
             label.text = item.name;
             label.fontSize = 30;

@@ -68,7 +68,7 @@ namespace DearOcean
                 if (!Categories.InGroup(t.category, group)) continue;
                 if (query.Length > 0 && (entry == null || !t.baseName.Contains(query))) continue; // unknown names stay hidden
                 int number = i + 1;
-                var b = Button(grid, "", () => ShowDetail(t, number), entry == null ? Line : Ivory, 28);
+                var b = Button(grid, "", () => ShowDetail(t, number), entry == null ? Line : Ivory, 28).Plain();
                 var label = b.GetComponentInChildren<Text>();
                 label.text = entry == null ? $"No.{number:000}" : t.baseName;
                 label.fontSize = 30;
@@ -119,7 +119,7 @@ namespace DearOcean
     {
         readonly UiRoot ui;
         readonly GameObject root;
-        readonly Button sound, effects;
+        readonly Button sound, effects, look;
 
         public bool IsOpen => root.activeSelf;
 
@@ -127,13 +127,15 @@ namespace DearOcean
         {
             this.ui = ui;
             var body = Sheet(ui.safe, "설정", () => root.SetActive(false), out root, out _, out var card);
-            card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 710));
+            card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 860));
             var col = Column(body, 20);
             col.Fill();
             sound = Button(col, "", () => Toggle(s => s.soundOn = !s.soundOn), Ivory, 40);
             sound.Pref(130);
             effects = Button(col, "", () => Toggle(s => s.reduceEffects = !s.reduceEffects), Ivory, 40);
             effects.Pref(130);
+            look = Button(col, "", () => { SetStyle(1 - Style); Refresh(); }, Ivory, 40); // the user's pick: both, 1번 first
+            look.Pref(130);
             Label(col, "일기는 이 기기에만 저장되고, 아이템 추첨에는 쓰이지 않아요.", 32, InkSoft).Pref(120);
             root.SetActive(false);
         }
@@ -159,6 +161,7 @@ namespace DearOcean
             var s = ui.game.Data.settings;
             sound.SetLabel("소리  " + (s.soundOn ? "켜짐" : "꺼짐"));
             effects.SetLabel("효과 줄이기  " + (s.reduceEffects ? "켜짐" : "꺼짐"));
+            look.SetLabel("버튼 모양  " + StyleNames[Style]);
         }
     }
 }

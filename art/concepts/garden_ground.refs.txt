@@ -1,0 +1,21 @@
+Prompt:
+Create a square at least 1536px if possible top-down orthographic painted garden ground map, 64 m across. A perfectly centered circular region 36% of image width is plain even lawn green, with nothing drawn inside. A straight pale stone slab path 9% of image width runs from bottom edge of that circle to bottom edge of image. Outside the circle: soft mossy lawn, rich yet calm flat flower beds and carpets of lavender and pink hydrangea blossoms, white daisies, curving stepping stones, small flat lavender stones, clover, tiny flowers, dark moss patches. Use the color and mood of the references. Flat ground only, no trees, crowns, tall bushes, buildings, furniture, or raised objects. All four borders fade to identical plain even lawn green. Even soft light, no shadows, perspective, vignette, text, logos. High-quality polished stylized 3D game asset, charming miniature proportions, refined rounded silhouettes, clean and detailed geometry, rich harmonious colors, carefully defined surface materials, subtle surface variation, smooth curved edges, premium cozy game aesthetic, material-aware highlights, crisp and readable details. Avoid matte clay appearance, chunky primitive shapes, excessive simplification, muddy colors, flat shading, melted geometry, and photorealistic textures. Do not copy any existing game's assets or exact scenes. CRITICAL: absolutely no bushes, no domed flower heads, no large leaves, no 3D plant clumps; flowers must be tiny flattened petals scattered directly on lawn, viewed precisely vertically, like a painted texture. The central empty circular lawn must be 36% of full width, precisely centered at image center. Draw no raised or shadowed objects.
+
+Reference inputs:
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-05/background_1.png
+C:/Users/woo/Desktop/코딩/app01/art/concepts/tex_lawn_garden.png
+C:/Users/woo/Desktop/코딩/app01/art/concepts/shrub_hydrangea_lavender.png
+C:/Users/woo/AppData/Local/Temp/claude/2c81a31b19905d2e/7d42ca21-686d-462b-8f80-3250eb91a4f4/scratchpad/refsheets/refs_1.jpg
+C:/Users/woo/AppData/Local/Temp/claude/2c81a31b19905d2e/7d42ca21-686d-462b-8f80-3250eb91a4f4/scratchpad/refsheets/refs_2.jpg
+
+Private folder files represented in refs_1.jpg:
+KakaoTalk_20261202_194511771.jpg
+KakaoTalk_20261202_194511771_01.jpg
+KakaoTalk_20261202_194511771_02.jpg
+KakaoTalk_20261202_194511771_03.jpg
+
+Private folder files represented in refs_2.jpg:
+KakaoTalk_20261202_194511771_04.jpg
+KakaoTalk_20261202_194511771_05.jpg
+KakaoTalk_20261202_194511771_06.jpg
+KakaoTalk_20261202_194511771_07.jpg

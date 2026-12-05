@@ -1,0 +1,21 @@
+Prompt:
+Create a single eye icon for view only. Draw only the icon, no frame or plate, match the first reference icon set's outline, warm orange-brown colours, cream highlights and shading. Front view straight on, centred and whole with wide background margin, square PNG at least 1024 px. Flat solid magenta #FF00FF everywhere outside the piece, no shadow, glow or gradient on background, no magenta or hot pink inside. Soft even top light, no drop shadow. No text, letters, numbers or logos. Original design, do not copy existing games. High-quality polished stylized 3D game asset, charming miniature proportions, refined rounded silhouettes, clean and detailed geometry, rich harmonious colors, carefully defined surface materials, subtle surface variation, smooth curved edges, premium cozy game aesthetic, material-aware highlights, crisp and readable details. Avoid matte clay appearance, chunky primitive shapes, excessive simplification, muddy colors, flat shading, melted geometry, and photorealistic textures.
+
+Reference files passed (one per line):
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-03/icons_1.png
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-05/hud_1_tank.png
+C:/Users/woo/Desktop/코딩/app01/art/mockups/2026-12-05/hud_1_map.png
+C:/Users/woo/AppData/Local/Temp/claude/2c81a31b19905d2e/7d42ca21-686d-462b-8f80-3250eb91a4f4/scratchpad/refsheets/refs_1.jpg
+C:/Users/woo/AppData/Local/Temp/claude/2c81a31b19905d2e/7d42ca21-686d-462b-8f80-3250eb91a4f4/scratchpad/refsheets/refs_2.jpg
+
+Files contained in refs_1.jpg:
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_01.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_02.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_03.jpg
+
+Files contained in refs_2.jpg:
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_04.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_05.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_06.jpg
+C:/Users/woo/Desktop/코딩/참고이미지/KakaoTalk_20261202_194511771_07.jpg

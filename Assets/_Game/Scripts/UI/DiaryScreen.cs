@@ -223,7 +223,7 @@ namespace DearOcean
                 var heading = string.IsNullOrWhiteSpace(d.title) ? Preview(d.content) : d.title;
                 var moodText = d.selectedMoods.Count > 0 ? "  ·  " + string.Join(", ", d.selectedMoods.Select(Moods.Label)) : "";
                 var batch = Game.FindBatch(d.rewardBatchId);
-                var card = Button(listContent, "", () => ShowDetail(id), Ivory, 36);
+                var card = Button(listContent, "", () => ShowDetail(id), Ivory, 36).Plain();
                 card.Pref(210);
                 var text = card.GetComponentInChildren<Text>();
                 text.alignment = TextAnchor.MiddleLeft;

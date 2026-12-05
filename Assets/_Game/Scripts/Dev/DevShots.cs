@@ -352,8 +352,18 @@ namespace DearOcean
             world.Observe(world.ViewOf("tank_b"));
             yield return new WaitForSeconds(2f);
             yield return Shot("12_observe_b");
+            // the second button style the user picked (설정 → 버튼 모양), then back to the first
+            UIKit.SetStyle(1);
+            yield return Shot("12b_observe_b_pearl");
+            world.BeginEdit();
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("12c_edit_pearl");
+            world.EndEdit();
             world.ExitToMap();
             world.ShowOpening();
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("12d_map_pearl");
+            UIKit.SetStyle(0);
 
             // the three first tanks (one per size) in every shell style, then once more
             foreach (var pass in new[] { TankStyles.All.Length, 1 })

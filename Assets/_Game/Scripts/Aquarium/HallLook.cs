@@ -23,16 +23,16 @@ namespace DearOcean
         public static readonly Color Wall = H("#ECE2D7");
         internal static readonly Color Lavender = H("#C9C1E3"), Pale = H("#F1EDF5"), Grout = H("#F8F6FB"),
             Trim = H("#F6F0E8"), Skirting = H("#B8B1C9"), Stone = H("#9BA1BB"), StoneTrim = H("#D8D2E2"),
-            Brass = H("#A9834F"), Lamp = H("#FFC072"), Leaf = H("#5F9F4F"), Leaf2 = H("#86BC5E"),
-            Bloom = H("#A98BE2"), Bloom2 = H("#CDB9F3"), Planter = H("#E6DDD2"), Wood = H("#B98C63"),
+            Brass = H("#A9834F"), Lamp = H("#FFC072"),
+            Planter = H("#E6DDD2"), Wood = H("#B98C63"),
             Bark = H("#8A6446"), Soil = H("#6B5A48");
 
         // Smoothness (and metal) per palette colour: matte walls, satin trim and planters, polished stone columns, brass
         public static void Finishes()
         {
             foreach (var c in new[] { Wall, Soil, Bark }) Mats.Finish(c, 0.08f);
-            foreach (var c in new[] { Trim, Planter, Skirting, Bloom, Bloom2 }) Mats.Finish(c, 0.28f);
-            foreach (var c in new[] { Leaf, Leaf2, Wood, StoneTrim }) Mats.Finish(c, 0.4f);
+            foreach (var c in new[] { Trim, Planter, Skirting }) Mats.Finish(c, 0.28f);
+            foreach (var c in new[] { Wood, StoneTrim }) Mats.Finish(c, 0.4f);
             Mats.Finish(Stone, 0.6f);
             Mats.Finish(Brass, 0.62f, 0.85f);
         }
@@ -55,7 +55,7 @@ namespace DearOcean
             const float mean = 0.9f; // the maps' mean (tools/texture_tile.py DETAIL_MEAN)
             var maps = new Dictionary<Material, (string id, float metres)>
             {
-                [Mats.Lit(Wall)] = ("hall_wall", 2f), [Mats.Lit(Stone)] = ("hall_column", 1f), [Mats.Lit(Lawn)] = ("garden_lawn", 3f),
+                [Mats.Lit(Wall)] = ("hall_wall", 2f), [Mats.Lit(Stone)] = ("hall_column", 1f), [Mats.Lit(Lawn)] = (Ground, GroundSize),
             };
             foreach (var r in room.GetComponentsInChildren<MeshRenderer>())
             {
@@ -80,6 +80,12 @@ namespace DearOcean
                 var tex = Resources.Load<Texture2D>("Textures/" + map.id);
                 if (!tex) continue;
                 m.mainTexture = tex;
+                if (map.id == Ground) // one painting, not a repeating map: centred on the terrace, white so it shows as painted
+                {
+                    m.mainTextureOffset = GroundCentre;
+                    m.color = Color.white;
+                    continue;
+                }
                 m.color /= mean;
             }
         }
@@ -489,7 +495,16 @@ namespace DearOcean
             return b.Done("Arch band");
         }
 
-        // The lawn round the terrace (Codex moss texture, Surfaces); what grows on it is painted (GardenCards)
+        // The garden's ground: one Codex painting from above (art/concepts/garden_ground.png), GroundSize metres across with
+        // the terrace in its middle, its border plain lawn that runs on to the lawn's edge (clamped). The user asked for one
+        // background picture put in as it is, as the cards alone left the lawn looking empty (2026-12-05).
+        // (tools/garden_ground.py measured its plain middle: 0.48 of the width across, which is set to the hedge round
+        // the terrace, 12.5 m out; its centre a little above the picture's)
+        const string Ground = "garden_ground";
+        const float GroundSize = 52f;
+        static readonly Vector2 GroundCentre = new Vector2(0.504f, 1 - 0.456f);
+
+        // The lawn round the terrace (the ground painting, Surfaces); what grows on it is painted (GardenCards)
         static void GardenRing(Transform room, float edge)
         {
             Put(room, Cylinder(48), V(0, Garden - 0.06f, 0), V(120, 0.05f, 120), Mats.Lit(Lawn));
@@ -501,10 +516,11 @@ namespace DearOcean
         // at the sides, over the back wall and at the garden's far edge; nothing tall in front, between the map camera and
         // the railing, and nothing on the stairs' way out. Built at run time (not in the golden scene): one mesh and one
         // draw per kind, unlit, so there is nothing to bake.
-        enum Card { Tree, Lavender, Pink, Daisy, Rock }
+        enum Card { Tree, Lavender, Pink, Daisy, Rock, PlanterLavender, PlanterPink, Fern }
         static readonly (string texture, float height)[] Cards =
         {
             ("garden_tree", 4.5f), ("garden_hydrangea_lavender", 1.1f), ("garden_hydrangea_pink", 1.1f), ("garden_daisy", 0.4f), ("garden_rock", 1.0f),
+            ("planter_lavender", 0.5f), ("planter_pink", 0.5f), ("planter_fern", 0.45f),
         };
 
         static float Rand(int i) => Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.547f, 1f);
@@ -543,7 +559,15 @@ namespace DearOcean
             // the garden's far edge, seen past the tanks
             for (float a = 0; a < 360; a += 18)
                 if (!Front(a, 60)) Add(Card.Tree, a + Rand(n) * 8, 24f + Rand(n + 1) * 6f, 1.2f + Rand(n + 2) * 0.4f, 0.8f);
+            // the main tank's planter (Atrium): leafy clumps with lavender and pink flowers on its soil ring, as in the picked map
+            int ring = placed.Count;
+            for (int i = 0; i < 22; i++)
+                Add(i % 2 == 0 ? Card.Fern : i % 4 == 1 ? Card.PlanterLavender : Card.PlanterPink, i * (360f / 22) + Rand(n) * 6,
+                    Floor1.MainTankRadius + 0.5f + Rand(n + 1) * 0.35f, 0.9f + Rand(n + 2) * 0.3f);
+            for (int i = ring; i < placed.Count; i++) placed[i] = (placed[i].kind, placed[i].foot + Vector3.up * (0.63f - Garden), placed[i].scale, placed[i].tint);
 
+            var ground = Resources.Load<Texture2D>("Textures/" + Ground);
+            if (ground) ground.wrapMode = TextureWrapMode.Clamp; // its edge colour runs on past the painting
             var root = new GameObject("Garden").transform;
             root.SetParent(parent, false);
             var src = Resources.Load<Material>("Materials/GardenCard");
@@ -625,15 +649,10 @@ namespace DearOcean
             shine.Clear(); // the atrium is built first: the pools and shadows of the floor start here
             shade.Clear();
             Shade(at, Vector2.one * (radius + 1.55f), 0);
-            // the planter, with bushes and flowers round its top
+            // the planter; its plants are painted cards (GardenCards)
             Put(room, round, at + up * 0.3f, Ring(radius + 1.2f, 0.3f), Mats.Lit(Planter));
             Put(room, round, at + up * baseTop, Ring(radius + 1.3f, 0.035f), Mats.Lit(Trim));
             Put(room, round, at + up * (baseTop + 0.03f), Ring(radius + 1.1f, 0.02f), Mats.Lit(Soil));
-            for (int i = 0; i < 24; i++)
-                Put(room, Blob(), at + Dir(i * 15f + 6) * (radius + 0.6f) + up * 0.8f, V(0.75f, 0.5f, 0.6f), Mats.Lit(i % 2 == 0 ? Leaf : Leaf2), V(0, i * 15f, 0), decor: true);
-            for (int i = 0; i < 12; i++)
-                for (int j = 0; j < 3; j++)
-                    Put(room, Blob(), at + Dir(i * 30f + 17 + j * 4) * (radius + 0.65f + 0.08f * j) + up * (1.02f + 0.04f * j), S(0.17f), Mats.Lit(j == 1 ? Bloom2 : Bloom), decor: true);
             // the water: the inside of the far wall glows (front faces culled), deep at the floor, bright under the surface,
             // with caustics and beams (TankWater); sand, rocks, corals and fish in front of it
             Put(room, Cylinder(48, false), at + up * ((baseTop + glassTop) / 2), Ring(radius - 0.05f, (glassTop - baseTop) / 2),
