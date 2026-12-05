@@ -269,6 +269,10 @@ namespace DearOcean
             Click("가방");
             yield return new WaitForSeconds(0.5f);
             yield return Shot("05_bag");
+            ui.bag.ShowDetail(game.Data.items.First(i => i.location == ItemLocation.BAG));
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("06_item");
+            FindObjectsOfType<Button>().First(b => b.name == "Button:닫기" && b.gameObject.activeInHierarchy).onClick.Invoke();
             ui.bag.Close();
 
             world.Observe(world.ViewOf("tank_c"));
@@ -363,6 +367,10 @@ namespace DearOcean
             world.ShowOpening();
             yield return new WaitForSeconds(1.5f);
             yield return Shot("12d_map_pearl");
+            Click("가방");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("12e_bag_pearl");
+            ui.bag.Close();
             UIKit.SetStyle(0);
 
             // the three first tanks (one per size) in every shell style, then once more
@@ -385,6 +393,12 @@ namespace DearOcean
             Click("도감");
             yield return new WaitForSeconds(0.5f);
             yield return Shot("11_dex");
+            Click("설정");
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("13_settings");
+            ui.Confirm("이 기록을 지울까요?\n글과 감정은 사라지고, 아이템은 가방과 수조에 그대로 남아요.", "지우기", () => { });
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("14_confirm");
             Application.Quit();
         }
     }

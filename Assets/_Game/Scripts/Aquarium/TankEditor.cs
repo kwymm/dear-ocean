@@ -54,6 +54,14 @@ namespace DearOcean
 
         public bool Contains(string itemId) => Session != null && Session.placements.Any(p => p.itemId == itemId);
 
+        // picked from the panel's list of the tank's items (small ones are hard to tap in the water)
+        public void Select(string itemId)
+        {
+            if (!Contains(itemId)) return;
+            SelectedId = itemId;
+            Changed?.Invoke();
+        }
+
         void Rebuild()
         {
             View.Show(Session.placements, Session.themeId, true, game);

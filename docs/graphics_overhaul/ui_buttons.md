@@ -37,3 +37,5 @@
 ![지도](ui_buttons/map_view.jpg)
 
 ![꾸미기](ui_buttons/edit_view.jpg)
+
+팝업 창(가방, 꾸미기 판, 일기장, 도감, 설정, 확인 창)도 같은 두 모양의 틀을 씁니다: [ui_popups.md](ui_popups.md).

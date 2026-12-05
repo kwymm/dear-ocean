@@ -13,6 +13,7 @@ namespace DearOcean
         Game Game => ui.game;
         readonly GameObject root, detail;
         readonly Text progress, detailText;
+        readonly RectTransform detailPic;
         readonly RectTransform grid;
         readonly InputField search;
         readonly List<Button> groupButtons = new List<Button>();
@@ -36,13 +37,15 @@ namespace DearOcean
             search = Input(col, "이름으로 찾기", false, 20, 36);
             search.Pref(100);
             search.onValueChanged.AddListener(_ => Refresh());
-            grid = Scroll(col, true, new Vector2(226, 270), 14);
+            grid = Scroll(col, true, new Vector2(210, 264), 14);
             grid.parent.parent.Pref(-1, -1, 1);
             root.SetActive(false);
 
             var dbody = Sheet(ui.safe, "도감", () => detail.SetActive(false), out detail, out _, out var dcard);
-            dcard.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200, 760));
+            dcard.At(new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(1300, 780));
+            Tile(dbody, null, null, false, out detailPic).RT().At(new Vector2(0, 1), Vector2.zero, new Vector2(300, 300));
             detailText = Label(dbody, "", 38, Ink, TextAnchor.UpperLeft);
+            detailText.RT().Place(Vector2.zero, Vector2.one, new Vector2(330, 0), Vector2.zero);
             detail.SetActive(false);
         }
 
@@ -68,19 +71,15 @@ namespace DearOcean
                 if (!Categories.InGroup(t.category, group)) continue;
                 if (query.Length > 0 && (entry == null || !t.baseName.Contains(query))) continue; // unknown names stay hidden
                 int number = i + 1;
-                var b = Button(grid, "", () => ShowDetail(t, number), entry == null ? Line : Ivory, 28).Plain();
-                var label = b.GetComponentInChildren<Text>();
-                label.text = entry == null ? $"No.{number:000}" : t.baseName;
-                label.fontSize = 30;
-                label.alignment = TextAnchor.LowerCenter;
-                label.RT().Fill(14);
-                Icon(b.transform, Palette.Hex(t.palette[0]), Palette.Hex(t.palette[t.palette.Count - 1]), 150, entry == null, t.prefabKey);
+                // a tile with the creature's picture; one not yet found shows its dark shape and its number
+                Tile(grid, entry == null ? $"No.{number:000}" : t.baseName, () => ShowDetail(t, number), false, out var plate);
+                var pic = Icon(plate, Palette.Hex(t.palette[0]), Palette.Hex(t.palette[t.palette.Count - 1]), 150, entry == null, t.prefabKey, t.id);
+                pic.RT().Place(new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
                 if (entry != null && !entry.seen)
                 {
-                    var dot = Img(b.transform, Coral, null, "New");
+                    var dot = Img(plate, Coral, Circle, "New");
                     dot.raycastTarget = false;
-                    dot.RT().At(new Vector2(1, 1), new Vector2(-6, -6), new Vector2(92, 46));
-                    Label(dot.transform, "NEW", 26, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    dot.RT().At(Vector2.one, new Vector2(-8, -8), new Vector2(30, 30));
                 }
             }
         }
@@ -88,6 +87,10 @@ namespace DearOcean
         void ShowDetail(ItemTemplate t, int number)
         {
             var entry = Game.Discovery(t.id);
+            var old = detailPic.Find("Icon");
+            if (old) Shapes.Kill(old.gameObject);
+            Icon(detailPic, Palette.Hex(t.palette[0]), Palette.Hex(t.palette[t.palette.Count - 1]), 150, entry == null, t.prefabKey, t.id)
+                .RT().Place(new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
             if (entry == null)
             {
                 detailText.text = $"No.{number:000}  ·  {Categories.Label(t.category)}\n\n아직 만나지 못한 생물이에요.\n일기를 쓰다 보면 언젠가 만날 수 있을 거예요.";
@@ -127,7 +130,7 @@ namespace DearOcean
         {
             this.ui = ui;
             var body = Sheet(ui.safe, "설정", () => root.SetActive(false), out root, out _, out var card);
-            card.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 860));
+            card.At(new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(1100, 720));
             var col = Column(body, 20);
             col.Fill();
             sound = Button(col, "", () => Toggle(s => s.soundOn = !s.soundOn), Ivory, 40);

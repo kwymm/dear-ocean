@@ -15,10 +15,10 @@ namespace DearOcean
         Game Game => ui.game;
         readonly GameObject root, detail;
         readonly RectTransform card, grid;
-        readonly Text title, summary, pageLabel, selectedLabel;
+        readonly Text title, pageLabel, selectedLabel;
+        readonly RectTransform selectedPic, detailPic;
         readonly Button viewButton, sortButton, placeButton;
         readonly List<Button> groupButtons = new List<Button>();
-        readonly Image dim;
         string group = "ALL";
         BagView view = BagView.BAG;
         BagSort sort = BagSort.NEWEST;
@@ -34,43 +34,48 @@ namespace DearOcean
 
         public bool IsOpen => root.activeSelf || detail.activeSelf;
 
-        const float SideWidth = 360;
-
         public BagScreen(UiRoot ui)
         {
             this.ui = ui;
-            var body = Sheet(ui.safe, "나의 가방", Close, out root, out title, out card);
-            dim = root.GetComponent<Image>();
-            // landscape: the filters stack in a side column, the grid and its bars fill the rest
-            var side = Column(body, 16);
-            side.Place(Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(SideWidth, 0));
-            summary = Label(side, "", 34, InkSoft, TextAnchor.MiddleLeft).Pref(100);
+            // the drawer on the right the user picked (mockup popup_3_bag, 2026-12-05): the map or the tank stays in view.
+            // Kinds on top, the items as pictures in a grid, the chosen one with its actions at the thumb's foot.
+            var body = Sheet(ui.safe, "나의 가방", Close, out root, out title, out card, drawer: true);
+            var col = Column(body, 14);
+            col.Fill();
+            var tabs = Row(col, 10).Pref(84);
             foreach (var (id, label) in Categories.Groups)
             {
                 var gid = id;
-                groupButtons.Add(Button(side, label, () => { group = gid; page = 0; Refresh(); }, Ivory, 34).Pref(88));
+                groupButtons.Add(Button(tabs, label, () => { group = gid; page = 0; Refresh(); }, Ivory, 30));
             }
-            viewButton = Button(side, "", () => { view = (BagView)(((int)view + 1) % 3); page = 0; Refresh(); }, Ivory, 32).Pref(88);
-            sortButton = Button(side, "", () => { sort = (BagSort)(((int)sort + 1) % 3); page = 0; Refresh(); }, Ivory, 32).Pref(88);
-            var col = Column(body, 16);
-            col.Place(Vector2.zero, Vector2.one, new Vector2(SideWidth + 24, 0), Vector2.zero);
-            grid = Scroll(col, true, new Vector2(226, 280), 14);
+            var opts = Row(col, 10).Pref(72);
+            opts.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            viewButton = Button(opts, "", () => { view = (BagView)(((int)view + 1) % 3); page = 0; Refresh(); }, Ivory, 26).Pref(-1, 250);
+            sortButton = Button(opts, "", () => { sort = (BagSort)(((int)sort + 1) % 3); page = 0; Refresh(); }, Ivory, 26).Pref(-1, 170);
+            Label(opts, "", 10).Pref(-1, 0, -1, 1);
+            Button(opts, "◀", () => { page--; Refresh(); }, Line, 28).Pref(-1, 84);
+            pageLabel = Label(opts, "", 26, InkSoft).Pref(-1, 80);
+            Button(opts, "▶", () => { page++; Refresh(); }, Line, 28).Pref(-1, 84);
+            grid = Scroll(col, true, new Vector2(170, 170), 14);
             grid.parent.parent.Pref(-1, -1, 1);
-            var pager = Row(col, 12).Pref(80);
-            Button(pager, "◀ 이전", () => { page--; Refresh(); }, Line, 32);
-            pageLabel = Label(pager, "", 32, InkSoft);
-            Button(pager, "다음 ▶", () => { page++; Refresh(); }, Line, 32);
-            var bar = Row(col, 12).Pref(120);
-            selectedLabel = Label(bar, "", 34, Ink, TextAnchor.MiddleLeft);
-            Button(bar, "상세 보기", () => { if (selected != null) ShowDetail(selected); }, Ivory, 34);
-            placeButton = Button(bar, "수조에 배치", Place, SkyDeep, 34, Color.white);
+            var bar = Row(col, 12).Pref(130);
+            bar.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            Tile(bar, null, null, false, out selectedPic).Pref(-1, 130);
+            selectedLabel = Label(bar, "", 30, Ink, TextAnchor.MiddleLeft).Pref(-1, 0, -1, 1);
+            selectedLabel.resizeTextForBestFit = true;
+            selectedLabel.verticalOverflow = VerticalWrapMode.Truncate;
+            selectedLabel.resizeTextMinSize = 20;
+            selectedLabel.resizeTextMaxSize = 30;
+            Button(bar, "상세", () => { if (selected != null) ShowDetail(selected); }, Ivory, 30).Pref(-1, 150);
+            placeButton = Button(bar, "수조에 배치", Place, SkyDeep, 30, Color.white).Pref(-1, 240);
             root.SetActive(false);
 
-            // detail popup
+            // detail window: the item's picture on the left
             var dbody = Sheet(ui.safe, "아이템 정보", () => detail.SetActive(false), out detail, out _, out var dcard);
-            dcard.At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 860));
+            dcard.At(new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(1360, 860));
+            Tile(dbody, null, null, false, out detailPic).RT().At(new Vector2(0, 1), Vector2.zero, new Vector2(300, 300));
             var dcol = Column(dbody, 18);
-            dcol.Fill();
+            dcol.Place(Vector2.zero, Vector2.one, new Vector2(330, 0), Vector2.zero);
             var renameRow = Row(dcol, 12).Pref(110);
             renameField = Input(renameRow, "이름", false, Game.MaxNameLength, 40);
             renameField.Pref(-1, 560);
@@ -103,8 +108,6 @@ namespace DearOcean
             page = 0;
             selected = null;
             title.text = picker ? "수조에 넣을 아이템" : "나의 가방";
-            card.Place(new Vector2(picker ? 0.36f : 0.03f, 0.03f), new Vector2(0.97f, 0.96f));
-            dim.color = picker ? Color.clear : Shade;
             root.transform.SetAsLastSibling();
             root.SetActive(true);
             Refresh();
@@ -118,8 +121,6 @@ namespace DearOcean
             if (picker) items.RemoveAll(i => ui.world.Editor.Contains(i.id));
             int pages = Mathf.Max(1, Mathf.CeilToInt(items.Count / (float)PageSize));
             page = Mathf.Clamp(page, 0, pages - 1);
-            int total = Game.Data.items.Count, fresh = Game.Data.items.FindAll(i => i.isNew).Count;
-            summary.text = $"보유 {total}개  ·  NEW {fresh}개  ·  가방 {Game.Data.items.FindAll(i => i.location == ItemLocation.BAG).Count}개";
             for (int i = 0; i < groupButtons.Count; i++) groupButtons[i].SetColor(Categories.Groups[i].id == group ? Sky : Ivory);
             viewButton.SetLabel(view switch { BagView.BAG => "가방에 있는 것", BagView.PLACED => "전시 중인 것", _ => "전체 보유" } + " ▼");
             sortButton.SetLabel(sort switch { BagSort.NAME => "이름순", BagSort.CATEGORY => "종류순", _ => "최신순" } + " ▼");
@@ -130,9 +131,10 @@ namespace DearOcean
             for (int i = page * PageSize; i < Mathf.Min(items.Count, (page + 1) * PageSize); i++)
             {
                 var item = items[i];
-                Cell(grid, item, () => Select(item));
+                Cell(grid, item, () => Select(item), false);
             }
             selectedLabel.text = selected == null ? "아이템을 골라 주세요" : selected.name;
+            Picture(selectedPic, selected);
             placeButton.SetLabel(picker ? "이 수조에 넣기" : "수조에 배치");
         }
 
@@ -143,27 +145,39 @@ namespace DearOcean
             Refresh();
         }
 
-        public Button Cell(Transform parent, ItemInstance item, Action onClick)
+        // an item's tile: its picture, named in the reveal and the diary (the bag shows the chosen one's name below);
+        // a small dot for new, a small tag for one on show in a tank
+        public Button Cell(Transform parent, ItemInstance item, Action onClick, bool named = true)
         {
             bool isSelected = selected != null && selected.id == item.id && root.activeSelf;
-            var b = Button(parent, "", onClick, isSelected ? Sky : Ivory, 28).Plain();
-            var label = b.GetComponentInChildren<Text>();
-            label.text = item.name;
-            label.fontSize = 30;
-            label.alignment = TextAnchor.LowerCenter;
-            label.RT().Fill(14);
-            Icon(b.transform, Palette.Hex(item.appearance.primaryColor), Palette.Hex(item.appearance.secondaryColor), 150, false, Game.Catalog.Get(item.templateId).prefabKey);
-            if (item.isNew) Tag(b.transform, "NEW", Coral, new Vector2(1, 1));
-            if (item.location == ItemLocation.PLACED) Tag(b.transform, "전시", SkyDeep, new Vector2(0, 1));
+            var b = Tile(parent, named ? item.name : null, onClick, isSelected, out var plate);
+            Picture(plate, item);
+            if (item.isNew)
+            {
+                var dot = Img(plate, Coral, Circle, "New");
+                dot.raycastTarget = false;
+                dot.RT().At(Vector2.one, new Vector2(-8, -8), new Vector2(30, 30));
+            }
+            if (item.location == ItemLocation.PLACED)
+            {
+                var tag = Img(plate, SkyDeep, null, "Shown");
+                tag.raycastTarget = false;
+                tag.RT().At(Vector2.zero, new Vector2(8, 8), new Vector2(64, 34));
+                Label(tag.transform, "전시", 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            }
             return b;
         }
 
-        static void Tag(Transform parent, string text, Color c, Vector2 corner)
+        // the item's picture filling a tile's plate (none: an empty plate)
+        void Picture(RectTransform plate, ItemInstance item)
         {
-            var tag = Img(parent, c, null, "Tag");
-            tag.raycastTarget = false;
-            tag.RT().At(corner, new Vector2(corner.x > 0 ? -6 : 6, -6), new Vector2(92, 46));
-            Label(tag.transform, text, 26, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var old = plate.Find("Icon");
+            if (old) Shapes.Kill(old.gameObject);
+            if (item == null) return;
+            var t = Game.Catalog.Get(item.templateId);
+            var pic = Icon(plate, Palette.Hex(item.appearance.primaryColor), Palette.Hex(item.appearance.secondaryColor), 150, false, t?.prefabKey ?? "fish", item.templateId);
+            pic.RT().Place(new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
+            pic.transform.SetAsFirstSibling();
         }
 
         void Place()
@@ -187,6 +201,7 @@ namespace DearOcean
             var tank = Game.FindTank(item.tankId);
             var where = item.location == ItemLocation.PLACED && tank != null ? $"{tank.name}에 전시 중" : "가방";
             renameField.text = item.name;
+            Picture(detailPic, item);
             detailInfo.text =
                 $"<b>{t?.baseName ?? item.templateId}</b>  ·  {Categories.Label(item.category)}\n" +
                 $"획득한 날  {LocalDate(item.createdAt)}\n" +

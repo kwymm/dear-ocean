@@ -22,7 +22,8 @@ namespace DearOcean
         Button bagButton, wholeButton;
         Text bagBadge, dexBadge;
         GameObject observeBar, editBar, chooser, confirm, unhide, rotateNotice;
-        Text observeTitle, editTitle, editHint, themeLabel, styleLabel, placeLabel;
+        Text observeTitle, editTitle, editHint, placeLabel;
+        RectTransform hudRight, editItems;
         string shownPlace;
         RectTransform chooserList;
         CanvasGroup group;
@@ -87,7 +88,7 @@ namespace DearOcean
             badge.RT().At(new Vector2(1, 1), new Vector2(14, 14), new Vector2(64, 64));
             bagBadge = Label(badge.transform, "", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            var right = Row(safe, 18);
+            var right = hudRight = Row(safe, 18);
             right.At(new Vector2(1, 1), new Vector2(-28, -24), new Vector2(318, 150));
             var dexButton = Button(right, "도감", () => dex.Open(), Lilac, 40);
             var dot = Img(dexButton.transform, Coral, Circle, "Badge");
@@ -120,22 +121,31 @@ namespace DearOcean
             IconButton(obs, "꾸미기", "icon_decorate", () => world.BeginEdit(), 190).RT().At(new Vector2(1, 0), new Vector2(-56, 72), new Vector2(190, 190));
             IconButton(obs, "화면만 보기", "icon_eye", () => SetHidden(true), 130, 28).RT().At(new Vector2(1, 0), new Vector2(-330, 72), new Vector2(130, 130));
 
-            var edit = Img(safe, new Color(1, 0.98f, 0.94f, 0.96f), null, "EditBar");
-            edit.RT().Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-AquariumWorld.EditPanelUnits - 20, 20), new Vector2(-20, -180));
+            // the decorating drawer the user picked (mockup popup_3_tank, 2026-12-05): the tank's name on the ribbon; its
+            // items as pictures, tap one to pick it (small ones are hard to tap in the water), after a tile that opens the
+            // bag; the actions as round icon buttons; 취소·저장 at the panel's foot
+            var edit = Panel(safe, "EditBar");
+            edit.RT().Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-AquariumWorld.EditPanelUnits - 30, 20), new Vector2(-30, -70));
             editBar = edit.gameObject;
-            // one line per label (they wrapped at 38 in a third of the panel), 취소·저장 at the panel's foot
-            var col = Column(edit.transform, 14, 24);
+            editTitle = Ribbon(edit.transform, "");
+            var col = Column(Rect(edit.transform, "Body").Place(Vector2.zero, Vector2.one, new Vector2(48, 44), new Vector2(-48, -96)), 14);
             col.Fill();
-            editTitle = Label(col, "", 36, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).Pref(56);
-            editHint = Label(col, "", 30, InkSoft, TextAnchor.MiddleLeft).Pref(80);
-            Button(col, "가방에서 넣기", () => bag.OpenPicker(), Mint, 34).Pref(104);
-            var r1 = Row(col, 14).Pref(104);
-            themeLabel = Button(r1, "테마", () => world.Editor.NextTheme(), Lilac, 28).GetComponentInChildren<Text>();
-            styleLabel = Button(r1, "모양", () => world.Editor.NextStyle(), Peach, 28).GetComponentInChildren<Text>();
-            var r2 = Row(col, 14).Pref(104);
-            Button(r2, "회전", () => world.Editor.Rotate(), Color.white, 32);
-            Button(r2, "크기", () => world.Editor.CycleScale(), Color.white, 32);
-            Button(r2, "가방으로", () => world.Editor.Recall(), Color.white, 32);
+            editHint = Label(col, "", 28, InkSoft, TextAnchor.MiddleLeft).Pref(76);
+            editHint.resizeTextForBestFit = true;
+            editHint.verticalOverflow = VerticalWrapMode.Truncate;
+            editHint.resizeTextMinSize = 20;
+            editHint.resizeTextMaxSize = 28;
+            editItems = Scroll(col, true, new Vector2(104, 104), 12);
+            editItems.parent.parent.Pref(232);
+            void Tool(RectTransform row, string label, string icon, Action onClick, float x) =>
+                IconButton(row, label, icon, onClick, 124, 26).RT().At(new Vector2(x, 1), new Vector2(0, -4), new Vector2(124, 124));
+            var r1 = Rect(col, "Actions").Pref(170);
+            Tool(r1, "회전", "icon_rotate", () => world.Editor.Rotate(), 0.17f);
+            Tool(r1, "크기", "icon_size", () => world.Editor.CycleScale(), 0.5f);
+            Tool(r1, "가방으로", "icon_recall", () => world.Editor.Recall(), 0.83f);
+            var r2 = Rect(col, "Tank").Pref(170);
+            Tool(r2, "테마", "icon_theme", () => world.Editor.NextTheme(), 0.33f);
+            Tool(r2, "모양", "icon_shape", () => world.Editor.NextStyle(), 0.67f);
             Label(col, "", 10).Pref(-1, -1, 1);
             var r3 = Row(col, 14).Pref(110);
             Button(r3, "취소", () => world.EndEdit(), Line, 36);
@@ -156,9 +166,21 @@ namespace DearOcean
             if (ed.Session == null) return;
             var tank = game.FindTank(ed.Session.tankId);
             editTitle.text = $"{tank.name} 꾸미기  ·  {ed.Count}/{tank.capacity}";
-            editHint.text = ed.SelectedName != null ? $"선택: {ed.SelectedName}  (끌어서 옮길 수 있어요)" : "아이템을 눌러 고르고, 끌어서 옮겨 보세요.";
-            themeLabel.text = "테마: " + Themes.Label(ed.Session.themeId);
-            styleLabel.text = "모양: " + TankStyles.Label(ed.Session.styleId);
+            editHint.text = (ed.SelectedName != null ? $"선택: {ed.SelectedName}  (끌어서 옮겨요)" : "아이템을 눌러 고르고, 끌어서 옮겨 보세요.")
+                + $"\n테마: {Themes.Label(ed.Session.themeId)}  ·  모양: {TankStyles.Label(ed.Session.styleId)}";
+            Clear(editItems);
+            Tile(editItems, null, () => bag.OpenPicker(), false, out var add);
+            IconImage(add, "icon_bag", 64, new Vector2(0.5f, 0.5f), new Vector2(0, 8));
+            Label(add, "+ 넣기", 22, Ink, TextAnchor.LowerCenter, FontStyle.Bold).RT().Fill(6);
+            foreach (var p in ed.Session.placements)
+            {
+                var item = game.FindItem(p.itemId);
+                if (item == null) continue;
+                var id = item.id;
+                Tile(editItems, null, () => ed.Select(id), id == ed.SelectedId, out var plate);
+                Icon(plate, Palette.Hex(item.appearance.primaryColor), Palette.Hex(item.appearance.secondaryColor), 150, false,
+                    game.Catalog.Get(item.templateId)?.prefabKey ?? "fish", item.templateId).RT().Place(new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
+            }
         }
 
         void OnModeChanged()
@@ -168,6 +190,7 @@ namespace DearOcean
             editBar.SetActive(mode == AquariumWorld.Mode.Edit);
             wholeButton.gameObject.SetActive(mode == AquariumWorld.Mode.Map);
             placeLabel.transform.parent.gameObject.SetActive(mode != AquariumWorld.Mode.Edit); // the panel tells which tank
+            hudRight.gameObject.SetActive(mode != AquariumWorld.Mode.Edit); // under the decorating drawer
             if (world.Focus)
             {
                 var t = game.FindTank(world.Focus.tankId);
@@ -216,9 +239,9 @@ namespace DearOcean
             dim.type = Image.Type.Simple;
             dim.RT().Fill();
             confirm = dim.gameObject;
-            var card = Img(dim.transform, Paper, null, "Card");
-            card.RT().At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 480));
-            var col = Column(card.transform, 24, 40);
+            var card = Panel(dim.transform);
+            card.RT().At(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 520));
+            var col = Column(card.transform, 24, 60);
             col.Fill();
             Label(col, "", 40).Pref(-1, -1, 1);
             var row = Row(col, 20).Pref(130);

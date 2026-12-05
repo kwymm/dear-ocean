@@ -55,7 +55,7 @@ namespace DearOcean
 
             grid = Rect(content, "Grid").At(new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(1436, 556)); // 12 items at most
             var g = grid.gameObject.AddComponent<GridLayoutGroup>();
-            g.cellSize = new Vector2(226, 270);
+            g.cellSize = new Vector2(210, 264); // a square picture tile and its name (UIKit.Tile)
             g.spacing = new Vector2(16, 16);
             g.childAlignment = TextAnchor.UpperCenter;
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -146,6 +146,8 @@ namespace DearOcean
             for (int i = 0; i < items.Count; i++)
             {
                 var cell = ui.bag.Cell(grid, items[i], null);
+                var name = cell.transform.Find("Text")?.GetComponent<Text>(); // the name sits on the dimmed scene here
+                if (name) name.color = Color.white;
                 count.text = $"{i + 1}개";
                 if (skipping) continue;
                 cell.transform.localScale = Vector3.zero;

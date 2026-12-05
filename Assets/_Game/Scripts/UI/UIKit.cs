@@ -87,9 +87,10 @@ namespace DearOcean
 
         public static RectTransform RT(this Component c) => (RectTransform)c.transform;
 
-        public static T Pref<T>(this T c, float height = -1, float width = -1, float flex = -1) where T : Component
+        public static T Pref<T>(this T c, float height = -1, float width = -1, float flex = -1, float flexWidth = -1) where T : Component
         {
             if (!c.TryGetComponent(out LayoutElement le)) le = c.gameObject.AddComponent<LayoutElement>();
+            if (flexWidth >= 0) le.flexibleWidth = flexWidth;
             if (height >= 0)
             {
                 le.preferredHeight = height;
@@ -134,7 +135,10 @@ namespace DearOcean
         // 0 = cream marble and brass (art/mockups/2026-12-05/hud_1_*, the default), 1 = pearl and seashell (hud_2_*).
         // The plates are Codex pictures (art/concepts/ui1_*, ui2_*, cut out by tools/ui_pieces.py into Resources/UI);
         // style 1's icons are the same drawings recoloured (*_pearl). The choice is a PlayerPrefs key, not in the save.
-        public enum Piece { Plaque, Square, Round }
+        // The pop-ups (picked 2026-12-05: framed window 1, the bag as drawer 3) add a window panel, a title ribbon and
+        // an item slot of each style.
+        public enum Piece { Plaque, Square, Round, Panel, Slot, Ribbon }
+        static readonly string[] PieceNames = { "plaque", "square", "round", "panel", "slot", "ribbon" };
         const string StyleKey = "ui.buttonStyle";
         static int style = -1;
         public static int Style => style >= 0 ? style : style = Mathf.Clamp(PlayerPrefs.GetInt(StyleKey, 0), 0, 1);
@@ -146,28 +150,36 @@ namespace DearOcean
 
         static Color StyleInk => Style == 0 ? Ink : Palette.Hex("#5A4672");
 
-        // a picture in Resources/UI as a sprite; a plaque keeps its round ends when stretched (160 px tall, ends 80 px)
-        static Sprite Art(string id, bool plaque = false)
+        // a picture in Resources/UI as a sprite; a stretched one keeps its 80 px edges: a plaque's round ends (it is 160 px
+        // tall), a panel's frame and corners (640 px wide, the frame about 45 px and its inner corner reach 80)
+        static Sprite Art(string id, bool sliced = false)
         {
             if (art.TryGetValue(id, out var s)) return s;
             var tex = Resources.Load<Texture2D>("UI/" + id);
             if (tex) tex.wrapMode = TextureWrapMode.Clamp;
             return art[id] = !tex ? null : Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0,
-                SpriteMeshType.FullRect, plaque ? new Vector4(80, 80, 80, 80) : Vector4.zero);
+                SpriteMeshType.FullRect, sliced ? new Vector4(80, 80, 80, 80) : Vector4.zero);
         }
 
         static void Apply(Skin k)
         {
-            var name = k.piece == Piece.Plaque ? "plaque" : k.piece == Piece.Square ? "square" : "round";
-            var sprite = Art($"ui{Style + 1}_{name}", k.piece == Piece.Plaque);
+            bool sliced = k.piece == Piece.Plaque || k.piece == Piece.Panel;
+            var sprite = Art($"ui{Style + 1}_{PieceNames[(int)k.piece]}", sliced);
             if (sprite)
             {
                 k.img.sprite = sprite;
-                k.img.type = k.piece == Piece.Plaque ? Image.Type.Sliced : Image.Type.Simple;
-                k.img.preserveAspect = k.piece != Piece.Plaque;
-                k.img.pixelsPerUnitMultiplier = 1.6f; // the 80 px ends drawn 50 units wide: a plaque 100 units tall as drawn
+                k.img.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+                k.img.preserveAspect = !sliced;
+                // a plaque's 80 px ends drawn 50 units wide (100 units tall as drawn); a panel's frame about 38 units
+                k.img.pixelsPerUnitMultiplier = k.piece == Piece.Panel ? 1.2f : 1.6f;
                 k.img.color = k.tint;
                 if (k.text) k.text.color = StyleInk;
+                if (k.piece == Piece.Ribbon) // as wide as the drawing at its height; the title on the band, which sits
+                {                            // high on the marble ribbon (its tails hang below) and low on the pearl one (a shell above)
+                    var rt = k.img.RT();
+                    rt.sizeDelta = new Vector2(rt.sizeDelta.y * sprite.rect.width / sprite.rect.height, rt.sizeDelta.y);
+                    if (k.text) k.text.RT().Place(new Vector2(0.2f, Style == 0 ? 0.3f : 0.06f), new Vector2(0.8f, Style == 0 ? 0.9f : 0.64f));
+                }
             }
             else // no picture yet: the flat look
             {
@@ -230,7 +242,7 @@ namespace DearOcean
 
         static Sprite IconArt(string id) => Style == 1 && Art(id + "_pearl") ? Art(id + "_pearl") : Art(id);
 
-        static Image IconImage(Transform parent, string id, float size, Vector2 anchor, Vector2 pos)
+        public static Image IconImage(Transform parent, string id, float size, Vector2 anchor, Vector2 pos)
         {
             var sprite = IconArt(id);
             if (!sprite) return null;
@@ -255,9 +267,12 @@ namespace DearOcean
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
             b.colors = colors;
             IconImage(img.transform, icon, size * 0.62f, new Vector2(0.5f, 0.5f), new Vector2(0, size * 0.04f));
-            var name = Plaque(img.transform, "Name", fontSize, new Color(0.24f, 0.2f, 0.17f, 0.75f), Color.white);
-            name.text = label;
-            name.transform.parent.RT().At(new Vector2(0.5f, 0), new Vector2(0, -34), new Vector2(Mathf.Max(size * 1.2f, label.Length * fontSize * 1.05f + 56), fontSize + 30));
+            if (label != null) // null: the icon says it all (the window's X)
+            {
+                var name = Plaque(img.transform, "Name", fontSize, new Color(0.24f, 0.2f, 0.17f, 0.75f), Color.white);
+                name.text = label;
+                name.transform.parent.RT().At(new Vector2(0.5f, 0), new Vector2(0, -34), new Vector2(Mathf.Max(size * 1.2f, label.Length * fontSize * 1.05f + 56), fontSize + 30));
+            }
             b.onClick.AddListener(() =>
             {
                 Sfx.Click();
@@ -440,35 +455,117 @@ namespace DearOcean
             for (int i = t.childCount - 1; i >= 0; i--) Shapes.Kill(t.GetChild(i).gameObject);
         }
 
-        // A dimmed full-screen modal with a paper card, a title and a close button. Returns the card body.
-        public static RectTransform Sheet(Transform parent, string title, Action onClose, out GameObject root, out Text titleText, out RectTransform card)
+        // the window panel of the current style (marble and brass, or pearl)
+        public static Image Panel(Transform parent, string name = "Card")
         {
-            var dim = Img(parent, Shade, null, "Sheet:" + title);
+            var img = Img(parent, Paper, null, name);
+            var shadow = img.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.25f, 0.19f, 0.14f, 0.22f);
+            shadow.effectDistance = new Vector2(0, -12);
+            return Skinned(img, Piece.Panel, Paper, Color.white);
+        }
+
+        // a title ribbon straddling the top edge of a panel
+        public static Text Ribbon(Transform panel, string title)
+        {
+            var ribbon = Img(panel, Ivory, null, "Ribbon");
+            ribbon.raycastTarget = false;
+            ribbon.RT().At(new Vector2(0.5f, 1), new Vector2(0, 74), new Vector2(720, 154));
+            var t = Label(ribbon.transform, title, 40, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.RT().Fill(24);
+            t.resizeTextForBestFit = true; // a diary page's date is longer than the band (best fit needs Truncate)
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextMinSize = 22;
+            t.resizeTextMaxSize = 40;
+            Skinned(ribbon, Piece.Ribbon, Ivory, Color.white, t);
+            return t;
+        }
+
+        // Width of the drawer (the bag) on the right, in canvas units (1080 = the screen's height)
+        public const float DrawerWidth = 860;
+
+        // A pop-up as the user picked (2026-12-05): a window of the current style over the dimmed scene, its title on a
+        // ribbon across the top edge and a round X on its top-right corner. drawer: a tall panel on the right instead
+        // (the bag), the scene beside it stays bright and a tap on it closes the drawer. Returns the window's body.
+        public static RectTransform Sheet(Transform parent, string title, Action onClose, out GameObject root, out Text titleText, out RectTransform card, bool drawer = false)
+        {
+            var dim = Img(parent, drawer ? Color.clear : Shade, null, "Sheet:" + title);
             dim.sprite = null;
             dim.type = Image.Type.Simple;
             dim.RT().Fill();
             root = dim.gameObject;
-            var cardImg = Img(dim.transform, Paper, null, "Card");
-            var shadow = cardImg.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.25f, 0.19f, 0.14f, 0.22f);
-            shadow.effectDistance = new Vector2(0, -12);
-            card = cardImg.RT().Place(new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.96f));
-            titleText = Label(card, title, 52, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            titleText.RT().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -130), new Vector2(-220, -20));
-            Button(card, "닫기", onClose, Line, 38).RT().At(new Vector2(1, 1), new Vector2(-28, -28), new Vector2(170, 92));
-            return Rect(card, "Body").Place(Vector2.zero, Vector2.one, new Vector2(36, 32), new Vector2(-36, -150));
+            if (drawer) // a catcher behind the panel: a tap on the panel itself must not bubble up to it
+            {
+                var outside = Img(dim.transform, Color.clear, null, "Outside");
+                outside.sprite = null;
+                outside.RT().Fill();
+                outside.gameObject.AddComponent<Button>().onClick.AddListener(() => onClose());
+            }
+            card = Panel(dim.transform).RT();
+            if (drawer) card.Place(new Vector2(1, 0), Vector2.one, new Vector2(-DrawerWidth - 30, 20), new Vector2(-30, -70));
+            else card.Place(new Vector2(0.05f, 0.03f), new Vector2(0.95f, 0.9f));
+            titleText = Ribbon(card, title);
+            IconButton(card, null, "icon_close", onClose, 104).RT().At(new Vector2(1, 1), new Vector2(22, 22), new Vector2(104, 104));
+            return Rect(card, "Body").Place(Vector2.zero, Vector2.one, new Vector2(56, 48), new Vector2(-56, -96));
         }
 
-        // Item icon: a soft disc in the item's main colour with an accent dot. shortcut: stands in for thumbnailKey art.
-        public static void Icon(Transform parent, Color main, Color accent, float size, bool locked = false, string key = "fish")
+        // An item's tile: the style's slot plate with room for its picture, its name under it when named (bag, reveal,
+        // diary, collection). The whole cell takes the tap.
+        public static Button Tile(Transform parent, string name, Action onClick, bool selected, out RectTransform plate)
         {
+            var hit = Img(parent, Color.clear, null, "Tile");
+            var b = hit.gameObject.AddComponent<Button>();
+            var colour = selected ? Sky : Ivory;
+            var img = Img(hit.transform, colour, null, "Slot");
+            img.raycastTarget = false;
+            Skinned(img, Piece.Slot, colour, selected ? Wash(Sky) : Color.white);
+            b.targetGraphic = img;
+            plate = img.RT();
+            if (name == null) plate.Fill();
+            else
+            {
+                plate.Place(new Vector2(0, 1), Vector2.one);
+                plate.pivot = new Vector2(0.5f, 1);
+                var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+                fit.aspectRatio = 1;
+                var t = Label(hit.transform, name, 28, Ink, TextAnchor.MiddleCenter);
+                t.RT().Place(Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 54));
+                t.resizeTextForBestFit = true;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                t.resizeTextMinSize = 18;
+                t.resizeTextMaxSize = 28;
+            }
+            if (onClick != null)
+                b.onClick.AddListener(() =>
+                {
+                    Sfx.Click();
+                    onClick();
+                });
+            return b;
+        }
+
+        // Item picture: its model photographed by EditorTools.ItemThumbnails (Resources/Thumbs/<id>), a dark shape with a
+        // "?" while not yet found. Without one, a soft disc in the item's main colour with marks of its kind.
+        public static Image Icon(Transform parent, Color main, Color accent, float size, bool locked = false, string key = "fish", string id = null)
+        {
+            var thumb = id == null ? null : Resources.Load<Sprite>("Thumbs/" + id);
+            if (thumb)
+            {
+                var pic = Img(parent, locked ? new Color(0.22f, 0.24f, 0.32f, 0.6f) : Color.white, thumb, "Icon");
+                pic.raycastTarget = false;
+                pic.preserveAspect = true;
+                pic.RT().At(new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(size, size));
+                if (locked) Label(pic.transform, "?", (int)(size * 0.4f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                return pic;
+            }
             var disc = Img(parent, locked ? new Color(0.55f, 0.52f, 0.50f) : Palette.Hex("#F3EEE3"), Circle, "Icon");
             disc.raycastTarget = false;
             disc.RT().At(new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(size, size));
             if (locked)
             {
                 Label(disc.transform, "?", (int)(size * 0.5f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-                return;
+                return disc;
             }
             float s = size / 150f;
             if (key == "jelly")
@@ -602,6 +699,7 @@ namespace DearOcean
                 Mark(disc.transform, main, Vector2.zero, new Vector2(72, 58) * s);
                 Mark(disc.transform, accent, new Vector2(-14, 10) * s, new Vector2(20, 20) * s);
             }
+            return disc;
         }
 
         public static string LocalDate(string isoUtc)
